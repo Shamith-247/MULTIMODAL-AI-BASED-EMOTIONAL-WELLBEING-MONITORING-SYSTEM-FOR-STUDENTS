@@ -414,7 +414,8 @@
           <video id="webcamVideo" autoplay playsinline muted></video>
           <canvas id="hudCanvas"></canvas>
           <div class="cam-placeholder-overlay" id="camPlaceholder">
-            <p>Camera feed inactive. Click <strong>Start Camera</strong> below to begin live analysis.</p>
+            <p id="camPlaceholderText">Camera feed inactive. Click <strong>Start Camera</strong> below to begin live analysis.</p>
+            <p id="camErrorHint" style="color:#F59E0B;font-size:0.82rem;max-width:520px;text-align:center;display:none;"></p>
           </div>
         </div>
 
@@ -438,6 +439,7 @@
         <!-- Control Toolbar -->
         <div class="toolbar-actions">
           <div class="btn-cluster">
+            <select id="camSelect" class="ctrl-select" title="Select Camera"><option value="">Default Webcam</option></select>
             <button class="action-btn btn-accent" id="startCamBtn" onclick="startCamera()">▶ Start Camera</button>
             <button class="action-btn btn-danger" id="stopCamBtn" onclick="stopCamera()" disabled>⏹ Stop Camera</button>
           </div>
@@ -765,22 +767,111 @@ async function switchClassifierProfile(profile) {
   }
 }
 
-async function startCamera() {
+async function populateCameras() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
   try {
-    mediaStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 540 } }, audio: false });
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cams = devices.filter(d => d.kind === 'videoinput');
+    const sel = document.getElementById('camSelect');
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">Default Webcam</option>';
+    cams.forEach((c, idx) => {
+      const opt = document.createElement('option');
+      opt.value = c.deviceId;
+      opt.textContent = c.label || `Camera #${idx + 1}`;
+      sel.appendChild(opt);
+    });
+    if (prev) sel.value = prev;
+  } catch (e) {}
+}
+populateCameras();
+
+function showCameraError(msg, hintHtml) {
+  const txt = document.getElementById('camPlaceholderText');
+  const hint = document.getElementById('camErrorHint');
+  document.getElementById('camPlaceholder').style.display = 'flex';
+  txt.innerHTML = `<span style="color:#EF4444;font-weight:700;">${msg}</span>`;
+  if (hintHtml) {
+    hint.innerHTML = hintHtml;
+    hint.style.display = 'block';
+  } else {
+    hint.style.display = 'none';
+  }
+}
+
+async function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showCameraError(
+      'Webcam API unavailable in this browser context.',
+      'Open using <a href="http://localhost:8000/test_yolo_emotion_web.html" style="color:#10B981;">http://localhost:8000/test_yolo_emotion_web.html</a> (browsers block camera on non-localhost HTTP like 0.0.0.0).'
+    );
+    return;
+  }
+
+  // Release any lingering stream first
+  if (mediaStream) {
+    mediaStream.getTracks().forEach(t => t.stop());
+    mediaStream = null;
+  }
+
+  const startBtn = document.getElementById('startCamBtn');
+  startBtn.disabled = true;
+  document.getElementById('camErrorHint').style.display = 'none';
+  document.getElementById('camPlaceholderText').textContent = 'Requesting webcam access...';
+
+  const deviceId = document.getElementById('camSelect')?.value;
+  const attempts = [
+    { video: deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 480 } } : { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false },
+    { video: deviceId ? { deviceId: { exact: deviceId } } : true, audio: false },
+    { video: true, audio: false }
+  ];
+
+  let lastErr = null;
+  for (const constraints of attempts) {
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+      break;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+
+  if (!mediaStream) {
+    startBtn.disabled = false;
+    const name = lastErr?.name || 'Error';
+    let hint = lastErr?.message || 'Unable to access webcam.';
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+      hint = 'Camera permission denied. Click the lock/camera icon in your browser address bar, allow Camera, and try again.';
+    } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+      hint = 'Camera is currently in use by another browser tab or application (e.g. Zoom, Teams, or another SignalWell tab). Close the other tab/app and retry.';
+    } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+      hint = 'No webcam device detected on this machine.';
+    }
+    showCameraError(`Camera error (${name})`, hint);
+    return;
+  }
+
+  try {
     videoEl.srcObject = mediaStream;
+    await new Promise(resolve => {
+      if (videoEl.readyState >= 1 && videoEl.videoWidth > 0) return resolve();
+      videoEl.onloadedmetadata = () => resolve();
+      setTimeout(resolve, 1500);
+    });
     await videoEl.play();
-    hudCanvas.width = videoEl.videoWidth || 960;
-    hudCanvas.height = videoEl.videoHeight || 540;
+    hudCanvas.width = videoEl.videoWidth || 640;
+    hudCanvas.height = videoEl.videoHeight || 480;
 
     isCamActive = true;
     document.getElementById('camPlaceholder').style.display = 'none';
-    document.getElementById('startCamBtn').disabled = true;
+    startBtn.disabled = true;
     document.getElementById('stopCamBtn').disabled = false;
     document.getElementById('sessionActionBtn').disabled = false;
+    populateCameras();
     requestAnimationFrame(inferencePipelineLoop);
-  } catch(err) {
-    alert("Camera error: " + err.message);
+  } catch (err) {
+    startBtn.disabled = false;
+    showCameraError('Video playback failed', err.message);
   }
 }
 
@@ -789,6 +880,8 @@ function stopCamera() {
   if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
   videoEl.srcObject = null;
   hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+  document.getElementById('camPlaceholderText').innerHTML = 'Camera feed inactive. Click <strong>Start Camera</strong> below to begin live analysis.';
+  document.getElementById('camErrorHint').style.display = 'none';
   document.getElementById('camPlaceholder').style.display = 'flex';
   document.getElementById('startCamBtn').disabled = false;
   document.getElementById('stopCamBtn').disabled = true;
@@ -850,7 +943,11 @@ async function resetActiveSession() {
 async function inferencePipelineLoop() {
   if (!isCamActive) return;
 
-  if (!isDispatchingFrame) {
+  if (!isDispatchingFrame && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+    if (hudCanvas.width !== videoEl.videoWidth || hudCanvas.height !== videoEl.videoHeight) {
+      hudCanvas.width = videoEl.videoWidth;
+      hudCanvas.height = videoEl.videoHeight;
+    }
     isDispatchingFrame = true;
     const tStart = performance.now();
 
