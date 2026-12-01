@@ -6,6 +6,7 @@ Serves the web client and provides high-speed HTTP API endpoints for:
   - Real-time webcam frame inference (YOLO face detection + emotion classification)
   - Sample photos benchmarking (runs YOLO + face_model_v6_best.pt on static photos)
   - Session evaluation management (1-minute / 2-minute session timer & reporting)
+  - Emotion classifier diagnostic & crop testing utility (/api/classifier/*)
 
 Zero external web frameworks required (uses standard library http.server.ThreadingHTTPServer).
 """
@@ -36,9 +37,19 @@ from yolo_face_detector import YOLOFaceDetector
 from emotion_classifier import (
     FacialEmotionClassifier,
     DISPLAY_CLASSES,
-    EMOTION_EMOJIS
+    EMOTION_EMOJIS,
+    RAW_TO_DISPLAY
 )
 from session_evaluator import SessionEvaluator
+from classifier_testing_utility import (
+    CROPS_DIR,
+    load_manifest,
+    save_manifest,
+    normalize_expected_label,
+    save_yolo_crop_from_frame,
+    evaluate_saved_crops,
+    seed_default_sample_crops
+)
 
 # Initialize Models Once at Server Startup
 print("\n" + "=" * 66)
@@ -49,7 +60,7 @@ print("[Server] Loading YOLO Face Detector (yolov11n-face.pt)...")
 detector = YOLOFaceDetector(conf_thresh=0.35, imgsz=640)
 
 print("[Server] Loading Emotion Classifier (face_model_v6_best.pt)...")
-classifier = FacialEmotionClassifier(ema_alpha=0.35)
+classifier = FacialEmotionClassifier(ema_alpha=0.35, debug_log=True)
 
 evaluator = SessionEvaluator(selected_duration_sec=60)
 face_ema_tracker = {}
@@ -91,6 +102,49 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                 }
             }
             self._send_json(data)
+            return
+
+        if url.path == "/api/classifier/inspect":
+            data = {
+                "architecture": "nn.Sequential(InceptionResnetV1(pretrained=None, classify=False), Dropout(0.4), Linear(512, 7))",
+                "checkpoint_file": os.path.basename(classifier.model_path) if classifier.model_path else "unavailable",
+                "checkpoint_reported_test_acc": 0.89404296875,
+                "input_dimensions": [1, 3, 160, 160],
+                "output_dimensions": [1, len(classifier.labels)],
+                "color_conversion": "cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2RGB)",
+                "normalization": "((x / 255.0) - 0.5) / 0.5 -> [-1.0, 1.0]",
+                "training_preprocessing": {
+                    "dataset": "deanngkl/raf-db-7emotions (aligned tight faces)",
+                    "resize": "160x160 RGB",
+                    "normalize": "mean=[0.5,0.5,0.5], std=[0.5,0.5,0.5]",
+                    "clahe": False,
+                    "logit_calibration": False
+                },
+                "inference_overrides": {
+                    "use_clahe": classifier.use_clahe,
+                    "clahe_clip_limit": classifier.clahe_clip_limit,
+                    "temperature": classifier.temperature,
+                    "neutral_penalty": classifier.neutral_penalty,
+                    "disgust_boost": classifier.disgust_boost,
+                    "uncertainty_threshold": classifier.uncertainty_threshold,
+                    "ema_alpha": classifier.ema_alpha
+                },
+                "index_to_label_mapping": [
+                    {
+                        "index": i,
+                        "checkpoint_label": classifier.labels[i],
+                        "display_label": RAW_TO_DISPLAY.get(classifier.labels[i], classifier.labels[i].capitalize())
+                    }
+                    for i in range(len(classifier.labels))
+                ],
+                "last_debug_info": classifier.last_debug_info
+            }
+            self._send_json(data)
+            return
+
+        if url.path == "/api/classifier/crops":
+            results = evaluate_saved_crops(classifier, include_thumbs=True)
+            self._send_json(results)
             return
 
         if url.path == "/api/benchmark/report":
@@ -155,6 +209,47 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             self._handle_predict_sample(payload)
             return
 
+        if url.path == "/api/classifier/save_crop":
+            self._handle_save_crop(payload)
+            return
+
+        if url.path == "/api/classifier/seed_samples":
+            saved = seed_default_sample_crops(detector, padding=0.15, make_square=True)
+            results = evaluate_saved_crops(classifier, include_thumbs=True)
+            self._send_json({"seeded": saved, **results})
+            return
+
+        if url.path == "/api/classifier/update_label":
+            crop_id = payload.get("id")
+            expected = normalize_expected_label(payload.get("expected_emotion", "Unlabeled"))
+            manifest = load_manifest()
+            updated = False
+            for item in manifest.get("crops", []):
+                if item.get("id") == crop_id or item.get("filename") == crop_id:
+                    item["expected_emotion"] = expected
+                    updated = True
+            save_manifest(manifest)
+            self._send_json({"updated": updated, "expected_emotion": expected})
+            return
+
+        if url.path == "/api/classifier/delete_crop":
+            crop_id = payload.get("id")
+            manifest = load_manifest()
+            remaining = []
+            deleted = False
+            for item in manifest.get("crops", []):
+                if item.get("id") == crop_id or item.get("filename") == crop_id:
+                    fp = os.path.join(CROPS_DIR, item.get("filename", ""))
+                    if os.path.exists(fp):
+                        os.remove(fp)
+                    deleted = True
+                else:
+                    remaining.append(item)
+            manifest["crops"] = remaining
+            save_manifest(manifest)
+            self._send_json({"deleted": deleted})
+            return
+
         if url.path == "/api/session/start":
             dur = int(payload.get("duration", 60))
             evaluator.start_session(duration_sec=dur)
@@ -185,6 +280,52 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             return
 
         self.send_error(404, "Endpoint not found")
+
+    def _handle_save_crop(self, payload):
+        """Extracts and saves a YOLO-generated face crop from a frame or sample file for classifier testing."""
+        expected = payload.get("expected_emotion", "Unlabeled")
+        note = payload.get("note", "")
+        source_name = payload.get("source", "webcam")
+        img_b64 = payload.get("image", "")
+        sample_filename = payload.get("filename", "")
+
+        frame = None
+        if img_b64:
+            if "," in img_b64:
+                img_b64 = img_b64.split(",", 1)[1]
+            try:
+                nparr = np.frombuffer(base64.b64decode(img_b64), np.uint8)
+                frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+            except Exception as e:
+                self._send_json({"error": f"Invalid base64 image: {e}"}, status=400)
+                return
+        elif sample_filename:
+            candidates = [
+                os.path.join(APP_DIR, sample_filename),
+                os.path.join(APP_DIR, "test_photos", os.path.basename(sample_filename)),
+                os.path.join(SCRIPT_DIR, "test_photos", os.path.basename(sample_filename))
+            ]
+            for c in candidates:
+                if os.path.exists(c):
+                    frame = cv2.imread(c)
+                    source_name = os.path.basename(c)
+                    break
+
+        if frame is None:
+            self._send_json({"error": "No valid image or sample filename provided"}, status=400)
+            return
+
+        entry, err = save_yolo_crop_from_frame(
+            frame, detector, expected_emotion=expected,
+            source_name=source_name, padding=0.15, make_square=True, note=note
+        )
+        if err:
+            self._send_json({"error": err}, status=400)
+            return
+
+        crop_bgr = cv2.imread(os.path.join(CROPS_DIR, entry["filename"]))
+        diag = classifier.inspect_crop_direct(crop_bgr)
+        self._send_json({"entry": entry, "diagnostic": diag})
 
     def _handle_predict_frame(self, payload):
         """Processes a live webcam frame sent as base64 JPEG from the browser."""
@@ -376,7 +517,7 @@ def run_server(port=8000):
     server = ThreadingHTTPServer(("0.0.0.0", port), IntegratedWebHandler)
     print(f"\n[OK] SignalWell Integrated YOLO + Emotion Web Server running at:")
     print(f"     >> http://localhost:{port}/test_yolo_emotion_web.html")
-    print(f"     >> http://127.0.0.1:{port}/test_yolo_emotion_web.html\n")
+    print(f"     >> http://localhost:{port}/test_classifier_diagnostics.html\n")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

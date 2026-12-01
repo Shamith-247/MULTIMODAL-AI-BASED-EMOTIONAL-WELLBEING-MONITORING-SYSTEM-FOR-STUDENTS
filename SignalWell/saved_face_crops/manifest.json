@@ -1,0 +1,92 @@
+{
+  "crops": [
+    {
+      "id": "20261201_163726_740",
+      "filename": "crop_20261201_163726_740_angry_WIN_20260901_17_11_36_Pro_jpg.png",
+      "expected_emotion": "Angry",
+      "source": "WIN_20260901_17_11_36_Pro.jpg",
+      "note": "Sample #1: Furrowed brow",
+      "created_at": "2026-12-01T16:37:27.174583",
+      "yolo_conf": 0.8875,
+      "yolo_box": [
+        740,
+        277,
+        1125,
+        808
+      ],
+      "crop_padding": 0.15,
+      "crop_make_square": true,
+      "crop_shape": [
+        690,
+        690
+      ],
+      "det_latency_ms": 1033.33
+    },
+    {
+      "id": "20261201_163728_996",
+      "filename": "crop_20261201_163728_996_neutral_WIN_20260901_17_11_43_Pro_jpg.png",
+      "expected_emotion": "Neutral",
+      "source": "WIN_20260901_17_11_43_Pro.jpg",
+      "note": "Sample #2: Calm resting baseline",
+      "created_at": "2026-12-01T16:37:29.021838",
+      "yolo_conf": 0.8928,
+      "yolo_box": [
+        741,
+        277,
+        1129,
+        800
+      ],
+      "crop_padding": 0.15,
+      "crop_make_square": true,
+      "crop_shape": [
+        679,
+        679
+      ],
+      "det_latency_ms": 1772.23
+    },
+    {
+      "id": "20261201_163729_306",
+      "filename": "crop_20261201_163729_306_disgust_WIN_20260901_17_11_49_Pro_jpg.png",
+      "expected_emotion": "Disgust",
+      "source": "WIN_20260901_17_11_49_Pro.jpg",
+      "note": "Sample #3: Nose wrinkler grimace",
+      "created_at": "2026-12-01T16:37:29.339896",
+      "yolo_conf": 0.9002,
+      "yolo_box": [
+        733,
+        254,
+        1105,
+        754
+      ],
+      "crop_padding": 0.15,
+      "crop_make_square": true,
+      "crop_shape": [
+        650,
+        650
+      ],
+      "det_latency_ms": 268.3
+    },
+    {
+      "id": "20261201_163730_397",
+      "filename": "crop_20261201_163730_397_surprise_WIN_20260901_17_11_52_Pro_jpg.png",
+      "expected_emotion": "Surprise",
+      "source": "WIN_20260901_17_11_52_Pro.jpg",
+      "note": "Sample #4: Wide eyes alert",
+      "created_at": "2026-12-01T16:37:30.419813",
+      "yolo_conf": 0.9011,
+      "yolo_box": [
+        752,
+        267,
+        1107,
+        752
+      ],
+      "crop_padding": 0.15,
+      "crop_make_square": true,
+      "crop_shape": [
+        630,
+        630
+      ],
+      "det_latency_ms": 1024.71
+    }
+  ]
+}

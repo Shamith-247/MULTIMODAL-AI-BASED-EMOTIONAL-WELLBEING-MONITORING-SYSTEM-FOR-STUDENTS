@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SignalWell — Emotion Classifier Diagnostic &amp; Crop Testing Utility</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070A0F;
+    --surface: rgba(14, 20, 32, 0.85);
+    --surface-2: #121A2B;
+    --border: rgba(255, 255, 255, 0.09);
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --dim: #64748B;
+    --emerald: #10B981;
+    --cyan: #06B6D4;
+    --amber: #F59E0B;
+    --rose: #EF4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 50% 0%, #131C30 0%, var(--bg) 70%);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  .shell { max-width: 1420px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+  h1 { font-size: 1.35rem; font-weight: 800; }
+  .sub { color: var(--muted); font-size: 0.86rem; margin-top: 4px; }
+  .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+  .nav-links a {
+    color: var(--text); text-decoration: none; font-size: 0.84rem; font-weight: 600;
+    padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+  }
+  .nav-links a:hover { border-color: var(--emerald); color: var(--emerald); }
+  .grid-2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; }
+  @media(max-width: 1000px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.80rem; }
+  .kv-row {
+    display: flex; justify-content: space-between; gap: 12px; padding: 7px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.83rem;
+  }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-k { color: var(--muted); }
+  .kv-v { font-family: 'JetBrains Mono', monospace; color: var(--cyan); text-align: right; word-break: break-word; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  select, input[type="text"], input[type="file"] {
+    background: #0B101B; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 12px; font-family: inherit; font-size: 0.86rem;
+  }
+  button.btn {
+    border: 1px solid transparent; border-radius: 8px; padding: 9px 16px;
+    font-family: inherit; font-weight: 700; font-size: 0.85rem; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button.btn-primary { background: var(--emerald); color: #051A10; }
+  button.btn-outline { background: rgba(255,255,255,0.05); color: var(--text); border-color: var(--border); }
+  button.btn-danger { background: var(--rose); color: #fff; }
+  button.btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .cam-wrap {
+    width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--border); position: relative; display: flex; align-items: center; justify-content: center;
+  }
+  video { width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th {
+    text-align: left; padding: 10px 12px; background: rgba(255,255,255,0.04);
+    color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .crop-thumb {
+    width: 88px; height: 88px; object-fit: cover; border-radius: 8px;
+    border: 1px solid var(--border); background: #000; display: block;
+  }
+  .pill {
+    display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .pill-pass { background: rgba(16,185,129,0.16); color: var(--emerald); border: 1px solid rgba(16,185,129,0.4); }
+  .pill-fail { background: rgba(239,68,68,0.16); color: var(--rose); border: 1px solid rgba(239,68,68,0.4); }
+  .pill-warn { background: rgba(245,158,11,0.16); color: var(--amber); border: 1px solid rgba(245,158,11,0.4); }
+
+  .prob-mini-list { display: flex; flex-direction: column; gap: 4px; min-width: 240px; }
+  .prob-mini-row { display: grid; grid-template-columns: 70px 1fr 48px; align-items: center; gap: 8px; font-size: 0.76rem; }
+  .bar-bg { height: 6px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; }
+  .bar-fg { height: 100%; border-radius: 999px; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #0B101B; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .kpi .lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+  .kpi .val { font-family: 'JetBrains Mono', monospace; font-size: 1.45rem; font-weight: 800; margin-top: 4px; }
+
+  .cm-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; text-align: center; }
+  .cm-cell { padding: 8px 4px; border-radius: 6px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); }
+  .cm-hit { background: rgba(16,185,129,0.2); color: var(--emerald); font-weight: 700; border-color: rgba(16,185,129,0.4); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="card">
+    <div>
+      <h1>Emotion Classifier Diagnostic &amp; Crop Testing Utility</h1>
+      <p class="sub">Direct inspection of <code>face_model_v6_best.pt</code> on saved YOLO-generated face crops without modifying YOLO or webcam capture.</p>
+    </div>
+    <div class="nav-links">
+      <a href="/test_yolo_emotion_web.html">Live Pipeline UI</a>
+      <a href="/test_sample_photos.html">Sample Photos</a>
+    </div>
+  </header>
+
+  <div class="grid-2">
+    <!-- Classifier Inspection Panel -->
+    <section class="card">
+      <h2 style="font-size:1.05rem; margin-bottom:12px;">1. Classifier Architecture &amp; Mapping Inspection</h2>
+      <div id="inspectSummary">Loading classifier metadata...</div>
+      <h3 style="font-size:0.86rem; color:var(--muted); margin:14px 0 8px;">EXACT INDEX-TO-LABEL MAPPING</h3>
+      <div id="mappingList" class="mono" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+    </section>
+
+    <!-- Capture & Save YOLO Crop Panel -->
+    <section class="card">
+      <h2 style="font-size:1.05rem; margin-bottom:12px;">2. Save YOLO-Generated Face Crops for Direct Testing</h2>
+      <div class="cam-wrap">
+        <video id="diagVideo" autoplay playsinline muted></video>
+      </div>
+      <div class="controls">
+        <button class="btn btn-outline" id="startCamBtn" onclick="startDiagCam()">Start Webcam</button>
+        <button class="btn btn-outline" id="stopCamBtn" onclick="stopDiagCam()" disabled>Stop</button>
+        <select id="expectedSelect">
+          <option value="Happy">Expected: Happy</option>
+          <option value="Sad">Expected: Sad</option>
+          <option value="Disgust">Expected: Disgust</option>
+          <option value="Surprise">Expected: Surprise</option>
+          <option value="Fear">Expected: Fear</option>
+          <option value="Angry">Expected: Angry</option>
+          <option value="Neutral">Expected: Neutral</option>
+        </select>
+        <input type="text" id="noteInput" placeholder="Optional note (e.g. bright lighting)" style="flex:1; min-width:140px;">
+        <button class="btn btn-primary" id="captureCropBtn" onclick="captureAndSaveCrop()" disabled>Save YOLO Crop &amp; Test</button>
+      </div>
+      <div class="controls">
+        <input type="file" id="uploadInput" accept="image/*" onchange="uploadAndSaveCrop(event)">
+        <button class="btn btn-outline" onclick="seedDefaultSamples()">Seed 4 Existing Sample Crops</button>
+        <button class="btn btn-outline" onclick="refreshCrops()">Refresh Evaluation</button>
+      </div>
+      <div id="saveStatus" class="mono" style="margin-top:10px; color:var(--amber);"></div>
+    </section>
+  </div>
+
+  <!-- Empirical Evaluation Over Saved Crops -->
+  <section class="card">
+    <h2 style="font-size:1.05rem; margin-bottom:14px;">3. Empirical Metrics on Saved Labelled YOLO Crops (Zero Fabricated Numbers)</h2>
+    <div id="evalMetricsPanel" class="mono" style="color:var(--muted);">No labelled crops evaluated yet.</div>
+  </section>
+
+  <!-- Saved Crops Comparison Table -->
+  <section class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+      <h2 style="font-size:1.05rem;">4. Saved Face Crops — Expected vs Predicted Comparison</h2>
+      <span class="mono" style="color:var(--muted);" id="cropCountBadge">0 crops</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Face Crop</th>
+            <th>Expected (Manual)</th>
+            <th>Pure v6 Raw (Training Preproc)</th>
+            <th>Active Pipeline (CLAHE + Bias)</th>
+            <th>7-Class Distribution (Pure Raw vs Active)</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="cropsTableBody">
+          <tr><td colspan="6" style="color:var(--muted);">Loading saved crops...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+const CLASSES = ['Happy', 'Sad', 'Disgust', 'Surprise', 'Fear', 'Angry', 'Neutral'];
+const COLORS = {
+  Happy: '#10B981', Sad: '#3B82F6', Disgust: '#84CC16',
+  Surprise: '#EC4899', Fear: '#F59E0B', Angry: '#EF4444',
+  Neutral: '#94A3B8', Uncertain: '#06B6D4'
+};
+
+let diagStream = null;
+const videoEl = document.getElementById('diagVideo');
+
+async function loadInspection() {
+  const res = await fetch('/api/classifier/inspect');
+  const d = await res.json();
+  document.getElementById('inspectSummary').innerHTML = `
+    <div class="kv-row"><span class="kv-k">Architecture</span><span class="kv-v">${d.architecture}</span></div>
+    <div class="kv-row"><span class="kv-k">Checkpoint</span><span class="kv-v">${d.checkpoint_file} (RAF-DB 10-crop test_acc: ${(d.checkpoint_reported_test_acc*100).toFixed(2)}%)</span></div>
+    <div class="kv-row"><span class="kv-k">Input / Output Shape</span><span class="kv-v">[1, 3, 160, 160] &rarr; [1, 7]</span></div>
+    <div class="kv-row"><span class="kv-k">Color &amp; Normalization</span><span class="kv-v">${d.color_conversion} | ${d.normalization}</span></div>
+    <div class="kv-row"><span class="kv-k">Training Preproc</span><span class="kv-v">${d.training_preprocessing.dataset}, CLAHE=${d.training_preprocessing.clahe}, LogitCalib=${d.training_preprocessing.logit_calibration}</span></div>
+    <div class="kv-row"><span class="kv-k">Runtime Overrides</span><span class="kv-v">CLAHE=${d.inference_overrides.use_clahe}, Temp=${d.inference_overrides.temperature}, NeutralPen=${d.inference_overrides.neutral_penalty}, DisgustBoost=${d.inference_overrides.disgust_boost}, UncThresh=${d.inference_overrides.uncertainty_threshold}</span></div>
+  `;
+  document.getElementById('mappingList').innerHTML = d.index_to_label_mapping.map(m =>
+    `<span class="pill" style="background:#0B101B;border:1px solid var(--border);">idx ${m.index}: ${m.checkpoint_label} &rarr; ${m.display_label}</span>`
+  ).join('');
+}
+
+async function startDiagCam() {
+  try {
+    diagStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 540 } }, audio: false });
+    videoEl.srcObject = diagStream;
+    await videoEl.play();
+    document.getElementById('startCamBtn').disabled = true;
+    document.getElementById('stopCamBtn').disabled = false;
+    document.getElementById('captureCropBtn').disabled = false;
+  } catch (e) {
+    document.getElementById('saveStatus').textContent = 'Camera error: ' + e.message;
+  }
+}
+
+function stopDiagCam() {
+  if (diagStream) diagStream.getTracks().forEach(t => t.stop());
+  diagStream = null;
+  videoEl.srcObject = null;
+  document.getElementById('startCamBtn').disabled = false;
+  document.getElementById('stopCamBtn').disabled = true;
+  document.getElementById('captureCropBtn').disabled = true;
+}
+
+async function captureAndSaveCrop() {
+  if (!diagStream) return;
+  const c = document.createElement('canvas');
+  c.width = videoEl.videoWidth || 640;
+  c.height = videoEl.videoHeight || 480;
+  c.getContext('2d').drawImage(videoEl, 0, 0, c.width, c.height);
+  const b64 = c.toDataURL('image/jpeg', 0.9);
+  await sendCropSave({
+    image: b64,
+    expected_emotion: document.getElementById('expectedSelect').value,
+    note: document.getElementById('noteInput').value,
+    source: 'webcam_capture'
+  });
+}
+
+function uploadAndSaveCrop(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    await sendCropSave({
+      image: reader.result,
+      expected_emotion: document.getElementById('expectedSelect').value,
+      note: document.getElementById('noteInput').value,
+      source: file.name
+    });
+  };
+  reader.readAsDataURL(file);
+}
+
+async function sendCropSave(payload) {
+  const st = document.getElementById('saveStatus');
+  st.textContent = 'Running YOLO detection + saving crop + testing face_model_v6_best.pt...';
+  const res = await fetch('/api/classifier/save_crop', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    st.textContent = 'Error: ' + (data.error || 'failed');
+    return;
+  }
+  const p = data.diagnostic.pure_v6;
+  const cal = data.diagnostic.calibrated_v6;
+  st.textContent = `Saved ${data.entry.filename} | Pure v6: ${p.emotion} (${(p.confidence*100).toFixed(1)}%) | Active Calib: ${cal.emotion} (${(cal.confidence*100).toFixed(1)}%)`;
+  await refreshCrops();
+}
+
+async function seedDefaultSamples() {
+  const st = document.getElementById('saveStatus');
+  st.textContent = 'Seeding YOLO crops from the 4 saved sample photos...';
+  const res = await fetch('/api/classifier/seed_samples', { method: 'POST', body: '{}' });
+  const data = await res.json();
+  st.textContent = `Seeded ${data.seeded} sample crops.`;
+  renderSavedCropsData(data);
+}
+
+async function updateLabel(id, expected_emotion) {
+  await fetch('/api/classifier/update_label', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, expected_emotion })
+  });
+  await refreshCrops();
+}
+
+async function deleteCrop(id) {
+  await fetch('/api/classifier/delete_crop', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id })
+  });
+  await refreshCrops();
+}
+
+async function refreshCrops() {
+  const res = await fetch('/api/classifier/crops');
+  const data = await res.json();
+  renderSavedCropsData(data);
+}
+
+function renderSavedCropsData(data) {
+  document.getElementById('cropCountBadge').textContent = `${data.total_crops} saved crops`;
+  renderEvalPanel(data.metrics_pure_v6, data.metrics_calibrated_v6);
+
+  const tbody = document.getElementById('cropsTableBody');
+  if (!data.crops || data.crops.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">No saved YOLO crops yet. Start webcam or click "Seed 4 Existing Sample Crops".</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = data.crops.map(item => {
+    const p = item.pure_v6;
+    const c = item.calibrated_v6;
+    const pureBadge = item.is_labeled
+      ? `<span class="pill ${item.pure_match ? 'pill-pass' : 'pill-fail'}">${item.pure_match ? 'MATCH' : 'MISCLASSIFIED'}</span>`
+      : `<span class="pill pill-warn">UNLABELED</span>`;
+    const calBadge = item.is_labeled
+      ? `<span class="pill ${item.calibrated_match ? 'pill-pass' : 'pill-fail'}">${item.calibrated_match ? 'MATCH' : 'MISCLASSIFIED'}</span>`
+      : `<span class="pill pill-warn">UNLABELED</span>`;
+
+    const barsHtml = CLASSES.map(cls => {
+      const pp = (p.probabilities[cls] || 0) * 100;
+      const cp = (c.probabilities[cls] || 0) * 100;
+      return `
+        <div class="prob-mini-row">
+          <span style="color:${COLORS[cls]}">${cls}</span>
+          <div class="bar-bg"><div class="bar-fg" style="width:${pp.toFixed(1)}%; background:${COLORS[cls]}"></div></div>
+          <span class="mono">${pp.toFixed(1)}% <span style="color:var(--dim)">/ ${cp.toFixed(0)}%</span></span>
+        </div>
+      `;
+    }).join('');
+
+    const selectOpts = ['Unlabeled', ...CLASSES].map(opt =>
+      `<option value="${opt}" ${item.expected_emotion === opt ? 'selected' : ''}>${opt}</option>`
+    ).join('');
+
+    return `
+      <tr>
+        <td>
+          <img class="crop-thumb" src="${item.thumb_b64}" alt="${item.filename}">
+          <div class="mono" style="margin-top:6px; color:var(--dim); font-size:0.72rem;">${item.crop_shape[0]}x${item.crop_shape[1]} | ${item.source}</div>
+        </td>
+        <td>
+          <select onchange="updateLabel('${item.id}', this.value)">${selectOpts}</select>
+          <div style="font-size:0.75rem; color:var(--muted); margin-top:6px;">${item.note || ''}</div>
+        </td>
+        <td>
+          <div style="font-weight:800; color:${COLORS[p.emotion] || '#fff'}">${p.emotion} (${(p.confidence*100).toFixed(1)}%)</div>
+          <div class="mono" style="color:var(--muted); font-size:0.74rem; margin:4px 0;">idx=${p.pred_index} (${p.ckpt_label})</div>
+          ${pureBadge}
+          <div class="mono" style="color:var(--dim); font-size:0.70rem; margin-top:6px;">logits: [${p.logits_list.map(x => x.toFixed(2)).join(', ')}]</div>
+        </td>
+        <td>
+          <div style="font-weight:800; color:${COLORS[c.emotion] || '#fff'}">${c.emotion} (${(c.confidence*100).toFixed(1)}%)</div>
+          <div class="mono" style="color:var(--muted); font-size:0.74rem; margin:4px 0;">CLAHE + NeutralPen</div>
+          ${calBadge}
+        </td>
+        <td>
+          <div class="prob-mini-list">${barsHtml}</div>
+          <div class="mono" style="font-size:0.68rem; color:var(--dim); margin-top:4px;">Format: Pure v6 % / Active %</div>
+        </td>
+        <td>
+          <button class="btn btn-danger" style="padding:6px 10px; font-size:0.76rem;" onclick="deleteCrop('${item.id}')">Delete</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderEvalPanel(mp, mc) {
+  const el = document.getElementById('evalMetricsPanel');
+  if (!mp || mp.total_labeled_samples === 0) {
+    el.innerHTML = 'No manually labelled crops available yet. Save or label crops above to compute real metrics.';
+    return;
+  }
+
+  const perClassRows = CLASSES.map(c => {
+    const r = mp.per_class[c];
+    const rc = mc.per_class[c];
+    return `
+      <tr>
+        <td style="font-weight:700; color:${COLORS[c]}">${c}</td>
+        <td>${r.support}</td>
+        <td>${r.support > 0 ? r.precision.toFixed(1)+'%' : 'N/A'}</td>
+        <td>${r.support > 0 ? r.recall.toFixed(1)+'%' : 'N/A'}</td>
+        <td>${r.support > 0 ? r.f1.toFixed(1)+'%' : 'N/A'}</td>
+        <td>${rc.support > 0 ? rc.f1.toFixed(1)+'%' : 'N/A'}</td>
+      </tr>
+    `;
+  }).join('');
+
+  let cmHtml = '<div class="cm-cell" style="color:var(--dim)">GT \\ Pred</div>';
+  CLASSES.forEach(c => cmHtml += `<div class="cm-cell" style="color:var(--muted);font-weight:700">${c.slice(0,4)}</div>`);
+  mp.confusion_matrix.forEach((row, r) => {
+    cmHtml += `<div class="cm-cell" style="color:var(--muted);font-weight:700">${CLASSES[r].slice(0,4)}</div>`;
+    row.forEach((val, c) => {
+      cmHtml += `<div class="cm-cell ${r === c && val > 0 ? 'cm-hit' : ''}">${val}</div>`;
+    });
+  });
+
+  el.innerHTML = `
+    <div class="kpi-row">
+      <div class="kpi"><div class="lbl">Labelled Crops</div><div class="val">${mp.total_labeled_samples}</div></div>
+      <div class="kpi"><div class="lbl">Pure v6 Accuracy</div><div class="val" style="color:var(--cyan)">${mp.accuracy_pct.toFixed(1)}%</div></div>
+      <div class="kpi"><div class="lbl">Pure Macro F1 (Present / All 7)</div><div class="val">${mp.macro_f1_present_classes_pct.toFixed(1)}% / ${mp.macro_f1_pct.toFixed(1)}%</div></div>
+      <div class="kpi"><div class="lbl">Pure Weighted F1</div><div class="val">${mp.weighted_f1_pct.toFixed(1)}%</div></div>
+      <div class="kpi"><div class="lbl">Active Pipeline Acc</div><div class="val" style="color:var(--emerald)">${mc.accuracy_pct.toFixed(1)}%</div></div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">PER-CLASS PERFORMANCE</div>
+        <table>
+          <thead><tr><th>Class</th><th>Support</th><th>Pure Prec</th><th>Pure Rec</th><th>Pure F1</th><th>Active F1</th></tr></thead>
+          <tbody>${perClassRows}</tbody>
+        </table>
+      </div>
+      <div>
+        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">PURE v6 CONFUSION MATRIX (7x7)</div>
+        <div class="cm-grid">${cmHtml}</div>
+        ${mp.classes_with_zero_support.length ? `<div style="margin-top:10px;color:var(--amber);font-size:0.76rem;">0-support classes (save webcam crops for these): ${mp.classes_with_zero_support.join(', ')}</div>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+loadInspection();
+refreshCrops();
+</script>
+</body>
+</html>

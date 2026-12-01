@@ -30,7 +30,7 @@ Features:
     * Index 6: 'surprise'  -> 'Surprise'
 - Temporal Exponential Moving Average (EMA) smoothing for prediction stability
 - Separate failure handling: "NO FACE DETECTED" vs "EMOTION CLASSIFICATION UNAVAILABLE"
-- Zero artificial confidence inflation; raw probabilities exposed for debugging
+- Diagnostic inspection logging for raw logits, raw softmax, index mapping, and calibrated output
 - CPU & CUDA GPU auto-detection
 """
 
@@ -111,13 +111,16 @@ class FacialEmotionClassifier:
                  temperature=0.85,
                  neutral_penalty=1.35,
                  disgust_boost=0.20,
-                 uncertainty_threshold=0.38):
+                 uncertainty_threshold=0.38,
+                 debug_log=True):
         self.ema_alpha = ema_alpha
         self.input_size = (160, 160)
         self.model = None
         self.backend = None
         self.model_path = ""
         self.labels = [CKPT_INDEX_TO_NAME[i] for i in range(7)]
+        self.debug_log = bool(debug_log)
+        self.last_debug_info = None
 
         # Calibration & Illumination parameters
         self.use_clahe = bool(use_clahe)
@@ -209,7 +212,7 @@ class FacialEmotionClassifier:
 
     def preprocess_crop(self, face_bgr, apply_clahe=True):
         """
-        Applies exact preprocessing used during face_model_v6 training:
+        Applies preprocessing for face_model_v6:
         1. Optional CLAHE illumination equalization on L-channel of LAB
         2. Convert BGR to RGB
         3. Resize to 160x160 using bilinear interpolation
@@ -241,7 +244,9 @@ class FacialEmotionClassifier:
 
     def predict_face(self, face_crop_bgr, prev_ema=None):
         """
-        Runs calibrated emotion classification on a single face crop.
+        Runs emotion classification on a single face crop.
+        Temporarily logs raw model output, softmax probabilities, predicted class index,
+        predicted emotion label, confidence, and all seven probabilities.
         Returns:
             top_emotion (str or None): Name of dominant emotion (e.g. 'Happy' or 'Uncertain')
             confidence (float): Confidence score [0.0, 1.0]
@@ -257,14 +262,17 @@ class FacialEmotionClassifier:
 
         t0 = time.perf_counter()
 
-        # 1. Exact Preprocessing with CLAHE illumination correction
+        # 1. Preprocessing
         tensor = self.preprocess_crop(face_crop_bgr, apply_clahe=True)
         if tensor is None:
             return None, 0.0, None, 0.0
 
-        # 2. Forward Pass + Calibrated Logit Adjustment
+        # 2. Forward Pass + Raw Softmax + Calibrated Logit Adjustment
         with torch.no_grad():
             logits = self.model(tensor)
+            raw_logits_np = logits[0].cpu().numpy()
+            uncalibrated_probs_np = F.softmax(logits, dim=1)[0].cpu().numpy()
+
             calibrated_logits = logits.clone()
 
             # Neutral gravity suppression: prevents collapse to flattest centroid
@@ -279,6 +287,21 @@ class FacialEmotionClassifier:
             scaled_logits = calibrated_logits / max(0.1, self.temperature)
             probs_t = F.softmax(scaled_logits, dim=1)[0]
             raw_probs = probs_t.cpu().numpy()
+
+        # Verify exact raw predicted class index -> label mapping
+        raw_pred_idx = int(np.argmax(uncalibrated_probs_np))
+        raw_ckpt_label = self.labels[raw_pred_idx]
+        raw_display_label = RAW_TO_DISPLAY.get(raw_ckpt_label, raw_ckpt_label.capitalize())
+        raw_confidence = float(uncalibrated_probs_np[raw_pred_idx])
+
+        uncalibrated_probs_dict = {
+            RAW_TO_DISPLAY.get(self.labels[i], self.labels[i].capitalize()): float(uncalibrated_probs_np[i])
+            for i in range(len(self.labels))
+        }
+        raw_logits_dict = {
+            RAW_TO_DISPLAY.get(self.labels[i], self.labels[i].capitalize()): float(raw_logits_np[i])
+            for i in range(len(self.labels))
+        }
 
         # 3. Map model output indices to Ekman 7 display categories
         mapped_probs = {}
@@ -318,7 +341,86 @@ class FacialEmotionClassifier:
         t1 = time.perf_counter()
         cls_latency_ms = (t1 - t0) * 1000.0
 
+        self.last_debug_info = {
+            "crop_shape": list(face_crop_bgr.shape),
+            "raw_logits_list": [round(float(v), 4) for v in raw_logits_np],
+            "raw_logits": {k: round(v, 4) for k, v in raw_logits_dict.items()},
+            "raw_softmax_probs": {k: round(v, 4) for k, v in uncalibrated_probs_dict.items()},
+            "raw_pred_index": raw_pred_idx,
+            "raw_ckpt_label": raw_ckpt_label,
+            "raw_display_label": raw_display_label,
+            "raw_confidence": round(raw_confidence, 4),
+            "calibrated_probs": {k: round(v, 4) for k, v in mapped_probs.items()},
+            "final_probs": {k: round(v, 4) for k, v in final_probs.items()},
+            "final_emotion": top_emotion,
+            "final_confidence": round(confidence, 4),
+            "index_mapping": {i: f"{self.labels[i]} -> {RAW_TO_DISPLAY.get(self.labels[i], self.labels[i])}" for i in range(len(self.labels))},
+            "latency_ms": round(cls_latency_ms, 2)
+        }
+
+        if self.debug_log:
+            raw_probs_str = ", ".join([f"{k}:{v*100:.1f}%" for k, v in uncalibrated_probs_dict.items()])
+            final_probs_str = ", ".join([f"{k}:{v*100:.1f}%" for k, v in final_probs.items()])
+            print(
+                f"[CLS_DEBUG] crop={face_crop_bgr.shape[1]}x{face_crop_bgr.shape[0]} | "
+                f"raw_logits={self.last_debug_info['raw_logits_list']} | "
+                f"raw_idx={raw_pred_idx} ({raw_ckpt_label}->{raw_display_label}, {raw_confidence*100:.1f}%) | "
+                f"raw_softmax=[{raw_probs_str}] | "
+                f"final={top_emotion} ({confidence*100:.1f}%) | "
+                f"all_7=[{final_probs_str}]"
+            )
+
         return top_emotion, confidence, final_probs, cls_latency_ms
+
+    def inspect_crop_direct(self, face_crop_bgr):
+        """
+        Diagnostic inspector for a single face crop: compares
+        (A) Pure training-matched inference (no CLAHE, no logit bias/temp, no EMA)
+        vs (B) Current active pipeline config.
+        """
+        if face_crop_bgr is None or face_crop_bgr.size == 0 or self.model is None:
+            return None
+
+        # A. Pure v6 baseline (matches 24_part_2_v6 eval_tf exactly)
+        pure_tensor = self.preprocess_crop(face_crop_bgr, apply_clahe=False)
+        with torch.no_grad():
+            pure_logits = self.model(pure_tensor)[0]
+            pure_probs = F.softmax(pure_logits, dim=0).cpu().numpy()
+
+        pure_idx = int(np.argmax(pure_probs))
+        pure_ckpt_lbl = self.labels[pure_idx]
+        pure_disp_lbl = RAW_TO_DISPLAY.get(pure_ckpt_lbl, pure_ckpt_lbl.capitalize())
+        pure_probs_dict = {
+            RAW_TO_DISPLAY.get(self.labels[i], self.labels[i].capitalize()): round(float(pure_probs[i]), 4)
+            for i in range(len(self.labels))
+        }
+        pure_logits_dict = {
+            RAW_TO_DISPLAY.get(self.labels[i], self.labels[i].capitalize()): round(float(pure_logits[i].item()), 4)
+            for i in range(len(self.labels))
+        }
+
+        # B. Current pipeline prediction (single frame, prev_ema=None)
+        cal_em, cal_conf, cal_probs, lat = self.predict_face(face_crop_bgr, prev_ema=None)
+
+        return {
+            "crop_shape": list(face_crop_bgr.shape),
+            "pure_v6": {
+                "pred_index": pure_idx,
+                "ckpt_label": pure_ckpt_lbl,
+                "emotion": pure_disp_lbl,
+                "confidence": round(float(pure_probs[pure_idx]), 4),
+                "logits": pure_logits_dict,
+                "logits_list": [round(float(x), 4) for x in pure_logits.cpu().numpy()],
+                "probabilities": pure_probs_dict,
+            },
+            "calibrated_v6": {
+                "emotion": cal_em,
+                "confidence": round(float(cal_conf), 4),
+                "probabilities": {k: round(v, 4) for k, v in (cal_probs or {}).items()},
+                "debug": self.last_debug_info
+            },
+            "latency_ms": round(lat, 2)
+        }
 
 if __name__ == "__main__":
     classifier = FacialEmotionClassifier()
