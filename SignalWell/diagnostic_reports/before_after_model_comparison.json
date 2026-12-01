@@ -1,0 +1,810 @@
+{
+  "generated_at": "2026-12-01T17:18:23",
+  "dataset_note": "Independent local test photos in SignalWell/app/test_photos/ (N=4 covering Angry, Neutral, Disgust, Surprise). No full 7-class benchmark dataset (e.g., RAF-DB test split) is stored locally; Happy, Sad, and Fear have 0 local test photos.",
+  "before_baseline_v6": {
+    "profile": "baseline_v6",
+    "profile_config": {
+      "profile": "baseline_v6",
+      "checkpoint": "face_model_v6_best.pt",
+      "checkpoint_path": "C:\\Users\\shamith\\OneDrive\\Desktop\\projects\\SignalWell_project\\models\\face_model_v6_best.pt",
+      "trim_padded_square": false,
+      "trim_fractions": [
+        1.0,
+        1.0
+      ],
+      "use_clahe": true,
+      "temperature": 0.85,
+      "neutral_penalty": 1.35,
+      "disgust_boost": 0.2,
+      "uncertainty_threshold": 0.38,
+      "eval_mode": true,
+      "device": "cpu"
+    },
+    "metrics": {
+      "total_labeled_samples": 4,
+      "correct_samples": 1,
+      "accuracy_pct": 25.0,
+      "macro_precision_pct": 3.57,
+      "macro_recall_pct": 14.29,
+      "macro_f1_pct": 5.71,
+      "macro_f1_present_classes_pct": 10.0,
+      "weighted_f1_pct": 10.0,
+      "per_class": {
+        "Happy": {
+          "support": 0,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": null
+        },
+        "Sad": {
+          "support": 0,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": null
+        },
+        "Disgust": {
+          "support": 1,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.0
+        },
+        "Surprise": {
+          "support": 1,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.0
+        },
+        "Fear": {
+          "support": 0,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": null
+        },
+        "Angry": {
+          "support": 1,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.0
+        },
+        "Neutral": {
+          "support": 1,
+          "correct": 1,
+          "precision": 25.0,
+          "recall": 100.0,
+          "f1": 40.0,
+          "accuracy": 100.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "weakest_classes": [
+        {
+          "emotion": "Disgust",
+          "f1": 0.0,
+          "support": 1
+        },
+        {
+          "emotion": "Surprise",
+          "f1": 0.0,
+          "support": 1
+        },
+        {
+          "emotion": "Angry",
+          "f1": 0.0,
+          "support": 1
+        },
+        {
+          "emotion": "Neutral",
+          "f1": 40.0,
+          "support": 1
+        }
+      ],
+      "classes_with_zero_support": [
+        "Happy",
+        "Sad",
+        "Fear"
+      ]
+    },
+    "performance": {
+      "avg_yolo_latency_ms": 1620.7,
+      "avg_emotion_latency_ms": 394.0,
+      "avg_total_latency_ms": 2015.7,
+      "estimated_fps": 0.5,
+      "successful_classifications": 4,
+      "failed_classifications": 0
+    },
+    "samples": [
+      {
+        "filename": "WIN_20260901_17_11_36_Pro.jpg",
+        "ground_truth": "Angry",
+        "predicted": "Neutral",
+        "confidence_pct": 49.87,
+        "correct": false,
+        "crop_dimensions": "690x690",
+        "yolo_latency_ms": 5442.2,
+        "emotion_latency_ms": 1010.7,
+        "total_latency_ms": 6453.2,
+        "probabilities_pct": {
+          "Angry": 3.4,
+          "Disgust": 12.37,
+          "Fear": 20.58,
+          "Happy": 1.44,
+          "Neutral": 49.87,
+          "Sad": 4.18,
+          "Surprise": 8.15
+        }
+      },
+      {
+        "filename": "WIN_20260901_17_11_43_Pro.jpg",
+        "ground_truth": "Neutral",
+        "predicted": "Neutral",
+        "confidence_pct": 51.75,
+        "correct": true,
+        "crop_dimensions": "679x679",
+        "yolo_latency_ms": 589.1,
+        "emotion_latency_ms": 169.2,
+        "total_latency_ms": 759.5,
+        "probabilities_pct": {
+          "Angry": 2.49,
+          "Disgust": 10.6,
+          "Fear": 20.83,
+          "Happy": 1.86,
+          "Neutral": 51.75,
+          "Sad": 3.52,
+          "Surprise": 8.95
+        }
+      },
+      {
+        "filename": "WIN_20260901_17_11_49_Pro.jpg",
+        "ground_truth": "Disgust",
+        "predicted": "Neutral",
+        "confidence_pct": 47.0,
+        "correct": false,
+        "crop_dimensions": "650x650",
+        "yolo_latency_ms": 307.1,
+        "emotion_latency_ms": 226.4,
+        "total_latency_ms": 534.6,
+        "probabilities_pct": {
+          "Angry": 4.46,
+          "Disgust": 19.31,
+          "Fear": 16.84,
+          "Happy": 1.29,
+          "Neutral": 47.0,
+          "Sad": 4.6,
+          "Surprise": 6.51
+        }
+      },
+      {
+        "filename": "WIN_20260901_17_11_52_Pro.jpg",
+        "ground_truth": "Surprise",
+        "predicted": "Neutral",
+        "confidence_pct": 44.17,
+        "correct": false,
+        "crop_dimensions": "630x630",
+        "yolo_latency_ms": 144.4,
+        "emotion_latency_ms": 169.9,
+        "total_latency_ms": 315.5,
+        "probabilities_pct": {
+          "Angry": 2.65,
+          "Disgust": 9.47,
+          "Fear": 23.81,
+          "Happy": 1.82,
+          "Neutral": 44.17,
+          "Sad": 2.83,
+          "Surprise": 15.24
+        }
+      }
+    ]
+  },
+  "pure_raw_v6": {
+    "profile": "pure_raw_v6",
+    "profile_config": {
+      "profile": "pure_raw_v6",
+      "checkpoint": "face_model_v6_best.pt",
+      "checkpoint_path": "C:\\Users\\shamith\\OneDrive\\Desktop\\projects\\SignalWell_project\\models\\face_model_v6_best.pt",
+      "trim_padded_square": false,
+      "trim_fractions": [
+        1.0,
+        1.0
+      ],
+      "use_clahe": false,
+      "temperature": 1.0,
+      "neutral_penalty": 0.0,
+      "disgust_boost": 0.0,
+      "uncertainty_threshold": 0.0,
+      "eval_mode": true,
+      "device": "cpu"
+    },
+    "metrics": {
+      "total_labeled_samples": 4,
+      "correct_samples": 1,
+      "accuracy_pct": 25.0,
+      "macro_precision_pct": 3.57,
+      "macro_recall_pct": 14.29,
+      "macro_f1_pct": 5.71,
+      "macro_f1_present_classes_pct": 10.0,
+      "weighted_f1_pct": 10.0,
+      "per_class": {
+        "Happy": {
+          "support": 0,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": null
+        },
+        "Sad": {
+          "support": 0,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": null
+        },
+        "Disgust": {
+          "support": 1,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.0
+        },
+        "Surprise": {
+          "support": 1,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.0
+        },
+        "Fear": {
+          "support": 0,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": null
+        },
+        "Angry": {
+          "support": 1,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.0
+        },
+        "Neutral": {
+          "support": 1,
+          "correct": 1,
+          "precision": 25.0,
+          "recall": 100.0,
+          "f1": 40.0,
+          "accuracy": 100.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "weakest_classes": [
+        {
+          "emotion": "Disgust",
+          "f1": 0.0,
+          "support": 1
+        },
+        {
+          "emotion": "Surprise",
+          "f1": 0.0,
+          "support": 1
+        },
+        {
+          "emotion": "Angry",
+          "f1": 0.0,
+          "support": 1
+        },
+        {
+          "emotion": "Neutral",
+          "f1": 40.0,
+          "support": 1
+        }
+      ],
+      "classes_with_zero_support": [
+        "Happy",
+        "Sad",
+        "Fear"
+      ]
+    },
+    "performance": {
+      "avg_yolo_latency_ms": 654.7,
+      "avg_emotion_latency_ms": 252.6,
+      "avg_total_latency_ms": 908.2,
+      "estimated_fps": 1.1,
+      "successful_classifications": 4,
+      "failed_classifications": 0
+    },
+    "samples": [
+      {
+        "filename": "WIN_20260901_17_11_36_Pro.jpg",
+        "ground_truth": "Angry",
+        "predicted": "Neutral",
+        "confidence_pct": 75.82,
+        "correct": false,
+        "crop_dimensions": "690x690",
+        "yolo_latency_ms": 477.2,
+        "emotion_latency_ms": 189.3,
+        "total_latency_ms": 666.7,
+        "probabilities_pct": {
+          "Angry": 1.9,
+          "Disgust": 4.49,
+          "Fear": 9.14,
+          "Happy": 1.1,
+          "Neutral": 75.82,
+          "Sad": 1.79,
+          "Surprise": 5.77
+        }
+      },
+      {
+        "filename": "WIN_20260901_17_11_43_Pro.jpg",
+        "ground_truth": "Neutral",
+        "predicted": "Neutral",
+        "confidence_pct": 77.07,
+        "correct": true,
+        "crop_dimensions": "679x679",
+        "yolo_latency_ms": 864.3,
+        "emotion_latency_ms": 147.8,
+        "total_latency_ms": 1013.2,
+        "probabilities_pct": {
+          "Angry": 1.32,
+          "Disgust": 3.69,
+          "Fear": 9.36,
+          "Happy": 1.58,
+          "Neutral": 77.07,
+          "Sad": 1.39,
+          "Surprise": 5.59
+        }
+      },
+      {
+        "filename": "WIN_20260901_17_11_49_Pro.jpg",
+        "ground_truth": "Disgust",
+        "predicted": "Neutral",
+        "confidence_pct": 73.81,
+        "correct": false,
+        "crop_dimensions": "650x650",
+        "yolo_latency_ms": 495.3,
+        "emotion_latency_ms": 525.3,
+        "total_latency_ms": 1021.9,
+        "probabilities_pct": {
+          "Angry": 2.36,
+          "Disgust": 6.78,
+          "Fear": 9.02,
+          "Happy": 1.02,
+          "Neutral": 73.81,
+          "Sad": 2.07,
+          "Surprise": 4.94
+        }
+      },
+      {
+        "filename": "WIN_20260901_17_11_52_Pro.jpg",
+        "ground_truth": "Surprise",
+        "predicted": "Neutral",
+        "confidence_pct": 70.84,
+        "correct": false,
+        "crop_dimensions": "630x630",
+        "yolo_latency_ms": 782.0,
+        "emotion_latency_ms": 148.0,
+        "total_latency_ms": 931.0,
+        "probabilities_pct": {
+          "Angry": 1.85,
+          "Disgust": 4.02,
+          "Fear": 9.9,
+          "Happy": 1.3,
+          "Neutral": 70.84,
+          "Sad": 1.66,
+          "Surprise": 10.43
+        }
+      }
+    ]
+  },
+  "after_improved_v6": {
+    "profile": "improved_v6",
+    "profile_config": {
+      "profile": "improved_v6",
+      "checkpoint": "face_model_v6_calibrated.pt",
+      "checkpoint_path": "C:\\Users\\shamith\\OneDrive\\Desktop\\projects\\SignalWell_project\\models\\face_model_v6_calibrated.pt",
+      "trim_padded_square": true,
+      "trim_fractions": [
+        0.62,
+        0.8
+      ],
+      "use_clahe": false,
+      "temperature": 1.0,
+      "neutral_penalty": 0.0,
+      "disgust_boost": 0.0,
+      "uncertainty_threshold": 0.0,
+      "eval_mode": true,
+      "device": "cpu"
+    },
+    "metrics": {
+      "total_labeled_samples": 4,
+      "correct_samples": 3,
+      "accuracy_pct": 75.0,
+      "macro_precision_pct": 35.71,
+      "macro_recall_pct": 42.86,
+      "macro_f1_pct": 38.1,
+      "macro_f1_present_classes_pct": 66.67,
+      "weighted_f1_pct": 66.67,
+      "per_class": {
+        "Happy": {
+          "support": 0,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": null
+        },
+        "Sad": {
+          "support": 0,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": null
+        },
+        "Disgust": {
+          "support": 1,
+          "correct": 1,
+          "precision": 100.0,
+          "recall": 100.0,
+          "f1": 100.0,
+          "accuracy": 100.0
+        },
+        "Surprise": {
+          "support": 1,
+          "correct": 1,
+          "precision": 100.0,
+          "recall": 100.0,
+          "f1": 100.0,
+          "accuracy": 100.0
+        },
+        "Fear": {
+          "support": 0,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": null
+        },
+        "Angry": {
+          "support": 1,
+          "correct": 1,
+          "precision": 50.0,
+          "recall": 100.0,
+          "f1": 66.67,
+          "accuracy": 100.0
+        },
+        "Neutral": {
+          "support": 1,
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "weakest_classes": [
+        {
+          "emotion": "Neutral",
+          "f1": 0.0,
+          "support": 1
+        },
+        {
+          "emotion": "Angry",
+          "f1": 66.67,
+          "support": 1
+        }
+      ],
+      "classes_with_zero_support": [
+        "Happy",
+        "Sad",
+        "Fear"
+      ]
+    },
+    "performance": {
+      "avg_yolo_latency_ms": 145.5,
+      "avg_emotion_latency_ms": 167.5,
+      "avg_total_latency_ms": 313.9,
+      "estimated_fps": 3.19,
+      "successful_classifications": 4,
+      "failed_classifications": 0
+    },
+    "samples": [
+      {
+        "filename": "WIN_20260901_17_11_36_Pro.jpg",
+        "ground_truth": "Angry",
+        "predicted": "Angry",
+        "confidence_pct": 66.49,
+        "correct": true,
+        "crop_dimensions": "690x690",
+        "yolo_latency_ms": 141.8,
+        "emotion_latency_ms": 155.0,
+        "total_latency_ms": 297.0,
+        "probabilities_pct": {
+          "Angry": 66.49,
+          "Disgust": 5.07,
+          "Fear": 9.2,
+          "Happy": 1.42,
+          "Neutral": 10.75,
+          "Sad": 2.66,
+          "Surprise": 4.42
+        }
+      },
+      {
+        "filename": "WIN_20260901_17_11_43_Pro.jpg",
+        "ground_truth": "Neutral",
+        "predicted": "Angry",
+        "confidence_pct": 64.38,
+        "correct": false,
+        "crop_dimensions": "679x679",
+        "yolo_latency_ms": 128.2,
+        "emotion_latency_ms": 172.6,
+        "total_latency_ms": 301.9,
+        "probabilities_pct": {
+          "Angry": 64.38,
+          "Disgust": 3.04,
+          "Fear": 10.09,
+          "Happy": 10.36,
+          "Neutral": 6.43,
+          "Sad": 1.94,
+          "Surprise": 3.76
+        }
+      },
+      {
+        "filename": "WIN_20260901_17_11_49_Pro.jpg",
+        "ground_truth": "Disgust",
+        "predicted": "Disgust",
+        "confidence_pct": 79.09,
+        "correct": true,
+        "crop_dimensions": "650x650",
+        "yolo_latency_ms": 165.2,
+        "emotion_latency_ms": 157.7,
+        "total_latency_ms": 324.1,
+        "probabilities_pct": {
+          "Angry": 10.21,
+          "Disgust": 79.09,
+          "Fear": 2.68,
+          "Happy": 1.42,
+          "Neutral": 3.13,
+          "Sad": 1.44,
+          "Surprise": 2.02
+        }
+      },
+      {
+        "filename": "WIN_20260901_17_11_52_Pro.jpg",
+        "ground_truth": "Surprise",
+        "predicted": "Surprise",
+        "confidence_pct": 87.0,
+        "correct": true,
+        "crop_dimensions": "630x630",
+        "yolo_latency_ms": 146.6,
+        "emotion_latency_ms": 184.8,
+        "total_latency_ms": 332.5,
+        "probabilities_pct": {
+          "Angry": 2.55,
+          "Disgust": 1.39,
+          "Fear": 3.73,
+          "Happy": 1.47,
+          "Neutral": 2.69,
+          "Sad": 1.16,
+          "Surprise": 87.0
+        }
+      }
+    ]
+  },
+  "summary_delta": {
+    "accuracy_delta_pct": 50.0,
+    "macro_f1_present_delta_pct": 56.67,
+    "weighted_f1_delta_pct": 56.67,
+    "emotion_latency_delta_ms": -226.5
+  }
+}

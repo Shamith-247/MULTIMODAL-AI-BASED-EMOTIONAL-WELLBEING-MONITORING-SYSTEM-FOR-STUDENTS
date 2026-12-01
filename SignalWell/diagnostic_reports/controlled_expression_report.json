@@ -1,0 +1,37 @@
+{
+  "generated_at": "2026-12-01T21:14:23.770277",
+  "disclaimer": "Manual target labels reflect attempted expression during live testing, not verified ground truth.",
+  "tests": [
+    {
+      "test_id": "CTRL-211423",
+      "timestamp": "2026-12-01T21:14:23",
+      "profile": "improved_v6",
+      "manual_attempted_expression": "Surprise",
+      "is_verified_ground_truth": false,
+      "duration_sec": 7.1,
+      "prediction_count": 1,
+      "most_frequently_predicted_raw": "Surprise",
+      "most_frequently_predicted_smoothed": "Surprise",
+      "average_probabilities_pct": {
+        "Happy": 1.5,
+        "Sad": 1.2,
+        "Disgust": 1.4,
+        "Surprise": 87.0,
+        "Fear": 3.7,
+        "Angry": 2.5,
+        "Neutral": 2.7
+      },
+      "prediction_distribution_smoothed": {
+        "Surprise": {
+          "count": 1,
+          "percentage": 100.0
+        }
+      },
+      "raw_distribution_counts": {
+        "Surprise": 1
+      },
+      "attempted_label_agreement_raw_pct": 100.0,
+      "attempted_label_agreement_smoothed_pct": 100.0
+    }
+  ]
+}

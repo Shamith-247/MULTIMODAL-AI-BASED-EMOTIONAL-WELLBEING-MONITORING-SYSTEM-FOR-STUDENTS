@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""
+SignalWell — Live Prediction Diagnostics, Structured Logging & Controlled Expression Testing
+=============================================================================================
+Implements:
+  1. Live prediction diagnostics buffer (timestamps, raw/smoothed class, 7 probs,
+     max probability, latency, face crop dimensions, classification success/failure).
+  2. Structured JSON & CSV prediction logs saved to SignalWell/diagnostic_reports/.
+  3. Controlled Expression Testing Mode where a user selects an attempted expression
+     label (Happy, Sad, Disgust, Surprise, Fear, Angry, Neutral) and records actual
+     model outputs without treating manual labels as verified dataset ground truth.
+  4. Real-time pipeline performance tracking (YOLO ms, emotion ms, total ms, FPS,
+     successful vs failed classifications).
+"""
+
+import os
+import csv
+import json
+import time
+import threading
+from datetime import datetime
+from collections import Counter, deque
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPORTS_DIR = os.path.join(SCRIPT_DIR, "diagnostic_reports")
+DISPLAY_CLASSES = ['Happy', 'Sad', 'Disgust', 'Surprise', 'Fear', 'Angry', 'Neutral']
+
+
+class DiagnosticLogger:
+    def __init__(self, max_memory_records=2000):
+        os.makedirs(REPORTS_DIR, exist_ok=True)
+        self._lock = threading.Lock()
+        self.start_wall = time.time()
+        self.records = deque(maxlen=max_memory_records)
+
+        # Cumulative performance stats (Section 7)
+        self.total_frames = 0
+        self.successful_classifications = 0
+        self.failed_classifications = 0
+        self.no_face_frames = 0
+        self.yolo_latencies = deque(maxlen=500)
+        self.cls_latencies = deque(maxlen=500)
+        self.total_latencies = deque(maxlen=500)
+
+        # Controlled Expression Testing state (Section 4)
+        self.controlled_active = False
+        self.controlled_target = None
+        self.controlled_started_at = 0.0
+        self.controlled_samples = []
+        self.controlled_history = []  # Completed tests across expressions
+
+    def _format_elapsed_mmss(self, now_ts):
+        elapsed = max(0, int(now_ts - self.start_wall))
+        mins = elapsed // 60
+        secs = elapsed % 60
+        return f"{mins:02d}:{secs:02d}"
+
+    def record_inference(self,
+                         has_face: bool,
+                         classification_success: bool,
+                         raw_prediction: str,
+                         smoothed_prediction: str,
+                         probabilities: dict,
+                         confidence: float,
+                         yolo_latency_ms: float,
+                         inference_latency_ms: float,
+                         total_latency_ms: float,
+                         crop_dimensions: str,
+                         profile: str = "improved_v6",
+                         raw_logits: list = None):
+        """
+        Records a single inference cycle (success or failure) with exact measured outputs.
+        Probabilities and confidence are recorded as 0-100 percentages rounded to 1 decimal.
+        """
+        now_ts = time.time()
+        mmss = self._format_elapsed_mmss(now_ts)
+        iso = datetime.now().isoformat(timespec="seconds")
+
+        probs_pct = {}
+        if probabilities and isinstance(probabilities, dict):
+            for c in DISPLAY_CLASSES:
+                probs_pct[c] = round(float(probabilities.get(c, 0.0)) * 100.0, 1)
+        else:
+            for c in DISPLAY_CLASSES:
+                probs_pct[c] = 0.0
+
+        conf_pct = round(float(confidence or 0.0) * 100.0, 1)
+
+        entry = {
+            "timestamp": mmss,
+            "iso_timestamp": iso,
+            "raw_prediction": raw_prediction or ("NO_FACE" if not has_face else "FAILED"),
+            "smoothed_prediction": smoothed_prediction or ("NO_FACE" if not has_face else "FAILED"),
+            "probabilities": probs_pct,
+            "confidence": conf_pct,
+            "inference_latency_ms": round(float(inference_latency_ms), 1),
+            "yolo_latency_ms": round(float(yolo_latency_ms), 1),
+            "total_latency_ms": round(float(total_latency_ms), 1),
+            "crop_dimensions": crop_dimensions or "0x0",
+            "classification_success": bool(classification_success),
+            "has_face": bool(has_face),
+            "profile": profile
+        }
+        if raw_logits is not None:
+            entry["raw_logits"] = [round(float(x), 3) for x in raw_logits]
+
+        with self._lock:
+            self.total_frames += 1
+            self.yolo_latencies.append(float(yolo_latency_ms))
+            self.total_latencies.append(float(total_latency_ms))
+
+            if not has_face:
+                self.no_face_frames += 1
+            elif classification_success:
+                self.successful_classifications += 1
+                self.cls_latencies.append(float(inference_latency_ms))
+            else:
+                self.failed_classifications += 1
+
+            self.records.append(entry)
+
+            if self.controlled_active and classification_success:
+                self.controlled_samples.append(entry)
+
+        return entry
+
+    def get_performance_summary(self, active_profile="improved_v6"):
+        with self._lock:
+            avg_yolo = sum(self.yolo_latencies) / len(self.yolo_latencies) if self.yolo_latencies else 0.0
+            avg_cls = sum(self.cls_latencies) / len(self.cls_latencies) if self.cls_latencies else 0.0
+            avg_tot = sum(self.total_latencies) / len(self.total_latencies) if self.total_latencies else 0.0
+            actual_fps = (1000.0 / avg_tot) if avg_tot > 0 else 0.0
+
+            return {
+                "active_profile": active_profile,
+                "total_frames": self.total_frames,
+                "successful_classifications": self.successful_classifications,
+                "failed_classifications": self.failed_classifications,
+                "no_face_frames": self.no_face_frames,
+                "avg_yolo_latency_ms": round(avg_yolo, 1),
+                "avg_emotion_latency_ms": round(avg_cls, 1),
+                "avg_total_latency_ms": round(avg_tot, 1),
+                "actual_avg_fps": round(actual_fps, 2)
+            }
+
+    def get_live_snapshot(self, limit=25, active_profile="improved_v6"):
+        perf = self.get_performance_summary(active_profile=active_profile)
+        with self._lock:
+            recent = list(self.records)[-limit:]
+            latest = recent[-1] if recent else None
+            ctrl_status = {
+                "active": self.controlled_active,
+                "target_expression": self.controlled_target,
+                "sample_count": len(self.controlled_samples),
+                "elapsed_sec": round(time.time() - self.controlled_started_at, 1) if self.controlled_active else 0.0
+            }
+        return {
+            "latest": latest,
+            "recent": list(reversed(recent)),
+            "performance": perf,
+            "controlled_test": ctrl_status
+        }
+
+    def export_prediction_logs(self, fmt="json"):
+        """Saves all recorded prediction logs to SignalWell/diagnostic_reports/ in JSON or CSV."""
+        os.makedirs(REPORTS_DIR, exist_ok=True)
+        with self._lock:
+            snapshot = list(self.records)
+
+        if fmt == "csv":
+            out_path = os.path.join(REPORTS_DIR, "live_prediction_log.csv")
+            headers = [
+                "timestamp", "iso_timestamp", "profile", "has_face", "classification_success",
+                "crop_dimensions", "raw_prediction", "smoothed_prediction", "confidence",
+                "yolo_latency_ms", "inference_latency_ms", "total_latency_ms",
+                "Happy", "Sad", "Disgust", "Surprise", "Fear", "Angry", "Neutral"
+            ]
+            with open(out_path, "w", newline="", encoding="utf-8") as f:
+                writer = csv.writer(f)
+                writer.writerow(headers)
+                for r in snapshot:
+                    p = r.get("probabilities", {})
+                    writer.writerow([
+                        r["timestamp"], r["iso_timestamp"], r.get("profile", ""),
+                        r["has_face"], r["classification_success"], r["crop_dimensions"],
+                        r["raw_prediction"], r["smoothed_prediction"], r["confidence"],
+                        r["yolo_latency_ms"], r["inference_latency_ms"], r["total_latency_ms"],
+                        p.get("Happy", 0.0), p.get("Sad", 0.0), p.get("Disgust", 0.0),
+                        p.get("Surprise", 0.0), p.get("Fear", 0.0), p.get("Angry", 0.0),
+                        p.get("Neutral", 0.0)
+                    ])
+            return out_path
+        else:
+            out_path = os.path.join(REPORTS_DIR, "live_prediction_log.json")
+            payload = {
+                "generated_at": datetime.now().isoformat(),
+                "total_records": len(snapshot),
+                "performance": self.get_performance_summary(),
+                "predictions": snapshot
+            }
+            with open(out_path, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2)
+            return out_path
+
+    # =========================================================================
+    # CONTROLLED EXPRESSION TESTING MODE (SECTION 4)
+    # =========================================================================
+    def start_controlled_test(self, target_expression: str):
+        if target_expression not in DISPLAY_CLASSES:
+            target_expression = "Neutral"
+        with self._lock:
+            self.controlled_active = True
+            self.controlled_target = target_expression
+            self.controlled_started_at = time.time()
+            self.controlled_samples = []
+        return {
+            "status": "running",
+            "manual_target_label": target_expression,
+            "note": "Manual testing label (attempted expression), NOT verified ground truth."
+        }
+
+    def stop_controlled_test(self, active_profile="improved_v6"):
+        with self._lock:
+            if not self.controlled_active and not self.controlled_samples:
+                return None
+
+            self.controlled_active = False
+            target = self.controlled_target or "Neutral"
+            samples = list(self.controlled_samples)
+            duration = round(time.time() - self.controlled_started_at, 2) if self.controlled_started_at else 0.0
+            n = len(samples)
+
+            raw_counts = Counter(s["raw_prediction"] for s in samples)
+            smooth_counts = Counter(s["smoothed_prediction"] for s in samples)
+
+            most_freq_raw = raw_counts.most_common(1)[0][0] if raw_counts else "None"
+            most_freq_smooth = smooth_counts.most_common(1)[0][0] if smooth_counts else "None"
+
+            avg_probs = {}
+            for c in DISPLAY_CLASSES:
+                avg_probs[c] = round(
+                    sum(s["probabilities"].get(c, 0.0) for s in samples) / n, 2
+                ) if n > 0 else 0.0
+
+            distribution = {}
+            for cls_name, cnt in smooth_counts.items():
+                distribution[cls_name] = {
+                    "count": cnt,
+                    "percentage": round((cnt / n) * 100.0, 2) if n > 0 else 0.0
+                }
+
+            raw_agree = sum(1 for s in samples if s["raw_prediction"] == target)
+            smooth_agree = sum(1 for s in samples if s["smoothed_prediction"] == target)
+
+            result = {
+                "test_id": f"CTRL-{datetime.now().strftime('%H%M%S')}",
+                "timestamp": datetime.now().isoformat(timespec="seconds"),
+                "profile": active_profile,
+                "manual_attempted_expression": target,
+                "is_verified_ground_truth": False,
+                "duration_sec": duration,
+                "prediction_count": n,
+                "most_frequently_predicted_raw": most_freq_raw,
+                "most_frequently_predicted_smoothed": most_freq_smooth,
+                "average_probabilities_pct": avg_probs,
+                "prediction_distribution_smoothed": distribution,
+                "raw_distribution_counts": dict(raw_counts),
+                "attempted_label_agreement_raw_pct": round((raw_agree / n) * 100.0, 2) if n > 0 else 0.0,
+                "attempted_label_agreement_smoothed_pct": round((smooth_agree / n) * 100.0, 2) if n > 0 else 0.0
+            }
+
+            self.controlled_history.append(result)
+            self._save_controlled_reports_locked()
+            return result
+
+    def get_controlled_report(self):
+        with self._lock:
+            return {
+                "disclaimer": (
+                    "Manual attempted expression labels are testing targets only, "
+                    "not verified ground-truth annotations. Agreement rates reflect "
+                    "attempted-expression alignment, not dataset accuracy."
+                ),
+                "active_test": {
+                    "active": self.controlled_active,
+                    "manual_attempted_expression": self.controlled_target,
+                    "current_sample_count": len(self.controlled_samples)
+                },
+                "completed_tests": list(self.controlled_history)
+            }
+
+    def _save_controlled_reports_locked(self):
+        os.makedirs(REPORTS_DIR, exist_ok=True)
+        json_path = os.path.join(REPORTS_DIR, "controlled_expression_report.json")
+        csv_path = os.path.join(REPORTS_DIR, "controlled_expression_report.csv")
+
+        payload = {
+            "generated_at": datetime.now().isoformat(),
+            "disclaimer": "Manual target labels reflect attempted expression during live testing, not verified ground truth.",
+            "tests": list(self.controlled_history)
+        }
+        with open(json_path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
+
+        headers = [
+            "test_id", "timestamp", "profile", "manual_attempted_expression",
+            "duration_sec", "prediction_count",
+            "most_frequently_predicted_raw", "most_frequently_predicted_smoothed",
+            "attempted_label_agreement_raw_pct", "attempted_label_agreement_smoothed_pct",
+            "avg_Happy", "avg_Sad", "avg_Disgust", "avg_Surprise", "avg_Fear", "avg_Angry", "avg_Neutral"
+        ]
+        with open(csv_path, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(headers)
+            for t in self.controlled_history:
+                ap = t["average_probabilities_pct"]
+                w.writerow([
+                    t["test_id"], t["timestamp"], t["profile"], t["manual_attempted_expression"],
+                    t["duration_sec"], t["prediction_count"],
+                    t["most_frequently_predicted_raw"], t["most_frequently_predicted_smoothed"],
+                    t["attempted_label_agreement_raw_pct"], t["attempted_label_agreement_smoothed_pct"],
+                    ap.get("Happy", 0.0), ap.get("Sad", 0.0), ap.get("Disgust", 0.0),
+                    ap.get("Surprise", 0.0), ap.get("Fear", 0.0), ap.get("Angry", 0.0), ap.get("Neutral", 0.0)
+                ])
+        return json_path, csv_path

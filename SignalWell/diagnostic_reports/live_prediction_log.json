@@ -1,0 +1,145 @@
+{
+  "generated_at": "2026-12-01T21:14:27.619040",
+  "total_records": 4,
+  "performance": {
+    "active_profile": "improved_v6",
+    "total_frames": 4,
+    "successful_classifications": 4,
+    "failed_classifications": 0,
+    "no_face_frames": 0,
+    "avg_yolo_latency_ms": 1452.2,
+    "avg_emotion_latency_ms": 1068.7,
+    "avg_total_latency_ms": 2520.9,
+    "actual_avg_fps": 0.4
+  },
+  "predictions": [
+    {
+      "timestamp": "05:17",
+      "iso_timestamp": "2026-12-01T21:14:23",
+      "raw_prediction": "Surprise",
+      "smoothed_prediction": "Surprise",
+      "probabilities": {
+        "Happy": 1.5,
+        "Sad": 1.2,
+        "Disgust": 1.4,
+        "Surprise": 87.0,
+        "Fear": 3.7,
+        "Angry": 2.5,
+        "Neutral": 2.7
+      },
+      "confidence": 87.0,
+      "inference_latency_ms": 3243.3,
+      "yolo_latency_ms": 3376.7,
+      "total_latency_ms": 6620.0,
+      "crop_dimensions": "630x630",
+      "classification_success": true,
+      "has_face": true,
+      "profile": "improved_v6",
+      "raw_logits": [
+        -0.44,
+        -1.045,
+        -0.058,
+        -0.991,
+        -0.385,
+        -1.223,
+        3.091
+      ]
+    },
+    {
+      "timestamp": "05:19",
+      "iso_timestamp": "2026-12-01T21:14:25",
+      "raw_prediction": "Angry",
+      "smoothed_prediction": "Angry",
+      "probabilities": {
+        "Happy": 1.4,
+        "Sad": 2.7,
+        "Disgust": 5.1,
+        "Surprise": 4.4,
+        "Fear": 9.2,
+        "Angry": 66.5,
+        "Neutral": 10.7
+      },
+      "confidence": 66.5,
+      "inference_latency_ms": 444.9,
+      "yolo_latency_ms": 736.1,
+      "total_latency_ms": 1181.0,
+      "crop_dimensions": "690x690",
+      "classification_success": true,
+      "has_face": true,
+      "profile": "improved_v6",
+      "raw_logits": [
+        2.16,
+        -0.413,
+        0.182,
+        -1.687,
+        0.338,
+        -1.06,
+        -0.552
+      ]
+    },
+    {
+      "timestamp": "05:21",
+      "iso_timestamp": "2026-12-01T21:14:26",
+      "raw_prediction": "Angry",
+      "smoothed_prediction": "Angry",
+      "probabilities": {
+        "Happy": 10.4,
+        "Sad": 1.9,
+        "Disgust": 3.0,
+        "Surprise": 3.8,
+        "Fear": 10.1,
+        "Angry": 64.4,
+        "Neutral": 6.4
+      },
+      "confidence": 64.4,
+      "inference_latency_ms": 363.5,
+      "yolo_latency_ms": 1123.7,
+      "total_latency_ms": 1487.1,
+      "crop_dimensions": "679x679",
+      "classification_success": true,
+      "has_face": true,
+      "profile": "improved_v6",
+      "raw_logits": [
+        2.142,
+        -0.912,
+        0.289,
+        0.316,
+        -0.162,
+        -1.362,
+        -0.697
+      ]
+    },
+    {
+      "timestamp": "05:21",
+      "iso_timestamp": "2026-12-01T21:14:27",
+      "raw_prediction": "Disgust",
+      "smoothed_prediction": "Disgust",
+      "probabilities": {
+        "Happy": 1.4,
+        "Sad": 1.4,
+        "Disgust": 79.1,
+        "Surprise": 2.0,
+        "Fear": 2.7,
+        "Angry": 10.2,
+        "Neutral": 3.1
+      },
+      "confidence": 79.1,
+      "inference_latency_ms": 223.2,
+      "yolo_latency_ms": 572.3,
+      "total_latency_ms": 795.5,
+      "crop_dimensions": "650x650",
+      "classification_success": true,
+      "has_face": true,
+      "profile": "improved_v6",
+      "raw_logits": [
+        0.614,
+        2.661,
+        -0.722,
+        -1.356,
+        -0.57,
+        -1.343,
+        -1.005
+      ]
+    }
+  ]
+}

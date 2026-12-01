@@ -1,0 +1,2 @@
+test_id,timestamp,profile,manual_attempted_expression,duration_sec,prediction_count,most_frequently_predicted_raw,most_frequently_predicted_smoothed,attempted_label_agreement_raw_pct,attempted_label_agreement_smoothed_pct,avg_Happy,avg_Sad,avg_Disgust,avg_Surprise,avg_Fear,avg_Angry,avg_Neutral
+CTRL-211423,2026-12-01T21:14:23,improved_v6,Surprise,7.1,1,Surprise,Surprise,100.0,100.0,1.5,1.2,1.4,87.0,3.7,2.5,2.7
