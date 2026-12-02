@@ -74,7 +74,8 @@ class DiagnosticLogger:
                          raw_confidence: float = None,
                          top2_margin: float = None,
                          is_uncertain: bool = False,
-                         uncertainty_status: str = "Confident"):
+                         uncertainty_status: str = "Confident",
+                         crop_thumb: str = ""):
         """
         Records a single inference cycle (success or failure) with exact measured outputs.
         Probabilities and confidence are recorded as 0-100 percentages rounded to 1 decimal.
@@ -136,7 +137,15 @@ class DiagnosticLogger:
             self.records.append(entry)
 
             if self.controlled_active and classification_success:
-                self.controlled_samples.append(entry)
+                ctrl_sample = {
+                    **entry,
+                    "sample_id": len(self.controlled_samples) + 1,
+                    "expected_expression": self.controlled_target,
+                    "valid": True,
+                }
+                if crop_thumb:
+                    ctrl_sample["crop_thumb"] = crop_thumb
+                self.controlled_samples.append(ctrl_sample)
 
         return entry
 
@@ -267,20 +276,86 @@ class DiagnosticLogger:
             return out_path
 
     # =========================================================================
-    # CONTROLLED EXPRESSION TESTING MODE (SECTION 4)
+    # CONTROLLED EXPRESSION TESTING MODE (SECTION 4 / PART 2)
     # =========================================================================
-    def start_controlled_test(self, target_expression: str):
+    def start_controlled_test(self, target_expression: str, interval_sec: int = 8):
         if target_expression not in DISPLAY_CLASSES:
             target_expression = "Neutral"
         with self._lock:
             self.controlled_active = True
             self.controlled_target = target_expression
             self.controlled_started_at = time.time()
+            self.controlled_interval_sec = int(interval_sec)
             self.controlled_samples = []
         return {
             "status": "running",
             "manual_target_label": target_expression,
+            "interval_sec": int(interval_sec),
             "note": "Manual testing label (attempted expression), NOT verified ground truth."
+        }
+
+    @staticmethod
+    def _compute_controlled_summary(test_id, ts, active_profile, target, duration, all_samples):
+        valid_samples = [s for s in all_samples if s.get("valid", True)]
+        discarded_count = len(all_samples) - len(valid_samples)
+        n = len(valid_samples)
+
+        raw_counts = Counter(s["raw_prediction"] for s in valid_samples)
+        smooth_counts = Counter(s["smoothed_prediction"] for s in valid_samples)
+        uncertain_cnt = sum(1 for s in valid_samples if s.get("is_uncertain"))
+
+        most_freq_raw = raw_counts.most_common(1)[0][0] if raw_counts else "None"
+        most_freq_smooth = smooth_counts.most_common(1)[0][0] if smooth_counts else "None"
+
+        avg_probs = {}
+        for c in DISPLAY_CLASSES:
+            avg_probs[c] = round(
+                sum(s["probabilities"].get(c, 0.0) for s in valid_samples) / n, 2
+            ) if n > 0 else 0.0
+
+        distribution = {}
+        for cls_name, cnt in smooth_counts.items():
+            distribution[cls_name] = {
+                "count": cnt,
+                "percentage": round((cnt / n) * 100.0, 2) if n > 0 else 0.0
+            }
+
+        raw_agree = sum(1 for s in valid_samples if s["raw_prediction"] == target)
+        smooth_agree = sum(1 for s in valid_samples if s["smoothed_prediction"] == target)
+
+        transitions = 0
+        for i in range(1, n):
+            if valid_samples[i]["smoothed_prediction"] != valid_samples[i - 1]["smoothed_prediction"]:
+                transitions += 1
+        stability_pct = (
+            round(((n - 1 - transitions) / (n - 1)) * 100.0, 2) if n > 1 else (100.0 if n == 1 else 0.0)
+        )
+
+        # Strip thumbnails only on JSON serialization? Keep lightweight thumbnail for UI sample review
+        return {
+            "test_id": test_id,
+            "timestamp": ts,
+            "profile": active_profile,
+            "manual_attempted_expression": target,
+            "is_verified_ground_truth": False,
+            "duration_sec": duration,
+            "prediction_count": n,
+            "total_captured_samples": len(all_samples),
+            "discarded_count": discarded_count,
+            "uncertain_count": uncertain_cnt,
+            "uncertain_pct": round((uncertain_cnt / n) * 100.0, 2) if n > 0 else 0.0,
+            "most_frequently_predicted_raw": most_freq_raw,
+            "most_frequently_predicted_smoothed": most_freq_smooth,
+            "attempted_match_raw_count": raw_agree,
+            "attempted_match_smoothed_count": smooth_agree,
+            "prediction_stability_pct": stability_pct,
+            "consecutive_transitions": transitions,
+            "average_probabilities_pct": avg_probs,
+            "prediction_distribution_smoothed": distribution,
+            "raw_distribution_counts": dict(raw_counts),
+            "attempted_label_agreement_raw_pct": round((raw_agree / n) * 100.0, 2) if n > 0 else 0.0,
+            "attempted_label_agreement_smoothed_pct": round((smooth_agree / n) * 100.0, 2) if n > 0 else 0.0,
+            "samples": all_samples
         }
 
     def stop_controlled_test(self, active_profile="improved_v6"):
@@ -292,60 +367,72 @@ class DiagnosticLogger:
             target = self.controlled_target or "Neutral"
             samples = list(self.controlled_samples)
             duration = round(time.time() - self.controlled_started_at, 2) if self.controlled_started_at else 0.0
-            n = len(samples)
-
-            raw_counts = Counter(s["raw_prediction"] for s in samples)
-            smooth_counts = Counter(s["smoothed_prediction"] for s in samples)
-
-            most_freq_raw = raw_counts.most_common(1)[0][0] if raw_counts else "None"
-            most_freq_smooth = smooth_counts.most_common(1)[0][0] if smooth_counts else "None"
-
-            avg_probs = {}
-            for c in DISPLAY_CLASSES:
-                avg_probs[c] = round(
-                    sum(s["probabilities"].get(c, 0.0) for s in samples) / n, 2
-                ) if n > 0 else 0.0
-
-            distribution = {}
-            for cls_name, cnt in smooth_counts.items():
-                distribution[cls_name] = {
-                    "count": cnt,
-                    "percentage": round((cnt / n) * 100.0, 2) if n > 0 else 0.0
-                }
-
-            raw_agree = sum(1 for s in samples if s["raw_prediction"] == target)
-            smooth_agree = sum(1 for s in samples if s["smoothed_prediction"] == target)
-
-            transitions = 0
-            for i in range(1, n):
-                if samples[i]["smoothed_prediction"] != samples[i - 1]["smoothed_prediction"]:
-                    transitions += 1
-            stability_pct = (
-                round(((n - 1 - transitions) / (n - 1)) * 100.0, 2) if n > 1 else (100.0 if n == 1 else 0.0)
+            result = self._compute_controlled_summary(
+                f"CTRL-{datetime.now().strftime('%H%M%S')}",
+                datetime.now().isoformat(timespec="seconds"),
+                active_profile,
+                target,
+                duration,
+                samples,
             )
-
-            result = {
-                "test_id": f"CTRL-{datetime.now().strftime('%H%M%S')}",
-                "timestamp": datetime.now().isoformat(timespec="seconds"),
-                "profile": active_profile,
-                "manual_attempted_expression": target,
-                "is_verified_ground_truth": False,
-                "duration_sec": duration,
-                "prediction_count": n,
-                "most_frequently_predicted_raw": most_freq_raw,
-                "most_frequently_predicted_smoothed": most_freq_smooth,
-                "prediction_stability_pct": stability_pct,
-                "consecutive_transitions": transitions,
-                "average_probabilities_pct": avg_probs,
-                "prediction_distribution_smoothed": distribution,
-                "raw_distribution_counts": dict(raw_counts),
-                "attempted_label_agreement_raw_pct": round((raw_agree / n) * 100.0, 2) if n > 0 else 0.0,
-                "attempted_label_agreement_smoothed_pct": round((smooth_agree / n) * 100.0, 2) if n > 0 else 0.0
-            }
-
             self.controlled_history.append(result)
             self._save_controlled_reports_locked()
             return result
+
+    def toggle_controlled_sample_valid(self, test_id: str, sample_id: int, valid: bool):
+        """Marks an individual controlled-test sample as valid or discarded and recomputes stats + confusion matrix."""
+        with self._lock:
+            for idx, t in enumerate(self.controlled_history):
+                if t["test_id"] == test_id:
+                    updated = False
+                    for s in t.get("samples", []):
+                        if s.get("sample_id") == int(sample_id):
+                            s["valid"] = bool(valid)
+                            updated = True
+                    if updated:
+                        self.controlled_history[idx] = self._compute_controlled_summary(
+                            t["test_id"], t["timestamp"], t["profile"],
+                            t["manual_attempted_expression"], t["duration_sec"], t["samples"]
+                        )
+                        self._save_controlled_reports_locked()
+                        return self.controlled_history[idx]
+            return None
+
+    def _build_controlled_confusion_matrix_locked(self):
+        idx_map = {c: i for i, c in enumerate(DISPLAY_CLASSES)}
+        k = len(DISPLAY_CLASSES)
+        matrix_raw = [[0] * k for _ in range(k)]
+        matrix_smoothed = [[0] * k for _ in range(k)]
+        uncertain_by_expected = {c: 0 for c in DISPLAY_CLASSES}
+        valid_total = 0
+
+        for t in self.controlled_history:
+            gt = t.get("manual_attempted_expression")
+            if gt not in idx_map:
+                continue
+            r_i = idx_map[gt]
+            for s in t.get("samples", []):
+                if not s.get("valid", True):
+                    continue
+                valid_total += 1
+                if s.get("is_uncertain"):
+                    uncertain_by_expected[gt] += 1
+                raw_p = s.get("raw_prediction")
+                sm_p = s.get("smoothed_prediction")
+                if raw_p in idx_map:
+                    matrix_raw[r_i][idx_map[raw_p]] += 1
+                if sm_p in idx_map:
+                    matrix_smoothed[r_i][idx_map[sm_p]] += 1
+
+        return {
+            "matrix_note": "Controlled user-test confusion matrix over manual attempted labels, NOT a formal independent dataset benchmark.",
+            "is_verified_ground_truth": False,
+            "labels": list(DISPLAY_CLASSES),
+            "total_valid_samples": valid_total,
+            "matrix_raw_predictions": matrix_raw,
+            "matrix_smoothed_predictions": matrix_smoothed,
+            "uncertain_counts_by_attempted_expression": uncertain_by_expected,
+        }
 
     def get_controlled_report(self):
         with self._lock:
@@ -353,14 +440,15 @@ class DiagnosticLogger:
                 "disclaimer": (
                     "Manual attempted expression labels are testing targets only, "
                     "not verified ground-truth annotations. Agreement rates reflect "
-                    "attempted-expression alignment, not dataset accuracy."
+                    "attempted-expression alignment, not independent dataset accuracy."
                 ),
                 "active_test": {
                     "active": self.controlled_active,
                     "manual_attempted_expression": self.controlled_target,
                     "current_sample_count": len(self.controlled_samples)
                 },
-                "completed_tests": list(self.controlled_history)
+                "completed_tests": list(self.controlled_history),
+                "controlled_confusion_matrix": self._build_controlled_confusion_matrix_locked(),
             }
 
     def _save_controlled_reports_locked(self):
@@ -368,17 +456,26 @@ class DiagnosticLogger:
         json_path = os.path.join(REPORTS_DIR, "controlled_expression_report.json")
         csv_path = os.path.join(REPORTS_DIR, "controlled_expression_report.csv")
 
+        # Save JSON without bloating disk with base64 crop thumbs if huge? Keep compact export copy without crop_thumb blobs
+        compact_tests = []
+        for t in self.controlled_history:
+            t_copy = dict(t)
+            t_copy["samples"] = [{k: v for k, v in s.items() if k != "crop_thumb"} for s in t.get("samples", [])]
+            compact_tests.append(t_copy)
+
         payload = {
             "generated_at": datetime.now().isoformat(),
             "disclaimer": "Manual target labels reflect attempted expression during live testing, not verified ground truth.",
-            "tests": list(self.controlled_history)
+            "controlled_confusion_matrix": self._build_controlled_confusion_matrix_locked(),
+            "tests": compact_tests
         }
         with open(json_path, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
 
         headers = [
-            "test_id", "timestamp", "profile", "manual_attempted_expression",
-            "duration_sec", "prediction_count",
+            "test_id", "timestamp", "profile", "manual_attempted_expression", "is_verified_ground_truth",
+            "duration_sec", "prediction_count", "discarded_count", "uncertain_count",
+            "attempted_match_raw_count", "attempted_match_smoothed_count",
             "most_frequently_predicted_raw", "most_frequently_predicted_smoothed",
             "prediction_stability_pct", "consecutive_transitions",
             "attempted_label_agreement_raw_pct", "attempted_label_agreement_smoothed_pct",
@@ -390,8 +487,9 @@ class DiagnosticLogger:
             for t in self.controlled_history:
                 ap = t["average_probabilities_pct"]
                 w.writerow([
-                    t["test_id"], t["timestamp"], t["profile"], t["manual_attempted_expression"],
-                    t["duration_sec"], t["prediction_count"],
+                    t["test_id"], t["timestamp"], t["profile"], t["manual_attempted_expression"], False,
+                    t["duration_sec"], t["prediction_count"], t.get("discarded_count", 0), t.get("uncertain_count", 0),
+                    t.get("attempted_match_raw_count", 0), t.get("attempted_match_smoothed_count", 0),
                     t["most_frequently_predicted_raw"], t["most_frequently_predicted_smoothed"],
                     t.get("prediction_stability_pct", 0.0), t.get("consecutive_transitions", 0),
                     t["attempted_label_agreement_raw_pct"], t["attempted_label_agreement_smoothed_pct"],

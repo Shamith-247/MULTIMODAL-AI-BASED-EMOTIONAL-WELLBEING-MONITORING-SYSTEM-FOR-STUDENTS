@@ -289,7 +289,8 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
         if url.path == "/api/controlled_test/start":
             target = payload.get("target_expression", "Happy")
-            res = diag_logger.start_controlled_test(target)
+            interval_sec = int(payload.get("interval_sec", 8))
+            res = diag_logger.start_controlled_test(target, interval_sec=interval_sec)
             face_ema_tracker.clear()
             self._send_json(res)
             return
@@ -297,6 +298,17 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
         if url.path == "/api/controlled_test/stop":
             res = diag_logger.stop_controlled_test(active_profile=classifier.profile_name)
             self._send_json({"status": "stopped", "result": res, "report": diag_logger.get_controlled_report()})
+            return
+
+        if url.path == "/api/controlled_test/toggle_sample_valid":
+            test_id = payload.get("test_id", "")
+            sample_id = int(payload.get("sample_id", 0))
+            valid = bool(payload.get("valid", True))
+            updated = diag_logger.toggle_controlled_sample_valid(test_id, sample_id, valid)
+            if updated is None:
+                self._send_json({"error": "Controlled test sample not found"}, status=404)
+                return
+            self._send_json({"status": "updated", "result": updated, "report": diag_logger.get_controlled_report()})
             return
 
         if url.path == "/api/classifier/save_crop":
@@ -493,7 +505,8 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                                 raw_confidence=raw_conf,
                                 top2_margin=top2_margin,
                                 is_uncertain=is_uncertain,
-                                uncertainty_status=unc_status
+                                uncertainty_status=unc_status,
+                                crop_thumb=thumb_b64 if diag_logger.controlled_active else ""
                             )
 
                         if idx == 0 and evaluator.state == "RUNNING":

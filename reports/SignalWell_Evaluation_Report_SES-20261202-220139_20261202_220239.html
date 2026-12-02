@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SignalWell — Facial Emotion Evaluation Report (SES-20261202-220139)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --bg: #0B0E14;
+    --card: #141A23;
+    --border: #232B39;
+    --text: #EDE7DA;
+    --muted: #8A93A6;
+    --accent: #5FE39A;
+    --accent-dim: rgba(95, 227, 154, 0.12);
+    --warn: #E5A84B;
+    --danger: #EF4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    padding: 32px 24px;
+    line-height: 1.5;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .header-left h1 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .header-left p { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+  .badge-session {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    background: var(--accent-dim);
+    color: var(--accent);
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(95, 227, 154, 0.3);
+  }
+  .print-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 0.88rem;
+    transition: all 0.2s;
+  }
+  .print-btn:hover { background: #1B2230; border-color: var(--accent); }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .kpi-label {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .kpi-val {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #fff;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .kpi-sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+  /* Main Grid */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+  @media(max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+  }
+  .chart-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .chart-wrap { position: relative; height: 280px; }
+
+  /* Full-width Timeline Card */
+  .timeline-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 28px;
+  }
+  .timeline-wrap { position: relative; height: 240px; }
+
+  /* Tables */
+  .table-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 28px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  td.mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* Status Banner */
+  .quality-banner {
+    padding: 14px 20px;
+    border-radius: 10px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid;
+    font-size: 0.94rem;
+  }
+
+  @media print {
+    body { background: #fff; color: #000; padding: 0; }
+    .kpi-card, .chart-card, .timeline-card, .table-card { border: 1px solid #ccc; background: #fff; }
+    .print-btn { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="header-left">
+      <h1>SignalWell — Evaluation Report <span class="badge-session">SES-20261202-220139</span></h1>
+      <p>Automated Real-Time Facial Emotion Session Analysis • Models: YOLO11n-face & InceptionResnetV1 (v6)</p>
+    </div>
+    <button class="print-btn" onclick="window.print()">🖨️ Print / Save PDF</button>
+  </header>
+
+  <!-- Data Quality Banner -->
+  <div class="quality-banner" style="border-color: #5FE39A; background: rgba(95,227,154,0.06); color: #5FE39A;">
+    <div><strong>STATUS:</strong> SUFFICIENT DATA</div>
+    <div style="font-family:'JetBrains Mono',monospace; font-weight:700;">RELIABLE DATA (100.0% Face Coverage)</div>
+  </div>
+
+  <!-- KPI Grid -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Session Duration</div>
+      <div class="kpi-val">60.1s</div>
+      <div class="kpi-sub">Target: 60s (1 min)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Valid Predictions</div>
+      <div class="kpi-val">148</div>
+      <div class="kpi-sub">Total Analyzed: 148 frames</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Dominant Emotion</div>
+      <div class="kpi-val" style="color: #EF4444">😠 Angry</div>
+      <div class="kpi-sub">42.57% of valid samples (63 frames)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Average Confidence</div>
+      <div class="kpi-val">50.5%</div>
+      <div class="kpi-sub">Face Track Rate: 100.0%</div>
+    </div>
+  </div>
+
+  <!-- Charts Grid -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Emotion Distribution <span>Doughnut View</span></div>
+      <div class="chart-wrap">
+        <canvas id="donutChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Emotion Frequencies <span>Count Comparison</span></div>
+      <div class="chart-wrap">
+        <canvas id="barChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Temporal Progression -->
+  <div class="timeline-card">
+    <div class="chart-title">Temporal Expression Timeline <span>Inference Stream</span></div>
+    <div class="timeline-wrap">
+      <canvas id="timeChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Detailed Statistics Table -->
+  <div class="table-card">
+    <div class="chart-title">Detailed 7-Category Affective Statistics</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Predictions Count</th>
+          <th>Distribution Percentage</th>
+          <th>Average Confidence</th>
+          <th>Visual Color</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>😊 Happy</strong></td>
+          <td class="mono">9</td>
+          <td class="mono">6.1%</td>
+          <td class="mono">54.2%</td>
+          <td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#5FE39A;"></span></td>
+        </tr><tr>
+          <td><strong>😢 Sad</strong></td>
+          <td class="mono">0</td>
+          <td class="mono">0.0%</td>
+          <td class="mono">0.0%</td>
+          <td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#567AE1;"></span></td>
+        </tr><tr>
+          <td><strong>🤢 Disgust</strong></td>
+          <td class="mono">53</td>
+          <td class="mono">35.8%</td>
+          <td class="mono">54.8%</td>
+          <td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#7AC755;"></span></td>
+        </tr><tr>
+          <td><strong>😲 Surprise</strong></td>
+          <td class="mono">0</td>
+          <td class="mono">0.0%</td>
+          <td class="mono">0.0%</td>
+          <td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#F755A8;"></span></td>
+        </tr><tr>
+          <td><strong>😨 Fear</strong></td>
+          <td class="mono">0</td>
+          <td class="mono">0.0%</td>
+          <td class="mono">0.0%</td>
+          <td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#F0963C;"></span></td>
+        </tr><tr>
+          <td><strong>😠 Angry</strong></td>
+          <td class="mono">63</td>
+          <td class="mono">42.6%</td>
+          <td class="mono">51.6%</td>
+          <td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#EF4444;"></span></td>
+        </tr><tr>
+          <td><strong>😐 Neutral</strong></td>
+          <td class="mono">23</td>
+          <td class="mono">15.5%</td>
+          <td class="mono">36.5%</td>
+          <td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#919BA5;"></span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Significant Temporal Transitions -->
+  <div class="table-card">
+    <div class="chart-title">Chronological Expression Transitions (Timeline)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Elapsed Seconds</th>
+          <th>Predicted Expression</th>
+          <th>Confidence</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="mono">00:00</td>
+          <td class="mono">0.7s</td>
+          <td><strong>😠 Angry</strong></td>
+          <td class="mono">66.5%</td>
+        </tr><tr>
+          <td class="mono">00:13</td>
+          <td class="mono">13.3s</td>
+          <td><strong>😊 Happy</strong></td>
+          <td class="mono">36.0%</td>
+        </tr><tr>
+          <td class="mono">00:16</td>
+          <td class="mono">16.3s</td>
+          <td><strong>😠 Angry</strong></td>
+          <td class="mono">24.8%</td>
+        </tr><tr>
+          <td class="mono">00:16</td>
+          <td class="mono">16.7s</td>
+          <td><strong>🤢 Disgust</strong></td>
+          <td class="mono">31.1%</td>
+        </tr><tr>
+          <td class="mono">00:21</td>
+          <td class="mono">21.7s</td>
+          <td><strong>😠 Angry</strong></td>
+          <td class="mono">29.5%</td>
+        </tr><tr>
+          <td class="mono">00:35</td>
+          <td class="mono">35.9s</td>
+          <td><strong>🤢 Disgust</strong></td>
+          <td class="mono">44.4%</td>
+        </tr><tr>
+          <td class="mono">00:44</td>
+          <td class="mono">44.1s</td>
+          <td><strong>😠 Angry</strong></td>
+          <td class="mono">41.1%</td>
+        </tr><tr>
+          <td class="mono">00:49</td>
+          <td class="mono">49.2s</td>
+          <td><strong>😐 Neutral</strong></td>
+          <td class="mono">32.6%</td>
+        </tr><tr>
+          <td class="mono">00:51</td>
+          <td class="mono">51.3s</td>
+          <td><strong>🤢 Disgust</strong></td>
+          <td class="mono">36.7%</td>
+        </tr><tr>
+          <td class="mono">00:53</td>
+          <td class="mono">54.0s</td>
+          <td><strong>😐 Neutral</strong></td>
+          <td class="mono">34.8%</td>
+        </tr><tr>
+          <td class="mono">00:57</td>
+          <td class="mono">57.2s</td>
+          <td><strong>😠 Angry</strong></td>
+          <td class="mono">36.1%</td>
+        </tr><tr>
+          <td class="mono">00:58</td>
+          <td class="mono">58.6s</td>
+          <td><strong>🤢 Disgust</strong></td>
+          <td class="mono">31.8%</td>
+        </tr><tr>
+          <td class="mono">00:59</td>
+          <td class="mono">59.7s</td>
+          <td><strong>😠 Angry</strong></td>
+          <td class="mono">33.6%</td>
+        </tr><tr>
+          <td class="mono">01:00</td>
+          <td class="mono">60.0s</td>
+          <td><strong>🤢 Disgust</strong></td>
+          <td class="mono">41.3%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// 1. Donut Chart
+const ctxDonut = document.getElementById('donutChart').getContext('2d');
+new Chart(ctxDonut, {
+  type: 'doughnut',
+  data: {
+    labels: ["Happy", "Sad", "Disgust", "Surprise", "Fear", "Angry", "Neutral"],
+    datasets: [{
+      data: [6.08, 0.0, 35.81, 0.0, 0.0, 42.57, 15.54],
+      backgroundColor: ["#5FE39A", "#567AE1", "#7AC755", "#F755A8", "#F0963C", "#EF4444", "#919BA5"],
+      borderWidth: 2,
+      borderColor: '#141A23'
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'right', labels: { color: '#EDE7DA', font: { family: 'Plus Jakarta Sans' } } },
+      tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.raw}%` } }
+    }
+  }
+});
+
+// 2. Bar Chart
+const ctxBar = document.getElementById('barChart').getContext('2d');
+new Chart(ctxBar, {
+  type: 'bar',
+  data: {
+    labels: ["Happy", "Sad", "Disgust", "Surprise", "Fear", "Angry", "Neutral"],
+    datasets: [{
+      label: 'Frame Count',
+      data: [9, 0, 53, 0, 0, 63, 23],
+      backgroundColor: ["#5FE39A", "#567AE1", "#7AC755", "#F755A8", "#F0963C", "#EF4444", "#919BA5"],
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#8A93A6' }, grid: { display: false } },
+      y: { ticks: { color: '#8A93A6' }, grid: { color: '#232B39' } }
+    }
+  }
+});
+
+// 3. Temporal Line Chart
+const ctxTime = document.getElementById('timeChart').getContext('2d');
+new Chart(ctxTime, {
+  type: 'line',
+  data: {
+    labels: ["0.68s", "1.47s", "2.51s", "8.38s", "8.77s", "9.11s", "9.55s", "10.08s", "10.43s", "10.85s", "11.22s", "11.68s", "12.08s", "12.66s", "12.98s", "13.29s", "13.59s", "13.88s", "14.17s", "14.51s", "14.8s", "15.08s", "15.37s", "15.89s", "16.34s", "16.7s", "17.13s", "17.55s", "17.9s", "18.36s", "18.78s", "19.21s", "19.57s", "20.37s", "21.04s", "21.39s", "21.69s", "22.38s", "22.91s", "24.29s", "31.88s", "32.15s", "32.38s", "32.63s", "32.84s", "33.07s", "33.3s", "33.51s", "33.72s", "33.93s", "34.24s", "34.63s", "34.93s", "35.14s", "35.46s", "35.7s", "35.93s", "36.19s", "36.43s", "36.73s", "36.95s", "37.19s", "37.43s", "37.7s", "37.9s", "38.15s", "38.38s", "38.68s", "38.91s", "39.12s", "39.33s", "39.64s", "39.89s", "40.13s", "40.34s", "40.72s", "40.96s", "41.19s", "41.46s", "41.72s", "41.92s", "42.2s", "42.58s", "42.81s", "43.21s", "43.42s", "43.65s", "43.86s", "44.09s", "44.31s", "44.52s", "44.83s", "45.03s", "45.28s", "45.52s", "45.77s", "46.02s", "46.23s", "46.61s", "46.84s", "47.07s", "47.33s", "47.55s", "47.75s", "47.96s", "48.17s", "48.36s", "48.69s", "48.92s", "49.22s", "49.48s", "49.82s", "50.03s", "50.23s", "50.68s", "51.01s", "51.31s", "51.85s", "52.35s", "52.59s", "52.98s", "53.22s", "53.62s", "53.95s", "54.16s", "54.46s", "54.74s", "55.05s", "55.33s", "55.57s", "55.74s", "55.92s", "56.26s", "56.46s", "56.67s", "56.93s", "57.16s", "57.4s", "57.66s", "57.9s", "58.17s", "58.39s", "58.62s", "58.94s", "59.18s", "59.5s", "59.74s", "60.02s"],
+    datasets: [{
+      label: 'Confidence (%)',
+      data: [66.5, 70.2, 72.8, 77.4, 57.6, 63.3, 68.3, 63.8, 70.0, 60.7, 70.7, 65.6, 62.7, 30.2, 44.4, 58.8, 68.3, 47.6, 67.1, 57.9, 47.1, 48.0, 48.9, 33.9, 36.2, 58.2, 40.7, 31.9, 39.4, 40.7, 43.7, 42.8, 34.7, 31.9, 44.0, 30.7, 37.1, 45.7, 37.3, 32.8, 41.4, 70.6, 73.2, 71.0, 61.1, 69.3, 52.5, 41.8, 43.4, 46.1, 51.8, 44.8, 60.9, 57.1, 63.2, 63.5, 68.5, 73.1, 50.5, 55.1, 59.2, 66.4, 70.5, 65.4, 62.3, 60.5, 51.0, 46.8, 54.1, 43.0, 42.3, 66.1, 72.5, 74.5, 72.6, 66.9, 70.1, 74.3, 77.2, 70.3, 66.6, 59.4, 56.6, 66.0, 70.1, 70.2, 75.2, 58.1, 64.0, 64.2, 52.7, 48.7, 55.1, 64.2, 60.7, 62.4, 63.4, 58.0, 47.7, 33.1, 30.9, 33.3, 32.4, 33.5, 38.6, 35.0, 32.6, 39.9, 31.5, 43.9, 36.7, 39.3, 38.5, 44.2, 31.6, 37.0, 51.4, 41.7, 38.7, 35.2, 45.2, 35.2, 31.8, 41.1, 35.9, 35.6, 42.2, 41.7, 34.1, 34.7, 33.8, 32.6, 38.5, 40.0, 32.8, 34.7, 44.2, 33.7, 36.7, 37.7, 37.0, 33.7, 35.5, 45.4, 37.6, 32.4, 41.9, 57.2],
+      borderColor: '#5FE39A',
+      backgroundColor: 'rgba(95, 227, 154, 0.08)',
+      fill: true,
+      tension: 0.25,
+      pointRadius: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#8A93A6', maxTicksLimit: 12 }, grid: { color: '#232B39' } },
+      y: { min: 0, max: 100, ticks: { color: '#8A93A6' }, grid: { color: '#232B39' } }
+    }
+  }
+});
+</script>
+</body>
+</html>

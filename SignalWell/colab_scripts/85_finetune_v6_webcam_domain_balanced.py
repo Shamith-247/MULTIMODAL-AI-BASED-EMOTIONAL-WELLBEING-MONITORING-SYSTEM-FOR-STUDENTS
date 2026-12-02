@@ -158,6 +158,17 @@ def evaluate_model_independent(model, loader, device):
         for i in range(len(CKPT_LABELS))
     }
 
+    idx = {lbl: i for i, lbl in enumerate(CKPT_LABELS)}
+    confusion_pairs = {
+        "angry_to_disgust": int(cm[idx["anger"]][idx["disgust"]]),
+        "disgust_to_angry": int(cm[idx["disgust"]][idx["anger"]]),
+        "angry_to_neutral": int(cm[idx["anger"]][idx["neutral"]]),
+        "neutral_to_angry": int(cm[idx["neutral"]][idx["anger"]]),
+        "angry_to_fear": int(cm[idx["anger"]][idx["fear"]]),
+        "happy_to_neutral": int(cm[idx["happiness"]][idx["neutral"]]),
+        "fear_to_surprise": int(cm[idx["fear"]][idx["surprise"]]),
+    }
+
     return {
         "total_samples": int(len(y_true)),
         "accuracy": round(acc, 4),
@@ -168,6 +179,7 @@ def evaluate_model_independent(model, loader, device):
         "weighted_recall": round(float(r_w), 4),
         "weighted_f1": round(float(f1_w), 4),
         "per_class": per_class,
+        "key_confusion_pairs": confusion_pairs,
         "confusion_matrix_labels": CKPT_LABELS,
         "confusion_matrix": cm,
         "classification_report": classification_report(
@@ -256,6 +268,8 @@ def finetune_and_compare(
     test_ds = HFEmotionDataset(ds["test"], eval_tf)
 
     train_targets = [CKPT_LABELS.index(label_map_names[x].lower()) for x in ds["train"]["label"]]
+    dist_counts = Counter(train_targets)
+    print("[Dataset Class Distribution - RAF-DB Train]:", {CKPT_LABELS[k]: dist_counts[k] for k in sorted(dist_counts)})
     sampler = make_sqrt_balanced_sampler(train_targets)
 
     train_loader = DataLoader(train_ds, batch_size=batch_size, sampler=sampler, num_workers=4, pin_memory=True)
@@ -285,6 +299,7 @@ def finetune_and_compare(
     for epoch in range(1, epochs + 1):
         model.train()
         total_loss = 0.0
+        train_hits, train_tot = 0, 0
         for x, y in train_loader:
             x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
             optimizer.zero_grad(set_to_none=True)
@@ -295,12 +310,18 @@ def finetune_and_compare(
             optimizer.step()
             update_ema_full(ema_model, model, decay=0.995)
             total_loss += float(loss.item())
+            train_hits += int((logits.argmax(dim=1) == y).sum().item())
+            train_tot += int(y.size(0))
 
         scheduler.step()
+        train_acc = train_hits / max(1, train_tot)
         val_metrics = evaluate_model_independent(ema_model, test_loader, device)
+        overfit_gap = round(train_acc - val_metrics["accuracy"], 4)
         print(
             f"[Epoch {epoch:02d}/{epochs}] loss={total_loss/len(train_loader):.4f} | "
-            f"Acc={val_metrics['accuracy']*100:.2f}% | MacroF1={val_metrics['macro_f1']*100:.2f}%"
+            f"TrainAcc={train_acc*100:.2f}% | TestAcc={val_metrics['accuracy']*100:.2f}% | "
+            f"OverfitGap={overfit_gap*100:+.2f}pp | MacroF1={val_metrics['macro_f1']*100:.2f}% | "
+            f"Angry<->Disgust={val_metrics['key_confusion_pairs']['angry_to_disgust']}/{val_metrics['key_confusion_pairs']['disgust_to_angry']}"
         )
 
         if val_metrics["macro_f1"] > best_macro_f1:

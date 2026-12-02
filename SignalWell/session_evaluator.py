@@ -254,12 +254,16 @@ class SessionEvaluator:
             self.state = "COMPLETED"
 
             total_valid = len(self.samples)
+            uncertain_total = sum(1 for s in self.samples if s.get("isUncertain"))
+            confident_total = total_valid - uncertain_total
 
             distribution = {}
             smoothed_distribution = {}
+            confident_distribution = {}
             for c in DISPLAY_CLASSES:
                 cnt = sum(1 for s in self.samples if s.get("rawEmotion", s.get("emotion")) == c)
                 sm_cnt = sum(1 for s in self.samples if s.get("smoothedEmotion") == c)
+                conf_cnt = sum(1 for s in self.samples if (not s.get("isUncertain")) and s.get("smoothedEmotion") == c)
                 distribution[c] = {
                     "count": cnt,
                     "percentage": round((cnt / total_valid * 100.0), 2) if total_valid > 0 else 0.0
@@ -268,6 +272,20 @@ class SessionEvaluator:
                     "count": sm_cnt,
                     "percentage": round((sm_cnt / total_valid * 100.0), 2) if total_valid > 0 else 0.0
                 }
+                confident_distribution[c] = {
+                    "count": conf_cnt,
+                    "percentage": round((conf_cnt / total_valid * 100.0), 2) if total_valid > 0 else 0.0
+                }
+
+            sum_confident_cats = sum(confident_distribution[c]["count"] for c in DISPLAY_CLASSES)
+            sum_raw_cats = sum(distribution[c]["count"] for c in DISPLAY_CLASSES)
+            sum_smooth_cats = sum(smoothed_distribution[c]["count"] for c in DISPLAY_CLASSES)
+            reconciled = (
+                (sum_confident_cats + uncertain_total == total_valid)
+                and (sum_raw_cats == total_valid)
+                and (sum_smooth_cats == total_valid)
+                and (self.total_valid_faces == total_valid + self.total_classification_failures)
+            )
 
             session_counts = Counter(s.get("rawEmotion", s.get("emotion")) for s in self.samples)
             if session_counts:
@@ -331,11 +349,25 @@ class SessionEvaluator:
                     "totalValidFaceDetections": self.total_valid_faces,
                     "totalClassificationFailures": self.total_classification_failures,
                     "totalValidPredictions": total_valid,
-                    "uncertainPredictionsCount": sum(1 for s in self.samples if s.get("isUncertain")),
+                    "totalConfidentPredictions": confident_total,
+                    "uncertainPredictionsCount": uncertain_total,
+                    "uncertainPredictionsPct": round((uncertain_total / total_valid * 100.0), 2) if total_valid > 0 else 0.0,
                     "averageEmotionLatencyMs": avg_cls_lat
                 },
                 "expressionDistribution": distribution,
                 "smoothedExpressionDistribution": smoothed_distribution,
+                "confidentExpressionDistribution": confident_distribution,
+                "reconciliation": {
+                    "totalRecordedSamples": total_valid,
+                    "confidentCategorySum": sum_confident_cats,
+                    "uncertainTrackedSeparately": uncertain_total,
+                    "confidentPlusUncertainEqualsTotal": (sum_confident_cats + uncertain_total == total_valid),
+                    "rawCategorySum": sum_raw_cats,
+                    "smoothedCategorySum": sum_smooth_cats,
+                    "missingFaceFramesNotNeutral": self.frames_without_face,
+                    "classificationFailures": self.total_classification_failures,
+                    "reconciled": reconciled
+                },
                 "mostFrequentlyDetectedExpression": {
                     "emotion": most_freq_name,
                     "count": most_freq_count,

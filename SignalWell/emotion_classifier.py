@@ -174,6 +174,8 @@ class FacialEmotionClassifier:
         self._model_cache = {}
         self.load_report = {}
         self._gamma_lut_cache = {}
+        self._uncertain_active = False
+        self._unc_streak = 0
 
         # Resolve device: CUDA GPU when available, CPU otherwise
         if device is None:
@@ -567,11 +569,29 @@ class FacialEmotionClassifier:
             and confidence < self.uncertainty_threshold
             and top2_margin < 0.12
         )
-        is_uncertain = bool(tie_margin or low_conf_no_lead)
-        if tie_margin:
+        inst_uncertain = bool(tie_margin or low_conf_no_lead)
+
+        # 2-frame consecutive confirmation hysteresis when EMA streaming is active (prev_ema provided)
+        if prev_ema is not None:
+            if inst_uncertain != self._uncertain_active:
+                self._unc_streak += 1
+                if self._unc_streak >= 2:
+                    self._uncertain_active = inst_uncertain
+                    self._unc_streak = 0
+            else:
+                self._unc_streak = 0
+            is_uncertain = self._uncertain_active
+        else:
+            self._uncertain_active = inst_uncertain
+            self._unc_streak = 0
+            is_uncertain = inst_uncertain
+
+        if is_uncertain and tie_margin:
             uncertainty_status = f"Uncertain (Close Top-2: {candidate_emotion} vs {top2_emotion}, Δ={top2_margin*100:.1f}%)"
-        elif low_conf_no_lead:
+        elif is_uncertain and low_conf_no_lead:
             uncertainty_status = f"Uncertain (Low Conf {confidence*100:.1f}% < {self.uncertainty_threshold*100:.0f}%, Δ={top2_margin*100:.1f}%)"
+        elif is_uncertain:
+            uncertainty_status = f"Uncertain (Hysteresis Hold, Δ={top2_margin*100:.1f}%)"
         else:
             uncertainty_status = "Confident"
 

@@ -41,17 +41,27 @@
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
   body {
     background: radial-gradient(circle at 50% 0%, #131C30 0%, var(--bg-primary) 70%);
     color: var(--text-primary);
     font-family: 'Plus Jakarta Sans', sans-serif;
-    padding: 24px;
+    padding: 20px;
     min-height: 100vh;
-    overflow-x: hidden;
+    width: 100%;
+    overflow-x: clip;
   }
 
   .app-shell {
+    width: 100%;
     max-width: 1440px;
+    min-width: 0;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
@@ -145,37 +155,39 @@
   }
 
   /* KPI Overview Cards */
-  .kpi-deck { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-  @media(max-width: 1024px) { .kpi-deck { grid-template-columns: repeat(2, 1fr); } }
-  @media(max-width: 640px) { .kpi-deck { grid-template-columns: 1fr; } }
+  .kpi-deck { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  @media(max-width: 1024px) { .kpi-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media(max-width: 640px) { .kpi-deck { grid-template-columns: minmax(0, 1fr); } }
   .kpi-card {
     background: var(--bg-glass); backdrop-filter: blur(14px);
     border: 1px solid var(--border-glass); border-radius: var(--radius-md);
     padding: 16px 20px; display: flex; flex-direction: column; justify-content: space-between;
     box-shadow: var(--shadow-soft);
+    min-width: 0; max-width: 100%;
   }
   .kpi-header {
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
     color: var(--text-tertiary); font-size: 0.76rem; font-weight: 700;
     text-transform: uppercase; letter-spacing: 0.06em;
   }
-  .kpi-value-row { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
-  .kpi-hero-val { font-family: 'JetBrains Mono', monospace; font-size: 1.65rem; font-weight: 800; color: #fff; }
-  .kpi-meta { font-size: 0.80rem; color: var(--text-secondary); }
+  .kpi-value-row { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; min-width: 0; }
+  .kpi-hero-val { font-family: 'JetBrains Mono', monospace; font-size: 1.55rem; font-weight: 800; color: #fff; overflow-wrap: anywhere; }
+  .kpi-meta { font-size: 0.78rem; color: var(--text-secondary); overflow-wrap: anywhere; }
 
   /* Main 2-Col Viewport */
-  .main-stage-grid { display: grid; grid-template-columns: 1fr 390px; gap: 20px; align-items: start; }
-  @media(max-width: 1100px) { .main-stage-grid { grid-template-columns: 1fr; } }
+  .main-stage-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 390px); gap: 20px; align-items: start; }
+  @media(max-width: 1100px) { .main-stage-grid { grid-template-columns: minmax(0, 1fr); } }
 
   .stage-viewport-card, .glass-section-card {
     background: var(--bg-glass); backdrop-filter: blur(16px);
     border: 1px solid var(--border-glass); border-radius: var(--radius-lg);
     padding: 20px; display: flex; flex-direction: column; gap: 16px;
     box-shadow: var(--shadow-soft);
+    min-width: 0; max-width: 100%;
   }
 
   .video-container {
-    position: relative; width: 100%; aspect-ratio: 16/9; background: #000;
+    position: relative; width: 100%; aspect-ratio: 16/9; max-height: 68vh; background: #000;
     border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-glass);
   }
   video#webcamVideo { width: 100%; height: 100%; object-fit: contain; display: block; transform: scaleX(-1); }
@@ -221,11 +233,12 @@
   .timeline-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; border: 1px solid; }
 
   /* Sidebar */
-  .intelligence-sidebar { display: flex; flex-direction: column; gap: 16px; }
+  .intelligence-sidebar { display: flex; flex-direction: column; gap: 16px; min-width: 0; max-width: 100%; }
   .side-glass-panel {
     background: var(--bg-glass); backdrop-filter: blur(16px);
     border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 18px;
     box-shadow: var(--shadow-soft);
+    min-width: 0; max-width: 100%;
   }
   .side-panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
   .side-panel-header h3 { font-size: 0.84rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
@@ -250,19 +263,20 @@
   .tel-val { color: #10B981; font-weight: 600; }
 
   /* Diagnostic & Controlled Testing Grids */
-  .diag-dual-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; margin-top: 20px; }
-  @media(max-width: 1100px) { .diag-dual-grid { grid-template-columns: 1fr; } }
+  .diag-dual-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; margin-top: 20px; }
+  @media(max-width: 1100px) { .diag-dual-grid { grid-template-columns: minmax(0, 1fr); } }
 
-  .diag-mini-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  @media(max-width: 640px) { .diag-mini-kpis { grid-template-columns: repeat(2, 1fr); } }
+  .diag-mini-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media(max-width: 640px) { .diag-mini-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .diag-mini-box {
     background: #0A0E17; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 10px 12px;
+    min-width: 0;
   }
   .diag-mini-box .lbl { font-size: 0.68rem; color: var(--text-tertiary); text-transform: uppercase; }
-  .diag-mini-box .val { font-family: 'JetBrains Mono', monospace; font-size: 0.96rem; font-weight: 700; margin-top: 3px; color: #fff; }
+  .diag-mini-box .val { font-family: 'JetBrains Mono', monospace; font-size: 0.90rem; font-weight: 700; margin-top: 3px; color: #fff; overflow-wrap: anywhere; }
 
-  .scroll-table-wrap { max-height: 280px; overflow-y: auto; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); background: #080C14; }
-  table.data-table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; }
+  .scroll-table-wrap { width: 100%; max-width: 100%; max-height: 280px; overflow: auto; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); background: #080C14; }
+  table.data-table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
   table.data-table th {
     position: sticky; top: 0; background: #101725; text-align: left;
     padding: 8px 10px; color: var(--text-secondary); border-bottom: 1px solid var(--border-glass-bright);
@@ -270,11 +284,11 @@
   table.data-table td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top; }
 
   /* Samples & Benchmark Tabs */
-  .samples-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
-  @media(max-width: 900px) { .samples-gallery { grid-template-columns: 1fr; } }
+  .samples-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  @media(max-width: 900px) { .samples-gallery { grid-template-columns: minmax(0, 1fr); } }
   .sample-card-modern {
     background: var(--bg-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-md);
-    padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0;
   }
   .sample-card-head { display: flex; justify-content: space-between; align-items: center; }
   .sample-title-text { font-weight: 700; font-size: 1.0rem; color: #fff; }
@@ -284,7 +298,7 @@
 
   .benchmark-matrix-card {
     background: var(--bg-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-lg);
-    padding: 24px; display: flex; flex-direction: column; gap: 20px;
+    padding: 24px; display: flex; flex-direction: column; gap: 20px; min-width: 0; overflow-x: auto;
   }
   .benchmark-table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 0.84rem; }
   .benchmark-table th { text-align: left; padding: 10px 14px; background: rgba(255, 255, 255, 0.04); color: var(--text-secondary); border-bottom: 1px solid var(--border-glass-bright); }
@@ -574,7 +588,7 @@
         </div>
 
         <div class="btn-cluster">
-          <label for="ctrlTargetSelect" style="font-size:0.78rem; color:var(--text-secondary);">Attempted Expression:</label>
+          <label for="ctrlTargetSelect" style="font-size:0.78rem; color:var(--text-secondary);">Attempted:</label>
           <select id="ctrlTargetSelect" class="ctrl-select">
             <option value="Happy">Happy</option>
             <option value="Sad">Sad</option>
@@ -584,26 +598,43 @@
             <option value="Angry">Angry</option>
             <option value="Neutral">Neutral</option>
           </select>
-          <button class="action-btn btn-amber" id="ctrlStartBtn" onclick="startControlledTest()">▶ Start Test</button>
+          <select id="ctrlDurationSelect" class="ctrl-select" title="Testing interval">
+            <option value="5">5s interval</option>
+            <option value="8" selected>8s interval</option>
+            <option value="12">12s interval</option>
+          </select>
+          <button class="action-btn btn-amber" id="ctrlStartBtn" onclick="startControlledTest()">▶ Start (3s Countdown)</button>
           <button class="action-btn btn-danger" id="ctrlStopBtn" onclick="stopControlledTest()" disabled>⏹ Stop &amp; Summarize</button>
           <span id="ctrlLiveBadge" style="font-family:'JetBrains Mono',monospace; font-size:0.78rem; color:var(--text-tertiary);">Idle</span>
         </div>
+
+        <div id="ctrlCountdownBanner" style="display:none; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:8px 12px; font-family:'JetBrains Mono',monospace; font-size:0.84rem; color:#F59E0B;"></div>
 
         <div class="scroll-table-wrap">
           <table class="data-table">
             <thead>
               <tr>
                 <th>Attempted</th>
-                <th>N</th>
+                <th>Valid (Unc/Disc)</th>
                 <th>Most Freq (Raw/Sm)</th>
                 <th>Agreement</th>
                 <th>Avg 7 Probabilities (%) &amp; Distribution</th>
               </tr>
             </thead>
             <tbody id="ctrlResultsBody">
-              <tr><td colspan="5" style="color:var(--text-tertiary);">Select an expression, click Start Test while performing it on camera, then Stop &amp; Summarize.</td></tr>
+              <tr><td colspan="5" style="color:var(--text-tertiary);">Select an expression, click Start (3s Countdown) while performing it on camera. Individual frames can be discarded below.</td></tr>
             </tbody>
           </table>
+        </div>
+
+        <div id="ctrlSamplesReviewBox" style="display:none; background:#080C14; border:1px solid var(--border-glass); border-radius:8px; padding:10px;">
+          <div style="font-size:0.76rem; color:var(--text-secondary); margin-bottom:6px;" id="ctrlSamplesHeader">Captured Samples (click to discard/restore invalid frames):</div>
+          <div id="ctrlSamplesStrip" style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;"></div>
+        </div>
+
+        <div id="ctrlMatrixBox" style="display:none; background:#080C14; border:1px solid var(--border-glass); border-radius:8px; padding:10px;">
+          <div style="font-size:0.76rem; color:#F59E0B; margin-bottom:6px; font-weight:700;">Controlled User-Test Confusion Matrix (Manual Attempted Labels — NOT a Formal Independent Benchmark)</div>
+          <div class="confusion-matrix-grid" id="ctrlConfusionMatrixGrid" style="grid-template-columns: repeat(9, minmax(0, 1fr)); font-size:0.70rem;"></div>
         </div>
       </div>
     </div>
@@ -649,8 +680,8 @@
         </tbody>
       </table>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
-        <div>
+      <div style="display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px;">
+        <div style="min-width:0; overflow-x:auto;">
           <h3 style="font-size:0.95rem; font-weight:700; margin-bottom:10px; color:#fff">Per-Class Performance (After: improved_v6)</h3>
           <table class="benchmark-table">
             <thead><tr><th>Class</th><th>Support</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
@@ -677,11 +708,16 @@
       <button class="modal-close-icon" onclick="closeEvaluationModal()">&times;</button>
     </div>
 
-    <div class="kpi-deck" style="grid-template-columns: repeat(4, 1fr);">
-      <div class="kpi-card"><div class="kpi-header">Dominant Emotion</div><div class="kpi-hero-val" id="modalDominantVal" style="font-size:1.4rem">--</div><div class="kpi-meta" id="modalDominantSub">0%</div></div>
-      <div class="kpi-card"><div class="kpi-header">Mean Confidence</div><div class="kpi-hero-val" id="modalMeanConfVal" style="font-size:1.4rem">--%</div><div class="kpi-meta">Session mean</div></div>
-      <div class="kpi-card"><div class="kpi-header">Tracking Reliability</div><div class="kpi-hero-val" id="modalTrackingVal" style="font-size:1.4rem">--%</div><div class="kpi-meta">YOLO face coverage</div></div>
-      <div class="kpi-card"><div class="kpi-header">Sample Integrity</div><div class="kpi-hero-val" style="font-size:1.1rem;color:#10B981">VERIFIED</div><div class="kpi-meta" id="modalTotalSamplesCount">-- frames</div></div>
+    <div class="kpi-deck" style="grid-template-columns: repeat(5, minmax(0, 1fr));">
+      <div class="kpi-card"><div class="kpi-header">Dominant Emotion</div><div class="kpi-hero-val" id="modalDominantVal" style="font-size:1.3rem">--</div><div class="kpi-meta" id="modalDominantSub">0%</div></div>
+      <div class="kpi-card"><div class="kpi-header">Mean Confidence</div><div class="kpi-hero-val" id="modalMeanConfVal" style="font-size:1.3rem">--%</div><div class="kpi-meta">Session mean</div></div>
+      <div class="kpi-card"><div class="kpi-header">Uncertain Frames</div><div class="kpi-hero-val" id="modalUncertainVal" style="font-size:1.3rem;color:#06B6D4">0</div><div class="kpi-meta" id="modalUncertainSub">Tracked separately</div></div>
+      <div class="kpi-card"><div class="kpi-header">Tracking Reliability</div><div class="kpi-hero-val" id="modalTrackingVal" style="font-size:1.3rem">--%</div><div class="kpi-meta">YOLO face coverage</div></div>
+      <div class="kpi-card"><div class="kpi-header">Sample Integrity</div><div class="kpi-hero-val" id="modalIntegrityVal" style="font-size:1.05rem;color:#10B981">VERIFIED</div><div class="kpi-meta" id="modalTotalSamplesCount">-- frames</div></div>
+    </div>
+
+    <div id="modalReconciliationBar" style="background:#080D16; border:1px solid var(--border-glass); border-radius:8px; padding:10px 14px; font-family:'JetBrains Mono',monospace; font-size:0.78rem; color:var(--text-secondary);">
+      Reconciliation: Confident + Uncertain = Total Valid Predictions
     </div>
 
     <div class="charts-pair-grid">
@@ -731,6 +767,37 @@ let recentTransitions = [];
 let donutChartObj = null;
 let barChartObj = null;
 let lerpBox = null;
+let ctrlCountdownTimer = null;
+let ctrlIntervalTimer = null;
+
+function getLayoutScalingDiagnostics(stage = 'check') {
+  const htmlCs = getComputedStyle(document.documentElement);
+  const bodyCs = getComputedStyle(document.body);
+  const shellEl = document.querySelector('.app-shell');
+  const videoElBox = document.querySelector('.video-container');
+  return {
+    stage,
+    innerWidth: window.innerWidth,
+    innerHeight: window.innerHeight,
+    devicePixelRatio: window.devicePixelRatio,
+    visualViewportScale: window.visualViewport ? window.visualViewport.scale : 1,
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+    htmlZoom: htmlCs.zoom || '1',
+    bodyTransform: bodyCs.transform || 'none',
+    shellWidth: shellEl ? Math.round(shellEl.getBoundingClientRect().width) : 0,
+    videoWidth: videoElBox ? Math.round(videoElBox.getBoundingClientRect().width) : 0,
+    videoHeight: videoElBox ? Math.round(videoElBox.getBoundingClientRect().height) : 0
+  };
+}
+function logLayoutScaling(stage) {
+  window.__lastLayoutDiag = getLayoutScalingDiagnostics(stage);
+  if (window.__lastLayoutDiag.scrollWidth > window.__lastLayoutDiag.clientWidth + 4) {
+    console.warn('[LayoutDiag] Horizontal overflow detected:', window.__lastLayoutDiag);
+  }
+}
+window.addEventListener('load', () => logLayoutScaling('load'));
+window.addEventListener('resize', () => logLayoutScaling('resize'));
 
 function buildSpectrumUI() {
   const container = document.getElementById('spectrumList');
@@ -917,6 +984,7 @@ async function startCamera() {
     document.getElementById('sessionActionBtn').disabled = false;
     document.getElementById('abCompareBtn').disabled = false;
     populateCameras();
+    logLayoutScaling('startCamera');
     requestAnimationFrame(inferencePipelineLoop);
   } catch (err) {
     startBtn.disabled = false;
@@ -971,6 +1039,7 @@ async function toggleSessionState() {
         state: 'RUNNING', elapsed: 0, remaining: selectedSessionDuration,
         duration: selectedSessionDuration, samples: 0
       });
+      logLayoutScaling('startSession');
     } catch (e) {
       alert('Failed to start evaluation session: ' + e.message);
     }
@@ -995,6 +1064,7 @@ async function terminateSession() {
     duration: selectedSessionDuration,
     samples: lastSessionReport?.sessionInformation?.totalValidPredictions || 0
   });
+  logLayoutScaling('terminateSession');
   openEvaluationModal();
 }
 
@@ -1267,19 +1337,72 @@ async function refreshLiveDiagnosticsPanel() {
   } catch (e) {}
 }
 
-/* Controlled Expression Testing Mode */
+/* Controlled Expression Testing Mode (with 3s countdown, fixed interval, sample review, & confusion matrix) */
 async function startControlledTest() {
+  if (!isCamActive) {
+    alert('Please click Start Camera first so face crops can be captured.');
+    return;
+  }
   const target = document.getElementById('ctrlTargetSelect').value;
-  await fetch('/api/controlled_test/start', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target_expression: target })
-  });
+  const intervalSec = parseInt(document.getElementById('ctrlDurationSelect').value || '8', 10);
+  const banner = document.getElementById('ctrlCountdownBanner');
+
+  if (ctrlCountdownTimer) clearInterval(ctrlCountdownTimer);
+  if (ctrlIntervalTimer) clearInterval(ctrlIntervalTimer);
+
   document.getElementById('ctrlStartBtn').disabled = true;
   document.getElementById('ctrlStopBtn').disabled = false;
-  document.getElementById('ctrlLiveBadge').textContent = `Recording [${target}]...`;
+
+  let prepLeft = 3;
+  banner.style.display = 'block';
+  banner.textContent = `Prepare expression [${target}]... recording starts in ${prepLeft}s`;
+  document.getElementById('ctrlLiveBadge').textContent = `Countdown ${prepLeft}s...`;
   document.getElementById('ctrlLiveBadge').style.color = '#F59E0B';
+
+  ctrlCountdownTimer = setInterval(async () => {
+    prepLeft -= 1;
+    if (prepLeft > 0) {
+      banner.textContent = `Prepare expression [${target}]... recording starts in ${prepLeft}s`;
+      document.getElementById('ctrlLiveBadge').textContent = `Countdown ${prepLeft}s...`;
+      return;
+    }
+    clearInterval(ctrlCountdownTimer);
+    ctrlCountdownTimer = null;
+
+    await fetch('/api/controlled_test/start', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target_expression: target, interval_sec: intervalSec })
+    });
+
+    let recLeft = intervalSec;
+    banner.style.background = 'rgba(16,185,129,0.14)';
+    banner.style.borderColor = 'rgba(16,185,129,0.45)';
+    banner.style.color = '#10B981';
+    banner.textContent = `● CAPTURING [${target}] — Hold expression (${recLeft}s remaining)`;
+    document.getElementById('ctrlLiveBadge').textContent = `Recording [${target}] (${recLeft}s)...`;
+
+    ctrlIntervalTimer = setInterval(() => {
+      recLeft -= 1;
+      if (recLeft > 0) {
+        banner.textContent = `● CAPTURING [${target}] — Hold expression (${recLeft}s remaining)`;
+      } else {
+        clearInterval(ctrlIntervalTimer);
+        ctrlIntervalTimer = null;
+        stopControlledTest();
+      }
+    }, 1000);
+  }, 1000);
 }
 
 async function stopControlledTest() {
+  if (ctrlCountdownTimer) { clearInterval(ctrlCountdownTimer); ctrlCountdownTimer = null; }
+  if (ctrlIntervalTimer) { clearInterval(ctrlIntervalTimer); ctrlIntervalTimer = null; }
+  const banner = document.getElementById('ctrlCountdownBanner');
+  banner.style.display = 'none';
+  banner.style.background = 'rgba(245,158,11,0.14)';
+  banner.style.borderColor = 'rgba(245,158,11,0.45)';
+  banner.style.color = '#F59E0B';
+
   const res = await fetch('/api/controlled_test/stop', { method: 'POST', body: '{}' });
   const data = await res.json();
   document.getElementById('ctrlStartBtn').disabled = false;
@@ -1287,6 +1410,15 @@ async function stopControlledTest() {
   document.getElementById('ctrlLiveBadge').textContent = 'Idle';
   document.getElementById('ctrlLiveBadge').style.color = 'var(--text-tertiary)';
   renderControlledReport(data.report);
+}
+
+async function toggleControlledSampleValid(testId, sampleId, valid) {
+  const res = await fetch('/api/controlled_test/toggle_sample_valid', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ test_id: testId, sample_id: sampleId, valid })
+  });
+  const data = await res.json();
+  if (data.report) renderControlledReport(data.report);
 }
 
 async function loadControlledReport() {
@@ -1307,13 +1439,54 @@ function renderControlledReport(rep) {
     return `
       <tr>
         <td><strong>${t.manual_attempted_expression}</strong><div style="color:var(--text-tertiary)">${t.profile}${stabStr}</div></td>
-        <td>${t.prediction_count}</td>
+        <td>${t.prediction_count}<div style="color:var(--text-tertiary);font-size:0.70rem;">Unc:${t.uncertain_count ?? 0} | Disc:${t.discarded_count ?? 0}</div></td>
         <td>${t.most_frequently_predicted_raw} / <strong>${t.most_frequently_predicted_smoothed}</strong></td>
-        <td>Raw:${t.attempted_label_agreement_raw_pct}%<br>Sm:${t.attempted_label_agreement_smoothed_pct}%</td>
+        <td>Raw:${t.attempted_label_agreement_raw_pct}% (${t.attempted_match_raw_count ?? 0}/${t.prediction_count})<br>Sm:${t.attempted_label_agreement_smoothed_pct}%</td>
         <td><div>${avgStr}</div><div style="color:var(--text-secondary);margin-top:3px;">Dist: ${distStr}</div></td>
       </tr>
     `;
   }).join('');
+
+  // Render captured samples strip for latest test so user can discard/restore frames
+  const latest = rep.completed_tests[rep.completed_tests.length - 1];
+  const samples = latest?.samples || [];
+  const revBox = document.getElementById('ctrlSamplesReviewBox');
+  const strip = document.getElementById('ctrlSamplesStrip');
+  if (samples.length > 0) {
+    revBox.style.display = 'block';
+    document.getElementById('ctrlSamplesHeader').textContent = `Latest Test [${latest.manual_attempted_expression} | ${latest.test_id}] — Click any sample to Discard / Restore (${latest.prediction_count} valid, ${latest.discarded_count ?? 0} discarded):`;
+    strip.innerHTML = samples.map(s => {
+      const isOk = s.valid !== false;
+      const borderCol = !isOk ? '#64748B' : (s.raw_prediction === latest.manual_attempted_expression ? '#10B981' : '#EF4444');
+      const thumbHtml = s.crop_thumb ? `<img src="${s.crop_thumb}" style="width:54px;height:54px;object-fit:cover;border-radius:4px;opacity:${isOk?1:0.35}" />` : '';
+      return `<div onclick="toggleControlledSampleValid('${latest.test_id}', ${s.sample_id}, ${!isOk})" style="cursor:pointer;min-width:74px;padding:4px;border:1px solid ${borderCol};border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:0.65rem;background:#0D1320;">
+        ${thumbHtml}
+        <div style="margin-top:2px;color:${isOk?'#fff':'#64748B'};text-decoration:${isOk?'none':'line-through'}">${s.raw_prediction}</div>
+        <div style="color:var(--text-tertiary)">${isOk ? (s.is_uncertain?'Unc':'Valid') : 'DISCARDED'}</div>
+      </div>`;
+    }).join('');
+  } else {
+    revBox.style.display = 'none';
+  }
+
+  // Render 7x7 + Uncertain Controlled Confusion Matrix
+  const cm = rep.controlled_confusion_matrix;
+  const cmBox = document.getElementById('ctrlMatrixBox');
+  const cmGrid = document.getElementById('ctrlConfusionMatrixGrid');
+  if (cm && cm.total_valid_samples > 0) {
+    cmBox.style.display = 'block';
+    const labels = cm.labels || EKMAN_CLASSES;
+    let html = '<div class="matrix-cell" style="color:var(--text-tertiary)">Att\\Raw</div>';
+    labels.forEach(c => { html += `<div class="matrix-cell" style="font-weight:700;color:var(--text-secondary)">${c.slice(0,4)}</div>`; });
+    html += '<div class="matrix-cell" style="font-weight:700;color:#06B6D4">Unc*</div>';
+    cm.matrix_raw_predictions.forEach((row, r) => {
+      html += `<div class="matrix-cell" style="font-weight:700;color:var(--text-secondary)">${labels[r].slice(0,4)}</div>`;
+      row.forEach((val, c) => { html += `<div class="matrix-cell ${r===c && val>0 ? 'hit' : ''}">${val}</div>`; });
+      const uVal = cm.uncertain_counts_by_attempted_expression?.[labels[r]] ?? 0;
+      html += `<div class="matrix-cell" style="color:#06B6D4">${uVal}</div>`;
+    });
+    cmGrid.innerHTML = html;
+  }
 }
 
 function updateSessionProgress(session) {
@@ -1453,19 +1626,33 @@ function openEvaluationModal() {
   if (!lastSessionReport) return;
   document.getElementById('reportModalScrim').style.display = 'flex';
   const info = lastSessionReport.sessionInformation, mf = lastSessionReport.mostFrequentlyDetectedExpression, q = lastSessionReport.dataQuality, ca = lastSessionReport.confidenceAnalysis;
+  const rec = lastSessionReport.reconciliation || {};
   document.getElementById('modalReportTitle').textContent = `Affective Intelligence Report [${info.sessionId}]`;
-  document.getElementById('modalReportSub').textContent = `Duration: ${info.actualDurationSeconds}s | Valid Predictions: ${info.totalValidPredictions}`;
+  document.getElementById('modalReportSub').textContent = `Duration: ${info.actualDurationSeconds}s | Valid Predictions: ${info.totalValidPredictions} | Confident: ${info.totalConfidentPredictions ?? info.totalValidPredictions}`;
   document.getElementById('modalDominantVal').textContent = `${EMOTION_THEMES[mf.emotion]?.emoji || ''} ${mf.emotion}`;
-  document.getElementById('modalDominantSub').textContent = `${mf.percentage}% of session frames`;
+  document.getElementById('modalDominantSub').textContent = `${mf.percentage}% of raw session frames`;
   document.getElementById('modalMeanConfVal').textContent = `${Math.round(ca.overallAverageConfidence * 100)}%`;
+  document.getElementById('modalUncertainVal').textContent = `${info.uncertainPredictionsCount ?? 0}`;
+  document.getElementById('modalUncertainSub').textContent = `${info.uncertainPredictionsPct ?? 0}% (separate from 7 classes)`;
   document.getElementById('modalTrackingVal').textContent = `${q.faceDetectionSuccessRatePct}%`;
-  document.getElementById('modalTotalSamplesCount').textContent = `${info.totalCapturedFrames} captured frames`;
+  document.getElementById('modalTotalSamplesCount').textContent = `${info.totalCapturedFrames} captured | ${rec.missingFaceFramesNotNeutral ?? 0} no-face`;
+  const recOk = rec.confidentPlusUncertainEqualsTotal !== false;
+  document.getElementById('modalReconciliationBar').textContent = `Reconciliation (${recOk ? 'VERIFIED' : 'MISMATCH'}): Confident Categories Sum (${rec.confidentCategorySum ?? info.totalValidPredictions}) + Uncertain (${rec.uncertainTrackedSeparately ?? 0}) = Total Valid (${info.totalValidPredictions}) | Raw 7-Class Sum = ${rec.rawCategorySum ?? info.totalValidPredictions}`;
+  logLayoutScaling('openEvaluationModal');
   renderModalCharts();
 }
-function closeEvaluationModal() { document.getElementById('reportModalScrim').style.display = 'none'; }
+function closeEvaluationModal() {
+  document.getElementById('reportModalScrim').style.display = 'none';
+  logLayoutScaling('closeEvaluationModal');
+}
 function renderModalCharts() {
-  const dist = lastSessionReport.expressionDistribution, labels = EKMAN_CLASSES;
-  const pcts = labels.map(c => dist[c]?.percentage || 0), counts = labels.map(c => dist[c]?.count || 0), colors = labels.map(c => EMOTION_THEMES[c].color);
+  const dist = lastSessionReport.confidentExpressionDistribution || lastSessionReport.expressionDistribution;
+  const uncCnt = lastSessionReport.sessionInformation?.uncertainPredictionsCount || 0;
+  const totalV = Math.max(1, lastSessionReport.sessionInformation?.totalValidPredictions || 1);
+  const labels = [...EKMAN_CLASSES, 'Uncertain'];
+  const pcts = [...EKMAN_CLASSES.map(c => dist[c]?.percentage || 0), Number(((uncCnt / totalV) * 100).toFixed(2))];
+  const counts = [...EKMAN_CLASSES.map(c => dist[c]?.count || 0), uncCnt];
+  const colors = [...EKMAN_CLASSES.map(c => EMOTION_THEMES[c].color), EMOTION_THEMES['Uncertain'].color];
   if (donutChartObj) donutChartObj.destroy();
   donutChartObj = new Chart(document.getElementById('modalDonutCanvas').getContext('2d'), {
     type: 'doughnut', data: { labels, datasets: [{ data: pcts, backgroundColor: colors, borderWidth: 2, borderColor: '#0E1524' }] },
