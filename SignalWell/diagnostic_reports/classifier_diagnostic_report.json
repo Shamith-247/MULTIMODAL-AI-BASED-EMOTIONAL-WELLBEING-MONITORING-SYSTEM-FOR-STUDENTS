@@ -1,40 +1,23 @@
 {
-  "generated_at": "2026-12-01T17:18:23",
+  "generated_at": "2026-12-02T20:51:36",
   "model_architecture": "nn.Sequential(InceptionResnetV1(pretrained=None, classify=False), Dropout(0.4), Linear(512, 7))",
   "checkpoint_details": {
-    "checkpoint_path": "C:\\Users\\shamith\\OneDrive\\Desktop\\projects\\SignalWell_project\\models\\face_model_v6_calibrated.pt",
-    "checkpoint_name": "face_model_v6_calibrated.pt",
+    "checkpoint_path": "C:\\Users\\shamith\\OneDrive\\Desktop\\projects\\SignalWell_project\\models\\face_model_v6_calibrated.onnx",
+    "checkpoint_name": "face_model_v6_calibrated.onnx",
+    "backend": "onnxruntime_v6",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "intra_op_num_threads": 2,
     "loaded_successfully": true,
     "eval_mode": true,
     "missing_keys": [],
-    "unexpected_keys": [
-      "0.logits.weight",
-      "0.logits.bias"
-    ],
-    "reported_rafdb_test_acc": 0.89404296875,
+    "unexpected_keys": [],
     "calibration_metadata": {
       "base_checkpoint": "face_model_v6_best.pt",
-      "reason": "RAF-DB inverse-frequency class weights gave 'fear' (rarest class) a +0.3162 linear head bias vs negative biases (-0.1286 to -0.2854) on common classes, causing false Fear predictions on ambiguous/smiling frames.",
-      "fear_index": 2,
+      "derived_from": "face_model_v6_calibrated.pt",
       "fear_bias_shift": -0.35,
-      "original_bias": [
-        -0.1313,
-        0.0488,
-        0.3162,
-        -0.1286,
-        -0.2854,
-        -0.1799,
-        -0.1662
-      ],
-      "calibrated_bias": [
-        -0.1313,
-        0.0488,
-        -0.0338,
-        -0.1286,
-        -0.2854,
-        -0.1799,
-        -0.1662
-      ]
+      "max_abs_logit_diff_vs_pytorch": 1e-06
     }
   },
   "input_image_dimensions": "160x160x3 (resized from YOLO crop)",
@@ -63,7 +46,8 @@
     160,
     160
   ],
-  "tensor_dtype": "torch.float32",
+  "tensor_dtype": "torch.float32 / float32 (ONNX)",
+  "inference_backend": "onnxruntime_v6",
   "model_evaluation_mode": true,
   "inference_device": "cpu",
   "output_dimensions": [
@@ -114,27 +98,34 @@
     "training_clahe": false,
     "training_crop_framing": "Tight aligned face ROI (minimal background margin)",
     "training_tta": "10-crop evaluation during training validation",
-    "diagnosed_mismatches_in_prior_baseline": [
-      "1. Crop Framing Mismatch: Prior server passed 15% square-padded YOLO crops (630x630 to 690x690 vs ~355x485 face box), diluting facial cues with ~40% background and collapsing all raw logits to Neutral (72-77%).",
-      "2. Fear Bias Skew: Inverse-frequency loss weighting in RAF-DB training gave 'fear' (rarest class) a +0.3162 linear bias vs negative biases (-0.1286 to -0.2854) on common classes, causing false Fear predictions under uncertainty.",
-      "3. Post-Hoc Overrides & CLAHE: Prior runtime applied CLAHE (absent in training) plus neutral_penalty=-1.35 and T=0.85, which pushed Fear probabilities up to 23.8% on non-Fear faces.",
-      "4. CPU Thread Contention / Latency: Multi-thread CPU contention (~435ms) and CLAHE overhead slowed CPU throughput compared to 1-thread execution (~271ms)."
+    "diagnosed_mismatches_and_root_causes": [
+      "1. Crop Framing Mismatch: Prior server passed 15% square-padded YOLO crops (~40% background), diluting facial cues; trimmed back to tight facial ROI (0.66x0.82) in preprocessing without altering YOLO.",
+      "2. Fear Bias & Boundary Norm Skew: Inverse-frequency loss weighting (1/count) in v6 training gave 'fear' (+0.3162 linear bias) and inflated neutral/anger norms (neutral norm 5.03 vs 2.65-3.46), causing low Happy probability (3.4% live) and Neutral/Angry confusion.",
+      "3. EMA BatchNorm Drift in v6 Checkpoint: Original 24_part_2_v6 update_ema() synced parameters only and skipped BatchNorm running_mean/running_var buffers (acknowledged in 26_part_2_v7).",
+      "4. CLAHE & Post-Hoc Overrides Harmed Resting Faces: Runtime CLAHE exaggerated brow shadows on dark/backlit webcam crops (flipping Neutral -> Angry), replaced by adaptive gentle shadow gamma (1.35 only when crop mean luma < 110).",
+      "5. Missing Top-1/Top-2 Margin Uncertainty Gate: Close pairs (e.g., Neutral 31.8% vs Angry 30.7%, margin 1.1%) formerly impersonated confident predictions or oscillated; added explicit 'Uncertain' gate when conf < 38% or margin < 8% while preserving all raw/smoothed probabilities.",
+      "6. CPU Bottleneck: PyTorch CPU + imgsz=640 YOLO + redundant per-frame /api/diagnostics/live HTTP polling produced ~1.0 FPS; switched to YOLO imgsz=320 and ONNX Runtime calibrated v6 (threads=2, max logit diff 1e-6)."
     ]
   },
   "active_profile_configuration": {
     "profile": "improved_v6",
-    "checkpoint": "face_model_v6_calibrated.pt",
-    "checkpoint_path": "C:\\Users\\shamith\\OneDrive\\Desktop\\projects\\SignalWell_project\\models\\face_model_v6_calibrated.pt",
+    "backend": "onnxruntime_v6",
+    "checkpoint": "face_model_v6_calibrated.onnx",
+    "checkpoint_path": "C:\\Users\\shamith\\OneDrive\\Desktop\\projects\\SignalWell_project\\models\\face_model_v6_calibrated.onnx",
     "trim_padded_square": true,
     "trim_fractions": [
-      0.62,
-      0.8
+      0.66,
+      0.82
     ],
     "use_clahe": false,
+    "adaptive_gamma": true,
+    "adaptive_gamma_value": 1.35,
+    "adaptive_gamma_luma_thresh": 110.0,
     "temperature": 1.0,
     "neutral_penalty": 0.0,
     "disgust_boost": 0.0,
-    "uncertainty_threshold": 0.0,
+    "uncertainty_threshold": 0.38,
+    "uncertainty_margin": 0.08,
     "eval_mode": true,
     "device": "cpu"
   }

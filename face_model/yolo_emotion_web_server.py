@@ -57,17 +57,24 @@ print("\n" + "=" * 66)
 print(" SIGNALWELL -- INITIALIZING WEB INFERENCE ENGINE")
 print("=" * 66)
 
-print("[Server] Loading YOLO Face Detector (yolov11n-face.pt)...")
-detector = YOLOFaceDetector(conf_thresh=0.35, imgsz=640)
+print("[Server] Loading YOLO Face Detector (yolov11n-face.pt, imgsz=320)...")
+detector = YOLOFaceDetector(conf_thresh=0.35, imgsz=320)
 
-print("[Server] Loading Emotion Classifier (improved_v6: face_model_v6_calibrated.pt)...")
+print("[Server] Loading Emotion Classifier (improved_v6: ONNX Runtime calibrated v6)...")
 classifier = FacialEmotionClassifier(ema_alpha=0.35, profile="improved_v6", debug_log=True)
+
+print("[Server] Warming up YOLO + ONNX Runtime emotion classifier...")
+detector.detect(np.zeros((360, 640, 3), dtype=np.uint8))
+_prev_dbg = classifier.debug_log
+classifier.debug_log = False
+classifier.predict_face(np.zeros((160, 160, 3), dtype=np.uint8))
+classifier.debug_log = _prev_dbg
 
 evaluator = SessionEvaluator(selected_duration_sec=60)
 diag_logger = DiagnosticLogger()
 face_ema_tracker = {}
 
-print("[Server] Neural models and diagnostic logger loaded and ready.\n")
+print("[Server] Neural models and diagnostic logger loaded, warmed up, and ready.\n")
 
 
 class IntegratedWebHandler(SimpleHTTPRequestHandler):
@@ -454,7 +461,8 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                     dbg = classifier.last_debug_info or {}
                     raw_pred = dbg.get("single_frame_prediction", top_em)
 
-                    _, thumb_buf = cv2.imencode(".jpg", crop, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                    thumb_img = cv2.resize(crop, (128, 128), interpolation=cv2.INTER_AREA)
+                    _, thumb_buf = cv2.imencode(".jpg", thumb_img, [cv2.IMWRITE_JPEG_QUALITY, 72])
                     thumb_b64 = "data:image/jpeg;base64," + base64.b64encode(thumb_buf).decode("ascii")
 
                     if idx == 0:
@@ -489,6 +497,11 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                         "emotion": top_em,
                         "raw_emotion": raw_pred,
                         "confidence": round(conf, 3),
+                        "is_uncertain": bool(dbg.get("is_uncertain", False)),
+                        "top1_candidate": dbg.get("top1_candidate", top_em),
+                        "top2_candidate": dbg.get("top2_candidate", ""),
+                        "top2_margin": round(float(dbg.get("top2_margin", 0.0)), 4),
+                        "applied_gamma": dbg.get("applied_gamma", 1.0),
                         "emoji": EMOTION_EMOJIS.get(top_em, ""),
                         "crop_dimensions": crop_dims,
                         "probabilities": {k: round(v, 4) for k, v in (probs or {}).items()},
@@ -564,6 +577,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             "cls_latency_ms": round(cls_total_ms, 1),
             "total_latency_ms": round(total_ms, 1),
             "diag_entry": primary_diag_entry,
+            "recent_diag": diag_logger.get_live_snapshot(limit=12, active_profile=classifier.profile_name)["recent"],
             "performance": diag_logger.get_performance_summary(active_profile=classifier.profile_name),
             "controlled_test": {
                 "active": diag_logger.controlled_active,

@@ -10,15 +10,48 @@ convolutional weights and linear weight vectors identical to v6.
 """
 
 import os
+import sys
 import copy
 import torch
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
 SRC_CKPT = os.path.join(PROJECT_ROOT, "models", "face_model_v6_best.pt")
 DST_CKPT = os.path.join(PROJECT_ROOT, "models", "face_model_v6_calibrated.pt")
+DST_ONNX = os.path.join(PROJECT_ROOT, "models", "face_model_v6_calibrated.onnx")
 
 
-def build_calibrated_checkpoint(fear_bias_shift=0.35):
+def export_onnx(model_state_dict, num_classes=7, onnx_path=DST_ONNX):
+    """Deterministically exports the calibrated FaceEmotionModelV6 checkpoint to ONNX."""
+    from emotion_classifier import FaceEmotionModelV6
+    model = FaceEmotionModelV6(num_classes=num_classes, dropout=0.4)
+    missing, unexpected = model.load_state_dict(model_state_dict, strict=False)
+    if missing:
+        raise RuntimeError(f"Missing keys when exporting ONNX: {missing}")
+    bad_unexpected = [k for k in unexpected if not k.startswith("0.logits.")]
+    if bad_unexpected:
+        raise RuntimeError(f"Unexpected non-logits keys when exporting ONNX: {bad_unexpected}")
+    model.eval()
+    dummy_input = torch.randn(1, 3, 160, 160, dtype=torch.float32)
+    torch.onnx.export(
+        model,
+        dummy_input,
+        onnx_path,
+        export_params=True,
+        opset_version=14,
+        do_constant_folding=True,
+        input_names=["input"],
+        output_names=["logits"],
+        dynamo=False
+    )
+    print(f"[OK] Exported ONNX:      {onnx_path} ({os.path.getsize(onnx_path) / (1024*1024):.1f} MB)")
+    return onnx_path
+
+
+def build_calibrated_checkpoint(fear_bias_shift=0.35, also_export_onnx=True):
     if not os.path.exists(SRC_CKPT):
         raise FileNotFoundError(f"Original checkpoint missing: {SRC_CKPT}")
 
@@ -54,6 +87,8 @@ def build_calibrated_checkpoint(fear_bias_shift=0.35):
     print(f"[OK] Saved calibrated:   {DST_CKPT}")
     print(f"     Original 2.bias:    {out_payload['calibration_metadata']['original_bias']}")
     print(f"     Calibrated 2.bias:  {out_payload['calibration_metadata']['calibrated_bias']}")
+    if also_export_onnx:
+        export_onnx(sd, num_classes=len(labels), onnx_path=DST_ONNX)
     return DST_CKPT
 
 

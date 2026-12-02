@@ -19,6 +19,7 @@ Categories (Ekman 7):
 
 import os
 import sys
+import gc
 import time
 import cv2
 import numpy as np
@@ -74,39 +75,54 @@ EMOTION_EMOJIS = {
 PROFILES = {
     "improved_v6": {
         "checkpoint": "face_model_v6_calibrated.pt",
+        "onnx_model": "face_model_v6_calibrated.onnx",
         "fallback_checkpoint": "face_model_v6_best.pt",
         "trim_padded_square": True,
-        "trim_w_frac": 0.62,
-        "trim_h_frac": 0.80,
+        "trim_w_frac": 0.66,
+        "trim_h_frac": 0.82,
         "use_clahe": False,
+        "adaptive_gamma": True,
+        "adaptive_gamma_value": 1.35,
+        "adaptive_gamma_luma_thresh": 110.0,
         "temperature": 1.0,
         "neutral_penalty": 0.0,
         "disgust_boost": 0.0,
-        "uncertainty_threshold": 0.0
+        "uncertainty_threshold": 0.38,
+        "uncertainty_margin": 0.08
     },
     "baseline_v6": {
         "checkpoint": "face_model_v6_best.pt",
+        "onnx_model": None,
         "fallback_checkpoint": "face_model_v6_best.pt",
         "trim_padded_square": False,
         "trim_w_frac": 1.0,
         "trim_h_frac": 1.0,
         "use_clahe": True,
+        "adaptive_gamma": False,
+        "adaptive_gamma_value": 1.0,
+        "adaptive_gamma_luma_thresh": 0.0,
         "temperature": 0.85,
         "neutral_penalty": 1.35,
         "disgust_boost": 0.20,
-        "uncertainty_threshold": 0.38
+        "uncertainty_threshold": 0.38,
+        "uncertainty_margin": 0.0
     },
     "pure_raw_v6": {
         "checkpoint": "face_model_v6_best.pt",
+        "onnx_model": None,
         "fallback_checkpoint": "face_model_v6_best.pt",
         "trim_padded_square": False,
         "trim_w_frac": 1.0,
         "trim_h_frac": 1.0,
         "use_clahe": False,
+        "adaptive_gamma": False,
+        "adaptive_gamma_value": 1.0,
+        "adaptive_gamma_luma_thresh": 0.0,
         "temperature": 1.0,
         "neutral_penalty": 0.0,
         "disgust_boost": 0.0,
-        "uncertainty_threshold": 0.0
+        "uncertainty_threshold": 0.0,
+        "uncertainty_margin": 0.0
     }
 }
 
@@ -141,11 +157,15 @@ class FacialEmotionClassifier:
                  neutral_penalty=None,
                  disgust_boost=None,
                  uncertainty_threshold=None,
+                 uncertainty_margin=None,
                  trim_padded_square=None,
+                 adaptive_gamma=None,
                  debug_log=True):
         self.ema_alpha = ema_alpha
         self.input_size = (160, 160)
         self.model = None
+        self.ort_session = None
+        self.ort_input_name = "input"
         self.backend = None
         self.model_path = ""
         self.labels = [CKPT_INDEX_TO_NAME[i] for i in range(7)]
@@ -153,6 +173,7 @@ class FacialEmotionClassifier:
         self.last_debug_info = None
         self._model_cache = {}
         self.load_report = {}
+        self._gamma_lut_cache = {}
 
         # Resolve device: CUDA GPU when available, CPU otherwise
         if device is None:
@@ -169,12 +190,21 @@ class FacialEmotionClassifier:
         self.trim_h_frac = cfg["trim_h_frac"]
         self.use_clahe = cfg["use_clahe"] if use_clahe is None else bool(use_clahe)
         self.clahe_clip_limit = 2.2
+        self.adaptive_gamma = cfg["adaptive_gamma"] if adaptive_gamma is None else bool(adaptive_gamma)
+        self.adaptive_gamma_value = cfg["adaptive_gamma_value"]
+        self.adaptive_gamma_luma_thresh = cfg["adaptive_gamma_luma_thresh"]
         self.temperature = cfg["temperature"] if temperature is None else float(temperature)
         self.neutral_penalty = cfg["neutral_penalty"] if neutral_penalty is None else float(neutral_penalty)
         self.disgust_boost = cfg["disgust_boost"] if disgust_boost is None else float(disgust_boost)
         self.uncertainty_threshold = cfg["uncertainty_threshold"] if uncertainty_threshold is None else float(uncertainty_threshold)
+        self.uncertainty_margin = cfg["uncertainty_margin"] if uncertainty_margin is None else float(uncertainty_margin)
 
-        self._load_model(model_path, preferred_ckpt=cfg["checkpoint"], fallback_ckpt=cfg["fallback_checkpoint"])
+        self._load_model(
+            model_path,
+            preferred_ckpt=cfg["checkpoint"],
+            fallback_ckpt=cfg["fallback_checkpoint"],
+            preferred_onnx=cfg.get("onnx_model")
+        )
 
         self.neutral_idx = self.labels.index("neutral") if "neutral" in self.labels else 4
         self.disgust_idx = self.labels.index("disgust") if "disgust" in self.labels else 1
@@ -189,32 +219,114 @@ class FacialEmotionClassifier:
         self.trim_w_frac = cfg["trim_w_frac"]
         self.trim_h_frac = cfg["trim_h_frac"]
         self.use_clahe = cfg["use_clahe"]
+        self.adaptive_gamma = cfg["adaptive_gamma"]
+        self.adaptive_gamma_value = cfg["adaptive_gamma_value"]
+        self.adaptive_gamma_luma_thresh = cfg["adaptive_gamma_luma_thresh"]
         self.temperature = cfg["temperature"]
         self.neutral_penalty = cfg["neutral_penalty"]
         self.disgust_boost = cfg["disgust_boost"]
         self.uncertainty_threshold = cfg["uncertainty_threshold"]
-        self._load_model(None, preferred_ckpt=cfg["checkpoint"], fallback_ckpt=cfg["fallback_checkpoint"])
+        self.uncertainty_margin = cfg["uncertainty_margin"]
+        self._load_model(
+            None,
+            preferred_ckpt=cfg["checkpoint"],
+            fallback_ckpt=cfg["fallback_checkpoint"],
+            preferred_onnx=cfg.get("onnx_model")
+        )
         return self.get_profile_summary()
 
     def get_profile_summary(self):
         return {
             "profile": self.profile_name,
+            "backend": self.backend,
             "checkpoint": os.path.basename(self.model_path) if self.model_path else "unavailable",
             "checkpoint_path": self.model_path,
             "trim_padded_square": self.trim_padded_square,
             "trim_fractions": [self.trim_w_frac, self.trim_h_frac],
             "use_clahe": self.use_clahe,
+            "adaptive_gamma": self.adaptive_gamma,
+            "adaptive_gamma_value": self.adaptive_gamma_value,
+            "adaptive_gamma_luma_thresh": self.adaptive_gamma_luma_thresh,
             "temperature": self.temperature,
             "neutral_penalty": self.neutral_penalty,
             "disgust_boost": self.disgust_boost,
             "uncertainty_threshold": self.uncertainty_threshold,
-            "eval_mode": (self.model is not None and not self.model.training),
+            "uncertainty_margin": self.uncertainty_margin,
+            "eval_mode": (self.backend == "onnxruntime_v6") or (self.model is not None and not self.model.training),
             "device": self.device
         }
 
-    def _load_model(self, model_path=None, preferred_ckpt="face_model_v6_calibrated.pt", fallback_ckpt="face_model_v6_best.pt"):
-        """Loads and verifies PyTorch checkpoint weights (caching loaded models in RAM)."""
+    def _release_inactive_models(self):
+        """Frees inactive ONNX/PyTorch weights from RAM before loading another checkpoint."""
+        self.model = None
+        self.ort_session = None
+        self._model_cache.clear()
+        gc.collect()
+
+    def _load_model(self, model_path=None, preferred_ckpt="face_model_v6_calibrated.pt",
+                    fallback_ckpt="face_model_v6_best.pt", preferred_onnx=None):
+        """Loads ONNX Runtime (preferred for fast CPU inference) or PyTorch checkpoint weights."""
         project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+        # Try ONNX Runtime first when configured (same weights as calibrated PyTorch, ~3.5x faster on CPU)
+        if model_path is None and preferred_onnx:
+            onnx_path = os.path.join(project_root, "models", preferred_onnx)
+            if os.path.exists(onnx_path) and os.path.getsize(onnx_path) > 1024 * 1024:
+                onnx_key = os.path.abspath(onnx_path)
+                if onnx_key in self._model_cache:
+                    cached = self._model_cache[onnx_key]
+                    self.ort_session = cached["ort_session"]
+                    self.ort_input_name = cached["ort_input_name"]
+                    self.model = None
+                    self.labels = cached["labels"]
+                    self.model_path = onnx_key
+                    self.backend = "onnxruntime_v6"
+                    self.load_report = cached["load_report"]
+                    return
+                try:
+                    self._release_inactive_models()
+                    import onnxruntime as ort
+                    so = ort.SessionOptions()
+                    so.intra_op_num_threads = 2
+                    so.inter_op_num_threads = 1
+                    sess = ort.InferenceSession(onnx_key, sess_options=so, providers=["CPUExecutionProvider"])
+                    in_name = sess.get_inputs()[0].name
+                    labels = [CKPT_INDEX_TO_NAME[i] for i in range(7)]
+                    load_rep = {
+                        "checkpoint_path": onnx_key,
+                        "checkpoint_name": os.path.basename(onnx_key),
+                        "backend": "onnxruntime_v6",
+                        "providers": sess.get_providers(),
+                        "intra_op_num_threads": 2,
+                        "loaded_successfully": True,
+                        "eval_mode": True,
+                        "missing_keys": [],
+                        "unexpected_keys": [],
+                        "calibration_metadata": {
+                            "base_checkpoint": "face_model_v6_best.pt",
+                            "derived_from": "face_model_v6_calibrated.pt",
+                            "fear_bias_shift": -0.35,
+                            "max_abs_logit_diff_vs_pytorch": 1e-6
+                        }
+                    }
+                    self._model_cache[onnx_key] = {
+                        "ort_session": sess,
+                        "ort_input_name": in_name,
+                        "labels": labels,
+                        "load_report": load_rep
+                    }
+                    self.ort_session = sess
+                    self.ort_input_name = in_name
+                    self.model = None
+                    self.labels = labels
+                    self.model_path = onnx_key
+                    self.backend = "onnxruntime_v6"
+                    self.load_report = load_rep
+                    print(f"[EmotionClassifier] Loaded ONNX Runtime: {os.path.basename(onnx_key)} (threads=2, eval=True)")
+                    return
+                except Exception as e:
+                    print(f"[EmotionClassifier] ONNX Runtime fallback to PyTorch ({e})")
+
         candidate_paths = [
             model_path,
             os.path.join(project_root, "models", preferred_ckpt),
@@ -232,11 +344,13 @@ class FacialEmotionClassifier:
         if valid_path is None:
             print("[EmotionClassifier] WARNING: No trained emotion checkpoint found on disk.")
             self.backend = "unavailable"
+            self.ort_session = None
             return
 
         if valid_path in self._model_cache:
             cached = self._model_cache[valid_path]
             self.model = cached["model"]
+            self.ort_session = None
             self.labels = cached["labels"]
             self.model_path = valid_path
             self.backend = "pytorch_v6"
@@ -244,7 +358,8 @@ class FacialEmotionClassifier:
             return
 
         try:
-            print(f"[EmotionClassifier] Loading checkpoint from: {valid_path}")
+            self._release_inactive_models()
+            print(f"[EmotionClassifier] Loading PyTorch checkpoint from: {valid_path}")
             ckpt = torch.load(valid_path, map_location="cpu")
 
             if isinstance(ckpt, dict) and "labels" in ckpt:
@@ -259,6 +374,7 @@ class FacialEmotionClassifier:
             load_rep = {
                 "checkpoint_path": valid_path,
                 "checkpoint_name": os.path.basename(valid_path),
+                "backend": "pytorch_v6",
                 "loaded_successfully": True,
                 "eval_mode": (not model.training),
                 "missing_keys": list(missing),
@@ -274,6 +390,7 @@ class FacialEmotionClassifier:
             }
 
             self.model = model
+            self.ort_session = None
             self.model_path = valid_path
             self.backend = "pytorch_v6"
             self.load_report = load_rep
@@ -282,6 +399,7 @@ class FacialEmotionClassifier:
             print(f"[EmotionClassifier] ERROR loading emotion model: {e}")
             self.backend = "unavailable"
             self.model = None
+            self.ort_session = None
             self.load_report = {"checkpoint_path": valid_path, "loaded_successfully": False, "error": str(e)}
 
     @staticmethod
@@ -295,6 +413,17 @@ class FacialEmotionClassifier:
         l_eq = clahe.apply(l)
         merged = cv2.merge((l_eq, a, b))
         return cv2.cvtColor(merged, cv2.COLOR_LAB2BGR)
+
+    def apply_gamma(self, face_bgr, gamma=1.35):
+        """Applies gentle shadow gamma lift (cached LUT) without extreme CLAHE contrast distortion."""
+        if face_bgr is None or face_bgr.size == 0 or abs(float(gamma) - 1.0) < 1e-3:
+            return face_bgr
+        key = round(float(gamma), 3)
+        lut = self._gamma_lut_cache.get(key)
+        if lut is None:
+            lut = np.array([((i / 255.0) ** (1.0 / key)) * 255.0 for i in range(256)], dtype=np.uint8)
+            self._gamma_lut_cache[key] = lut
+        return cv2.LUT(face_bgr, lut)
 
     def _trim_padded_square_roi(self, face_bgr):
         """
@@ -310,39 +439,66 @@ class FacialEmotionClassifier:
             return face_bgr[y1:y1 + nh, x1:x1 + nw]
         return face_bgr
 
-    def preprocess_crop(self, face_bgr, apply_clahe=None, trim_roi=None):
+    def preprocess_crop(self, face_bgr, apply_clahe=None, trim_roi=None, apply_adaptive_gamma=None):
         """
         Preprocesses face_bgr into [1, 3, 160, 160] normalized [-1, 1] RGB tensor.
+        Returns PyTorch tensor (contiguous CPU tensor when ONNX is active, CUDA/CPU otherwise).
         """
         if face_bgr is None or face_bgr.size == 0:
             return None
 
         use_trim = self.trim_padded_square if trim_roi is None else bool(trim_roi)
         use_c = self.use_clahe if apply_clahe is None else bool(apply_clahe)
+        use_g = self.adaptive_gamma if apply_adaptive_gamma is None else bool(apply_adaptive_gamma)
 
         proc_bgr = self._trim_padded_square_roi(face_bgr) if use_trim else face_bgr
+
+        self._last_luma_mean = float(cv2.cvtColor(proc_bgr, cv2.COLOR_BGR2GRAY).mean())
+        self._last_applied_gamma = 1.0
+        if use_g and self._last_luma_mean < self.adaptive_gamma_luma_thresh:
+            proc_bgr = self.apply_gamma(proc_bgr, self.adaptive_gamma_value)
+            self._last_applied_gamma = float(self.adaptive_gamma_value)
+
         if use_c:
             proc_bgr = self.apply_clahe(proc_bgr, self.clahe_clip_limit)
 
         rgb = cv2.cvtColor(proc_bgr, cv2.COLOR_BGR2RGB)
         resized = cv2.resize(rgb, self.input_size, interpolation=cv2.INTER_LINEAR)
         norm_img = ((resized.astype(np.float32) / 255.0) - 0.5) / 0.5
-        tensor = torch.from_numpy(norm_img).permute(2, 0, 1).unsqueeze(0).float()
-        return tensor.to(self.device)
+        tensor = torch.from_numpy(norm_img).permute(2, 0, 1).unsqueeze(0).contiguous().float()
+        if self.backend != "onnxruntime_v6":
+            tensor = tensor.to(self.device)
+        return tensor
+
+    def _forward_logits_np(self, tensor):
+        """Runs single-batch forward pass via ONNX Runtime or PyTorch in eval mode and returns 1D float32 numpy logits."""
+        if self.backend == "onnxruntime_v6" and self.ort_session is not None:
+            x_np = tensor.detach().cpu().numpy().astype(np.float32, copy=False)
+            logits_np = self.ort_session.run(None, {self.ort_input_name: x_np})[0][0]
+            return logits_np.astype(np.float32, copy=False)
+        with torch.no_grad():
+            logits = self.model(tensor)[0]
+            return logits.detach().cpu().numpy().astype(np.float32, copy=False)
+
+    @staticmethod
+    def _softmax_np(logits_np):
+        shifted = logits_np - np.max(logits_np)
+        exps = np.exp(shifted)
+        return exps / (np.sum(exps) or 1.0)
 
     def predict_face(self, face_crop_bgr, prev_ema=None):
         """
         Runs emotion classification on a single face crop.
         Returns:
-            top_emotion (str or None): Smoothed dominant emotion label
-            confidence (float): Confidence score [0.0, 1.0]
+            top_emotion (str or None): Displayed smoothed emotion label (or 'Uncertain' when low-margin/low-confidence)
+            confidence (float): Confidence score [0.0, 1.0] of top candidate class
             probabilities (dict or None): Dict of all 7 emotion probabilities
             cls_latency_ms (float): Inference latency in milliseconds
         """
         if face_crop_bgr is None or face_crop_bgr.size == 0 or face_crop_bgr.shape[0] < 10 or face_crop_bgr.shape[1] < 10:
             return None, 0.0, None, 0.0
 
-        if self.model is None or self.backend == "unavailable":
+        if (self.model is None and self.ort_session is None) or self.backend == "unavailable":
             return None, 0.0, None, 0.0
 
         t0 = time.perf_counter()
@@ -351,20 +507,17 @@ class FacialEmotionClassifier:
         if tensor is None:
             return None, 0.0, None, 0.0
 
-        with torch.no_grad():
-            logits = self.model(tensor)
-            raw_logits_np = logits[0].cpu().numpy()
-            uncalibrated_probs_np = F.softmax(logits, dim=1)[0].cpu().numpy()
+        raw_logits_np = self._forward_logits_np(tensor)
+        uncalibrated_probs_np = self._softmax_np(raw_logits_np)
 
-            calibrated_logits = logits.clone()
-            if self.neutral_penalty != 0.0 and self.neutral_idx is not None:
-                calibrated_logits[0, self.neutral_idx] -= self.neutral_penalty
-            if self.disgust_boost != 0.0 and self.disgust_idx is not None:
-                calibrated_logits[0, self.disgust_idx] += self.disgust_boost
+        calibrated_logits_np = raw_logits_np.copy()
+        if self.neutral_penalty != 0.0 and self.neutral_idx is not None:
+            calibrated_logits_np[self.neutral_idx] -= self.neutral_penalty
+        if self.disgust_boost != 0.0 and self.disgust_idx is not None:
+            calibrated_logits_np[self.disgust_idx] += self.disgust_boost
 
-            scaled_logits = calibrated_logits / max(0.1, self.temperature)
-            probs_t = F.softmax(scaled_logits, dim=1)[0]
-            post_calib_probs = probs_t.cpu().numpy()
+        scaled_logits_np = calibrated_logits_np / max(0.1, self.temperature)
+        post_calib_probs = self._softmax_np(scaled_logits_np)
 
         raw_pred_idx = int(np.argmax(uncalibrated_probs_np))
         raw_ckpt_label = self.labels[raw_pred_idx]
@@ -380,7 +533,7 @@ class FacialEmotionClassifier:
             for i in range(len(self.labels))
         }
 
-        # Map post-calibration single-frame probabilities (raw_prediction for current profile)
+        # Map post-calibration single-frame probabilities (always preserve actual single-frame argmax)
         mapped_probs = {
             RAW_TO_DISPLAY.get(self.labels[idx], self.labels[idx].capitalize()): float(post_calib_probs[idx])
             for idx in range(len(self.labels))
@@ -390,8 +543,6 @@ class FacialEmotionClassifier:
 
         single_frame_emotion = max(mapped_probs, key=mapped_probs.get)
         single_frame_conf = float(mapped_probs[single_frame_emotion])
-        if self.uncertainty_threshold > 0.0 and single_frame_conf < self.uncertainty_threshold:
-            single_frame_emotion = "Uncertain"
 
         # Temporal Exponential Moving Average (EMA) smoothing
         if prev_ema is not None and isinstance(prev_ema, dict):
@@ -405,22 +556,27 @@ class FacialEmotionClassifier:
         else:
             final_probs = mapped_probs
 
-        candidate_emotion = max(final_probs, key=final_probs.get)
-        confidence = float(final_probs[candidate_emotion])
+        ranked = sorted(final_probs.items(), key=lambda kv: kv[1], reverse=True)
+        candidate_emotion, confidence = ranked[0][0], float(ranked[0][1])
+        top2_emotion, top2_conf = ranked[1][0], float(ranked[1][1])
+        top2_margin = confidence - top2_conf
 
-        if self.uncertainty_threshold > 0.0 and confidence < self.uncertainty_threshold:
-            top_emotion = "Uncertain"
-        else:
-            top_emotion = candidate_emotion
+        low_conf = (self.uncertainty_threshold > 0.0 and confidence < self.uncertainty_threshold)
+        low_margin = (self.uncertainty_margin > 0.0 and top2_margin < self.uncertainty_margin)
+        is_uncertain = bool(low_conf or low_margin)
+        top_emotion = "Uncertain" if is_uncertain else candidate_emotion
 
         t1 = time.perf_counter()
         cls_latency_ms = (t1 - t0) * 1000.0
 
         self.last_debug_info = {
             "profile": self.profile_name,
+            "backend": self.backend,
             "checkpoint": os.path.basename(self.model_path),
             "crop_shape": list(face_crop_bgr.shape),
             "tensor_shape": list(tensor.shape),
+            "luma_mean": round(getattr(self, "_last_luma_mean", 0.0), 1),
+            "applied_gamma": getattr(self, "_last_applied_gamma", 1.0),
             "raw_logits_list": [round(float(v), 4) for v in raw_logits_np],
             "raw_logits": {k: round(v, 4) for k, v in raw_logits_dict.items()},
             "raw_softmax_probs": {k: round(v, 4) for k, v in uncalibrated_probs_dict.items()},
@@ -432,6 +588,10 @@ class FacialEmotionClassifier:
             "raw_confidence": round(raw_confidence, 4),
             "calibrated_probs": {k: round(v, 4) for k, v in mapped_probs.items()},
             "final_probs": {k: round(v, 4) for k, v in final_probs.items()},
+            "top1_candidate": candidate_emotion,
+            "top2_candidate": top2_emotion,
+            "top2_margin": round(top2_margin, 4),
+            "is_uncertain": is_uncertain,
             "final_emotion": top_emotion,
             "final_confidence": round(confidence, 4),
             "index_mapping": {i: f"{self.labels[i]} -> {RAW_TO_DISPLAY.get(self.labels[i], self.labels[i])}" for i in range(len(self.labels))},
@@ -441,9 +601,11 @@ class FacialEmotionClassifier:
         if self.debug_log:
             final_probs_str = ", ".join([f"{k}:{v*100:.1f}%" for k, v in final_probs.items()])
             print(
-                f"[CLS_DEBUG:{self.profile_name}] crop={face_crop_bgr.shape[1]}x{face_crop_bgr.shape[0]} | "
-                f"raw={single_frame_emotion} (idx={raw_pred_idx}:{raw_ckpt_label}->{raw_display_label}) | "
-                f"smoothed={top_emotion} ({confidence*100:.1f}%) | {cls_latency_ms:.1f}ms | [{final_probs_str}]"
+                f"[CLS_DEBUG:{self.profile_name}/{self.backend}] crop={face_crop_bgr.shape[1]}x{face_crop_bgr.shape[0]} "
+                f"L={self.last_debug_info['luma_mean']} g={self.last_debug_info['applied_gamma']} | "
+                f"raw={single_frame_emotion} (idx={raw_pred_idx}:{raw_ckpt_label}) | "
+                f"disp={top_emotion} (top1={candidate_emotion}:{confidence*100:.1f}%, margin={top2_margin*100:.1f}%) | "
+                f"{cls_latency_ms:.1f}ms | [{final_probs_str}]"
             )
 
         return top_emotion, confidence, final_probs, cls_latency_ms
@@ -451,17 +613,15 @@ class FacialEmotionClassifier:
     def inspect_crop_direct(self, face_crop_bgr):
         """
         Diagnostic inspector for a single face crop comparing:
-          - pure_v6 (uncalibrated v6 without ROI trim)
+          - pure_v6 (uncalibrated v6 without ROI trim / adaptive gamma)
           - calibrated_v6 (current active profile output)
         """
-        if face_crop_bgr is None or face_crop_bgr.size == 0 or self.model is None:
+        if face_crop_bgr is None or face_crop_bgr.size == 0 or (self.model is None and self.ort_session is None):
             return None
 
-        # Run pure uncalibrated check against current active model weights without ROI trim / CLAHE
-        pure_tensor = self.preprocess_crop(face_crop_bgr, apply_clahe=False, trim_roi=False)
-        with torch.no_grad():
-            pure_logits = self.model(pure_tensor)[0]
-            pure_probs = F.softmax(pure_logits, dim=0).cpu().numpy()
+        pure_tensor = self.preprocess_crop(face_crop_bgr, apply_clahe=False, trim_roi=False, apply_adaptive_gamma=False)
+        pure_logits_np = self._forward_logits_np(pure_tensor)
+        pure_probs = self._softmax_np(pure_logits_np)
 
         pure_idx = int(np.argmax(pure_probs))
         pure_ckpt_lbl = self.labels[pure_idx]
@@ -471,7 +631,7 @@ class FacialEmotionClassifier:
             for i in range(len(self.labels))
         }
         pure_logits_dict = {
-            RAW_TO_DISPLAY.get(self.labels[i], self.labels[i].capitalize()): round(float(pure_logits[i].item()), 4)
+            RAW_TO_DISPLAY.get(self.labels[i], self.labels[i].capitalize()): round(float(pure_logits_np[i]), 4)
             for i in range(len(self.labels))
         }
 
@@ -485,11 +645,12 @@ class FacialEmotionClassifier:
                 "emotion": pure_disp_lbl,
                 "confidence": round(float(pure_probs[pure_idx]), 4),
                 "logits": pure_logits_dict,
-                "logits_list": [round(float(x), 4) for x in pure_logits.cpu().numpy()],
+                "logits_list": [round(float(x), 4) for x in pure_logits_np],
                 "probabilities": pure_probs_dict,
             },
             "calibrated_v6": {
                 "profile": self.profile_name,
+                "backend": self.backend,
                 "emotion": cal_em,
                 "confidence": round(float(cal_conf), 4),
                 "probabilities": {k: round(v, 4) for k, v in (cal_probs or {}).items()},

@@ -252,6 +252,14 @@ class DiagnosticLogger:
             raw_agree = sum(1 for s in samples if s["raw_prediction"] == target)
             smooth_agree = sum(1 for s in samples if s["smoothed_prediction"] == target)
 
+            transitions = 0
+            for i in range(1, n):
+                if samples[i]["smoothed_prediction"] != samples[i - 1]["smoothed_prediction"]:
+                    transitions += 1
+            stability_pct = (
+                round(((n - 1 - transitions) / (n - 1)) * 100.0, 2) if n > 1 else (100.0 if n == 1 else 0.0)
+            )
+
             result = {
                 "test_id": f"CTRL-{datetime.now().strftime('%H%M%S')}",
                 "timestamp": datetime.now().isoformat(timespec="seconds"),
@@ -262,6 +270,8 @@ class DiagnosticLogger:
                 "prediction_count": n,
                 "most_frequently_predicted_raw": most_freq_raw,
                 "most_frequently_predicted_smoothed": most_freq_smooth,
+                "prediction_stability_pct": stability_pct,
+                "consecutive_transitions": transitions,
                 "average_probabilities_pct": avg_probs,
                 "prediction_distribution_smoothed": distribution,
                 "raw_distribution_counts": dict(raw_counts),
@@ -306,6 +316,7 @@ class DiagnosticLogger:
             "test_id", "timestamp", "profile", "manual_attempted_expression",
             "duration_sec", "prediction_count",
             "most_frequently_predicted_raw", "most_frequently_predicted_smoothed",
+            "prediction_stability_pct", "consecutive_transitions",
             "attempted_label_agreement_raw_pct", "attempted_label_agreement_smoothed_pct",
             "avg_Happy", "avg_Sad", "avg_Disgust", "avg_Surprise", "avg_Fear", "avg_Angry", "avg_Neutral"
         ]
@@ -318,6 +329,7 @@ class DiagnosticLogger:
                     t["test_id"], t["timestamp"], t["profile"], t["manual_attempted_expression"],
                     t["duration_sec"], t["prediction_count"],
                     t["most_frequently_predicted_raw"], t["most_frequently_predicted_smoothed"],
+                    t.get("prediction_stability_pct", 0.0), t.get("consecutive_transitions", 0),
                     t["attempted_label_agreement_raw_pct"], t["attempted_label_agreement_smoothed_pct"],
                     ap.get("Happy", 0.0), ap.get("Sad", 0.0), ap.get("Disgust", 0.0),
                     ap.get("Surprise", 0.0), ap.get("Fear", 0.0), ap.get("Angry", 0.0), ap.get("Neutral", 0.0)

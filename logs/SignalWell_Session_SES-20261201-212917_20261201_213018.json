@@ -1,0 +1,883 @@
+{
+  "sessionInformation": {
+    "sessionId": "SES-20261201-212917",
+    "startTime": "2026-12-01T21:29:17.413678",
+    "endTime": "2026-12-01T21:30:18.375447",
+    "selectedDurationSeconds": 60,
+    "actualDurationSeconds": 60.96,
+    "totalCapturedFrames": 48,
+    "totalAnalyzedFrames": 48,
+    "totalValidFaceDetections": 48,
+    "totalClassificationFailures": 0,
+    "totalValidPredictions": 48
+  },
+  "expressionDistribution": {
+    "Happy": {
+      "count": 0,
+      "percentage": 0.0
+    },
+    "Sad": {
+      "count": 0,
+      "percentage": 0.0
+    },
+    "Disgust": {
+      "count": 3,
+      "percentage": 6.25
+    },
+    "Surprise": {
+      "count": 0,
+      "percentage": 0.0
+    },
+    "Fear": {
+      "count": 0,
+      "percentage": 0.0
+    },
+    "Angry": {
+      "count": 38,
+      "percentage": 79.17
+    },
+    "Neutral": {
+      "count": 7,
+      "percentage": 14.58
+    }
+  },
+  "mostFrequentlyDetectedExpression": {
+    "emotion": "Angry",
+    "count": 38,
+    "percentage": 79.17
+  },
+  "confidenceAnalysis": {
+    "overallAverageConfidence": 0.5401,
+    "byExpression": {
+      "Happy": {
+        "count": 0,
+        "averageConfidence": 0.0
+      },
+      "Sad": {
+        "count": 0,
+        "averageConfidence": 0.0
+      },
+      "Disgust": {
+        "count": 3,
+        "averageConfidence": 0.4018
+      },
+      "Surprise": {
+        "count": 0,
+        "averageConfidence": 0.0
+      },
+      "Fear": {
+        "count": 0,
+        "averageConfidence": 0.0
+      },
+      "Angry": {
+        "count": 38,
+        "averageConfidence": 0.585
+      },
+      "Neutral": {
+        "count": 7,
+        "averageConfidence": 0.3554
+      }
+    },
+    "disclaimer": "Confidence reflects neural network softmax certainty, not verified ground truth."
+  },
+  "temporalAnalysis": {
+    "significantEvents": [
+      {
+        "timeLabel": "00:05",
+        "elapsedSeconds": 5.24,
+        "emotion": "Angry",
+        "confidence": 0.788
+      },
+      {
+        "timeLabel": "00:34",
+        "elapsedSeconds": 34.18,
+        "emotion": "Neutral",
+        "confidence": 0.2827
+      },
+      {
+        "timeLabel": "00:39",
+        "elapsedSeconds": 39.35,
+        "emotion": "Angry",
+        "confidence": 0.3646
+      }
+    ],
+    "totalEvents": 3
+  },
+  "dataQuality": {
+    "faceDetectionSuccessRatePct": 100.0,
+    "missingFaceRatePct": 0.0,
+    "missingOrInvalidPredictions": 0,
+    "isDataSufficient": true,
+    "status": "SUFFICIENT DATA"
+  },
+  "rawPredictions": [
+    {
+      "timestamp": "2026-12-01T21:29:22.650608",
+      "elapsedSeconds": 5.24,
+      "emotion": "Angry",
+      "confidence": 0.788,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0168,
+        "Sad": 0.0217,
+        "Disgust": 0.0433,
+        "Surprise": 0.0497,
+        "Fear": 0.055,
+        "Angry": 0.788,
+        "Neutral": 0.0255
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:24.455022",
+      "elapsedSeconds": 7.04,
+      "emotion": "Angry",
+      "confidence": 0.7562,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0156,
+        "Sad": 0.0215,
+        "Disgust": 0.0421,
+        "Surprise": 0.0628,
+        "Fear": 0.0632,
+        "Angry": 0.7562,
+        "Neutral": 0.0386
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:26.449306",
+      "elapsedSeconds": 9.03,
+      "emotion": "Angry",
+      "confidence": 0.7581,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0166,
+        "Sad": 0.0218,
+        "Disgust": 0.0417,
+        "Surprise": 0.0553,
+        "Fear": 0.063,
+        "Angry": 0.7581,
+        "Neutral": 0.0434
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:27.731264",
+      "elapsedSeconds": 10.32,
+      "emotion": "Angry",
+      "confidence": 0.7253,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0164,
+        "Sad": 0.0209,
+        "Disgust": 0.041,
+        "Surprise": 0.0622,
+        "Fear": 0.0713,
+        "Angry": 0.7253,
+        "Neutral": 0.0629
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:28.416750",
+      "elapsedSeconds": 11.0,
+      "emotion": "Angry",
+      "confidence": 0.7163,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0171,
+        "Sad": 0.0214,
+        "Disgust": 0.041,
+        "Surprise": 0.0563,
+        "Fear": 0.0744,
+        "Angry": 0.7163,
+        "Neutral": 0.0736
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:29.637939",
+      "elapsedSeconds": 12.22,
+      "emotion": "Angry",
+      "confidence": 0.7126,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.017,
+        "Sad": 0.0215,
+        "Disgust": 0.0423,
+        "Surprise": 0.0527,
+        "Fear": 0.0759,
+        "Angry": 0.7126,
+        "Neutral": 0.078
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:31.112715",
+      "elapsedSeconds": 13.7,
+      "emotion": "Angry",
+      "confidence": 0.7144,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0164,
+        "Sad": 0.0224,
+        "Disgust": 0.044,
+        "Surprise": 0.0493,
+        "Fear": 0.0751,
+        "Angry": 0.7144,
+        "Neutral": 0.0783
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:32.129312",
+      "elapsedSeconds": 14.71,
+      "emotion": "Angry",
+      "confidence": 0.6556,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0146,
+        "Sad": 0.0221,
+        "Disgust": 0.0739,
+        "Surprise": 0.0477,
+        "Fear": 0.0798,
+        "Angry": 0.6556,
+        "Neutral": 0.1063
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:33.056186",
+      "elapsedSeconds": 15.64,
+      "emotion": "Angry",
+      "confidence": 0.6708,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0207,
+        "Sad": 0.0198,
+        "Disgust": 0.0685,
+        "Surprise": 0.0404,
+        "Fear": 0.0827,
+        "Angry": 0.6708,
+        "Neutral": 0.0971
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:33.685975",
+      "elapsedSeconds": 16.27,
+      "emotion": "Angry",
+      "confidence": 0.6741,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0251,
+        "Sad": 0.0192,
+        "Disgust": 0.0621,
+        "Surprise": 0.0355,
+        "Fear": 0.0863,
+        "Angry": 0.6741,
+        "Neutral": 0.0976
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:34.894155",
+      "elapsedSeconds": 17.48,
+      "emotion": "Disgust",
+      "confidence": 0.5268,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0651,
+        "Sad": 0.0156,
+        "Disgust": 0.1383,
+        "Surprise": 0.0302,
+        "Fear": 0.1004,
+        "Angry": 0.5268,
+        "Neutral": 0.1236
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:36.435008",
+      "elapsedSeconds": 19.02,
+      "emotion": "Disgust",
+      "confidence": 0.3646,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0557,
+        "Sad": 0.014,
+        "Disgust": 0.2894,
+        "Surprise": 0.0282,
+        "Fear": 0.0924,
+        "Angry": 0.3646,
+        "Neutral": 0.1558
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:37.650363",
+      "elapsedSeconds": 20.24,
+      "emotion": "Neutral",
+      "confidence": 0.2959,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0441,
+        "Sad": 0.0135,
+        "Disgust": 0.2906,
+        "Surprise": 0.0279,
+        "Fear": 0.0967,
+        "Angry": 0.2959,
+        "Neutral": 0.2312
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:38.740988",
+      "elapsedSeconds": 21.33,
+      "emotion": "Angry",
+      "confidence": 0.3507,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0422,
+        "Sad": 0.0127,
+        "Disgust": 0.2245,
+        "Surprise": 0.0284,
+        "Fear": 0.11,
+        "Angry": 0.3507,
+        "Neutral": 0.2314
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:39.444277",
+      "elapsedSeconds": 22.03,
+      "emotion": "Angry",
+      "confidence": 0.3735,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.036,
+        "Sad": 0.0134,
+        "Disgust": 0.2356,
+        "Surprise": 0.0259,
+        "Fear": 0.1023,
+        "Angry": 0.3735,
+        "Neutral": 0.2134
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:40.642337",
+      "elapsedSeconds": 23.23,
+      "emotion": "Angry",
+      "confidence": 0.4418,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0323,
+        "Sad": 0.0145,
+        "Disgust": 0.1878,
+        "Surprise": 0.025,
+        "Fear": 0.103,
+        "Angry": 0.4418,
+        "Neutral": 0.1955
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:41.585317",
+      "elapsedSeconds": 24.17,
+      "emotion": "Angry",
+      "confidence": 0.4491,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0257,
+        "Sad": 0.0156,
+        "Disgust": 0.1835,
+        "Surprise": 0.0299,
+        "Fear": 0.0991,
+        "Angry": 0.4491,
+        "Neutral": 0.1971
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:42.112744",
+      "elapsedSeconds": 24.7,
+      "emotion": "Angry",
+      "confidence": 0.5174,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0244,
+        "Sad": 0.0171,
+        "Disgust": 0.1396,
+        "Surprise": 0.0302,
+        "Fear": 0.0979,
+        "Angry": 0.5174,
+        "Neutral": 0.1735
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:42.619073",
+      "elapsedSeconds": 25.2,
+      "emotion": "Angry",
+      "confidence": 0.4855,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0225,
+        "Sad": 0.0167,
+        "Disgust": 0.1959,
+        "Surprise": 0.0271,
+        "Fear": 0.1033,
+        "Angry": 0.4855,
+        "Neutral": 0.149
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:43.583512",
+      "elapsedSeconds": 26.17,
+      "emotion": "Angry",
+      "confidence": 0.5376,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0279,
+        "Sad": 0.0165,
+        "Disgust": 0.1555,
+        "Surprise": 0.0247,
+        "Fear": 0.108,
+        "Angry": 0.5376,
+        "Neutral": 0.1299
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:44.027315",
+      "elapsedSeconds": 26.61,
+      "emotion": "Angry",
+      "confidence": 0.5511,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0492,
+        "Sad": 0.0157,
+        "Disgust": 0.1268,
+        "Surprise": 0.0226,
+        "Fear": 0.1144,
+        "Angry": 0.5511,
+        "Neutral": 0.1202
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:44.683606",
+      "elapsedSeconds": 27.27,
+      "emotion": "Angry",
+      "confidence": 0.5711,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0477,
+        "Sad": 0.0156,
+        "Disgust": 0.1063,
+        "Surprise": 0.0224,
+        "Fear": 0.1125,
+        "Angry": 0.5711,
+        "Neutral": 0.1244
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:45.255919",
+      "elapsedSeconds": 27.84,
+      "emotion": "Angry",
+      "confidence": 0.5973,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0423,
+        "Sad": 0.0163,
+        "Disgust": 0.0882,
+        "Surprise": 0.0236,
+        "Fear": 0.1052,
+        "Angry": 0.5973,
+        "Neutral": 0.1272
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:45.758496",
+      "elapsedSeconds": 28.34,
+      "emotion": "Angry",
+      "confidence": 0.6147,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0394,
+        "Sad": 0.0175,
+        "Disgust": 0.0756,
+        "Surprise": 0.0236,
+        "Fear": 0.1028,
+        "Angry": 0.6147,
+        "Neutral": 0.1264
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:46.255564",
+      "elapsedSeconds": 28.84,
+      "emotion": "Angry",
+      "confidence": 0.6297,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0372,
+        "Sad": 0.0185,
+        "Disgust": 0.0669,
+        "Surprise": 0.0237,
+        "Fear": 0.0997,
+        "Angry": 0.6297,
+        "Neutral": 0.1243
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:46.686622",
+      "elapsedSeconds": 29.27,
+      "emotion": "Angry",
+      "confidence": 0.6432,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0363,
+        "Sad": 0.0187,
+        "Disgust": 0.0624,
+        "Surprise": 0.0235,
+        "Fear": 0.0962,
+        "Angry": 0.6432,
+        "Neutral": 0.1196
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:47.097520",
+      "elapsedSeconds": 29.68,
+      "emotion": "Angry",
+      "confidence": 0.6566,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0357,
+        "Sad": 0.0187,
+        "Disgust": 0.0562,
+        "Surprise": 0.0253,
+        "Fear": 0.0956,
+        "Angry": 0.6566,
+        "Neutral": 0.112
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:48.150311",
+      "elapsedSeconds": 30.74,
+      "emotion": "Angry",
+      "confidence": 0.655,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0334,
+        "Sad": 0.0188,
+        "Disgust": 0.0551,
+        "Surprise": 0.0258,
+        "Fear": 0.0957,
+        "Angry": 0.655,
+        "Neutral": 0.1161
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:48.889095",
+      "elapsedSeconds": 31.47,
+      "emotion": "Neutral",
+      "confidence": 0.5172,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0625,
+        "Sad": 0.0153,
+        "Disgust": 0.0846,
+        "Surprise": 0.0239,
+        "Fear": 0.1228,
+        "Angry": 0.5172,
+        "Neutral": 0.1737
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:49.473900",
+      "elapsedSeconds": 32.06,
+      "emotion": "Neutral",
+      "confidence": 0.3767,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0938,
+        "Sad": 0.0125,
+        "Disgust": 0.1431,
+        "Surprise": 0.0232,
+        "Fear": 0.1303,
+        "Angry": 0.3767,
+        "Neutral": 0.2204
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:50.260850",
+      "elapsedSeconds": 32.85,
+      "emotion": "Angry",
+      "confidence": 0.3776,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.1075,
+        "Sad": 0.0112,
+        "Disgust": 0.1605,
+        "Surprise": 0.0229,
+        "Fear": 0.1289,
+        "Angry": 0.3776,
+        "Neutral": 0.1915
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:50.822493",
+      "elapsedSeconds": 33.41,
+      "emotion": "Disgust",
+      "confidence": 0.3139,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0922,
+        "Sad": 0.0099,
+        "Disgust": 0.2471,
+        "Surprise": 0.0251,
+        "Fear": 0.1263,
+        "Angry": 0.3139,
+        "Neutral": 0.1855
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:51.594171",
+      "elapsedSeconds": 34.18,
+      "emotion": "Neutral",
+      "confidence": 0.2827,
+      "smoothedEmotion": "Neutral",
+      "probabilities": {
+        "Happy": 0.1017,
+        "Sad": 0.0088,
+        "Disgust": 0.1915,
+        "Surprise": 0.026,
+        "Fear": 0.1383,
+        "Angry": 0.2509,
+        "Neutral": 0.2827
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:52.322678",
+      "elapsedSeconds": 34.91,
+      "emotion": "Neutral",
+      "confidence": 0.3326,
+      "smoothedEmotion": "Neutral",
+      "probabilities": {
+        "Happy": 0.0733,
+        "Sad": 0.0097,
+        "Disgust": 0.2188,
+        "Surprise": 0.0294,
+        "Fear": 0.1279,
+        "Angry": 0.2083,
+        "Neutral": 0.3326
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:53.144409",
+      "elapsedSeconds": 35.73,
+      "emotion": "Neutral",
+      "confidence": 0.3478,
+      "smoothedEmotion": "Neutral",
+      "probabilities": {
+        "Happy": 0.0535,
+        "Sad": 0.0112,
+        "Disgust": 0.2451,
+        "Surprise": 0.0313,
+        "Fear": 0.1159,
+        "Angry": 0.1952,
+        "Neutral": 0.3478
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:54.050646",
+      "elapsedSeconds": 36.64,
+      "emotion": "Neutral",
+      "confidence": 0.3349,
+      "smoothedEmotion": "Neutral",
+      "probabilities": {
+        "Happy": 0.0397,
+        "Sad": 0.0133,
+        "Disgust": 0.2456,
+        "Surprise": 0.0323,
+        "Fear": 0.1105,
+        "Angry": 0.2236,
+        "Neutral": 0.3349
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:54.704059",
+      "elapsedSeconds": 37.29,
+      "emotion": "Angry",
+      "confidence": 0.3179,
+      "smoothedEmotion": "Neutral",
+      "probabilities": {
+        "Happy": 0.0344,
+        "Sad": 0.0148,
+        "Disgust": 0.1847,
+        "Surprise": 0.0308,
+        "Fear": 0.1107,
+        "Angry": 0.3066,
+        "Neutral": 0.3179
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:56.767064",
+      "elapsedSeconds": 39.35,
+      "emotion": "Angry",
+      "confidence": 0.3646,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0305,
+        "Sad": 0.0163,
+        "Disgust": 0.1495,
+        "Surprise": 0.0287,
+        "Fear": 0.111,
+        "Angry": 0.3646,
+        "Neutral": 0.2994
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:29:59.581284",
+      "elapsedSeconds": 42.17,
+      "emotion": "Angry",
+      "confidence": 0.4275,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0291,
+        "Sad": 0.0167,
+        "Disgust": 0.1221,
+        "Surprise": 0.0281,
+        "Fear": 0.1119,
+        "Angry": 0.4275,
+        "Neutral": 0.2646
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:30:00.178856",
+      "elapsedSeconds": 42.76,
+      "emotion": "Angry",
+      "confidence": 0.5114,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0251,
+        "Sad": 0.0175,
+        "Disgust": 0.0953,
+        "Surprise": 0.0366,
+        "Fear": 0.1019,
+        "Angry": 0.5114,
+        "Neutral": 0.2122
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:30:00.919526",
+      "elapsedSeconds": 43.5,
+      "emotion": "Angry",
+      "confidence": 0.5441,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.022,
+        "Sad": 0.0173,
+        "Disgust": 0.0818,
+        "Surprise": 0.0444,
+        "Fear": 0.1001,
+        "Angry": 0.5441,
+        "Neutral": 0.1903
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:30:01.579527",
+      "elapsedSeconds": 44.16,
+      "emotion": "Angry",
+      "confidence": 0.5784,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0196,
+        "Sad": 0.018,
+        "Disgust": 0.0747,
+        "Surprise": 0.0462,
+        "Fear": 0.0934,
+        "Angry": 0.5784,
+        "Neutral": 0.1698
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:30:02.198424",
+      "elapsedSeconds": 44.78,
+      "emotion": "Angry",
+      "confidence": 0.6157,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0178,
+        "Sad": 0.0177,
+        "Disgust": 0.071,
+        "Surprise": 0.048,
+        "Fear": 0.0883,
+        "Angry": 0.6157,
+        "Neutral": 0.1416
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:30:03.494113",
+      "elapsedSeconds": 46.08,
+      "emotion": "Angry",
+      "confidence": 0.6348,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0172,
+        "Sad": 0.0184,
+        "Disgust": 0.0635,
+        "Surprise": 0.0492,
+        "Fear": 0.0865,
+        "Angry": 0.6348,
+        "Neutral": 0.1303
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:30:05.346165",
+      "elapsedSeconds": 47.93,
+      "emotion": "Angry",
+      "confidence": 0.6142,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.015,
+        "Sad": 0.021,
+        "Disgust": 0.0671,
+        "Surprise": 0.0516,
+        "Fear": 0.0869,
+        "Angry": 0.6142,
+        "Neutral": 0.1442
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:30:10.797703",
+      "elapsedSeconds": 53.38,
+      "emotion": "Angry",
+      "confidence": 0.6505,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0148,
+        "Sad": 0.0217,
+        "Disgust": 0.0584,
+        "Surprise": 0.0541,
+        "Fear": 0.0798,
+        "Angry": 0.6505,
+        "Neutral": 0.1207
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:30:16.154713",
+      "elapsedSeconds": 58.74,
+      "emotion": "Angry",
+      "confidence": 0.6653,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.015,
+        "Sad": 0.0228,
+        "Disgust": 0.0578,
+        "Surprise": 0.0475,
+        "Fear": 0.0781,
+        "Angry": 0.6653,
+        "Neutral": 0.1137
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:30:18.374448",
+      "elapsedSeconds": 60.96,
+      "emotion": "Angry",
+      "confidence": 0.6842,
+      "smoothedEmotion": "Angry",
+      "probabilities": {
+        "Happy": 0.0143,
+        "Sad": 0.024,
+        "Disgust": 0.0564,
+        "Surprise": 0.0456,
+        "Fear": 0.0746,
+        "Angry": 0.6842,
+        "Neutral": 0.1009
+      }
+    }
+  ]
+}

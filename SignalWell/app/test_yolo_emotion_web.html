@@ -967,7 +967,7 @@ async function inferencePipelineLoop() {
       drawSciFiHUD(resJson);
       updateTelemetryMeters(resJson, roundtripTime);
       updateSessionProgress(resJson.session);
-      refreshLiveDiagnosticsPanel();
+      renderLiveDiagnosticsData({ latest: resJson.diag_entry, recent: resJson.recent_diag });
 
       if (resJson.session && resJson.session.is_completed && sessionState === 'RUNNING') {
         terminateSession();
@@ -1052,9 +1052,13 @@ function drawSciFiHUD(data) {
     document.getElementById('kpiActiveEmotion').textContent = em;
     document.getElementById('kpiActiveEmotion').style.color = col;
     document.getElementById('kpiEmojiIcon').textContent = theme.emoji;
-    document.getElementById('kpiAUDescription').textContent = `Raw: ${f.raw_emotion || em} | Smoothed: ${em}`;
+    const marginStr = (typeof f.top2_margin === 'number') ? ` | Margin: ${(f.top2_margin * 100).toFixed(1)}%` : '';
+    const auLine = (em === 'Uncertain' && f.top1_candidate && f.top2_candidate)
+      ? `Low Margin (${f.top1_candidate} vs ${f.top2_candidate}: ${(f.top2_margin * 100).toFixed(1)}%) | Raw: ${f.raw_emotion || '--'}`
+      : `Raw: ${f.raw_emotion || em} | Smoothed: ${em}${marginStr}`;
+    document.getElementById('kpiAUDescription').textContent = auLine;
     document.getElementById('kpiConfidenceVal').textContent = `${(f.confidence * 100).toFixed(1)}%`;
-    document.getElementById('kpiCropDims').textContent = `Crop: ${f.crop_dimensions || '--'}`;
+    document.getElementById('kpiCropDims').textContent = `Crop: ${f.crop_dimensions || '--'}${(f.applied_gamma && f.applied_gamma > 1.0) ? ` (γ=${f.applied_gamma})` : ''}`;
 
     logTimelineTransition(em, theme);
 
@@ -1113,36 +1117,41 @@ function updateTelemetryMeters(data, roundtrip) {
   }
 }
 
+function renderLiveDiagnosticsData(d) {
+  if (!d) return;
+  if (d.latest) {
+    const l = d.latest;
+    document.getElementById('diagTs').textContent = l.timestamp;
+    document.getElementById('diagRawSmooth').textContent = `${l.raw_prediction} / ${l.smoothed_prediction}`;
+    document.getElementById('diagCrop').textContent = l.crop_dimensions;
+    document.getElementById('diagStatus').textContent = l.classification_success ? 'SUCCESS' : 'FAILED';
+    document.getElementById('diagStatus').style.color = l.classification_success ? '#10B981' : '#EF4444';
+  }
+  const tbody = document.getElementById('liveDiagTableBody');
+  if (d.recent && d.recent.length > 0) {
+    tbody.innerHTML = d.recent.map(r => {
+      const probStr = Object.entries(r.probabilities || {}).map(([k,v]) => `${k.slice(0,3)}:${v}`).join(' ');
+      const stColor = r.classification_success ? '#10B981' : '#EF4444';
+      return `
+        <tr>
+          <td>${r.timestamp}</td>
+          <td>${r.raw_prediction} &rarr; <strong>${r.smoothed_prediction}</strong></td>
+          <td>${r.confidence}%</td>
+          <td>${r.crop_dimensions}</td>
+          <td style="color:${stColor}">${r.classification_success ? 'OK' : 'FAIL'}</td>
+          <td>Y:${r.yolo_latency_ms} E:${r.inference_latency_ms}</td>
+          <td style="color:var(--text-secondary)">${probStr}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+}
+
 async function refreshLiveDiagnosticsPanel() {
   try {
-    const res = await fetch('/api/diagnostics/live?limit=15');
+    const res = await fetch('/api/diagnostics/live?limit=12');
     const d = await res.json();
-    if (d.latest) {
-      const l = d.latest;
-      document.getElementById('diagTs').textContent = l.timestamp;
-      document.getElementById('diagRawSmooth').textContent = `${l.raw_prediction} / ${l.smoothed_prediction}`;
-      document.getElementById('diagCrop').textContent = l.crop_dimensions;
-      document.getElementById('diagStatus').textContent = l.classification_success ? 'SUCCESS' : 'FAILED';
-      document.getElementById('diagStatus').style.color = l.classification_success ? '#10B981' : '#EF4444';
-    }
-    const tbody = document.getElementById('liveDiagTableBody');
-    if (d.recent && d.recent.length > 0) {
-      tbody.innerHTML = d.recent.map(r => {
-        const probStr = Object.entries(r.probabilities || {}).map(([k,v]) => `${k.slice(0,3)}:${v}`).join(' ');
-        const stColor = r.classification_success ? '#10B981' : '#EF4444';
-        return `
-          <tr>
-            <td>${r.timestamp}</td>
-            <td>${r.raw_prediction} &rarr; <strong>${r.smoothed_prediction}</strong></td>
-            <td>${r.confidence}%</td>
-            <td>${r.crop_dimensions}</td>
-            <td style="color:${stColor}">${r.classification_success ? 'OK' : 'FAIL'}</td>
-            <td>Y:${r.yolo_latency_ms} E:${r.inference_latency_ms}</td>
-            <td style="color:var(--text-secondary)">${probStr}</td>
-          </tr>
-        `;
-      }).join('');
-    }
+    renderLiveDiagnosticsData(d);
   } catch (e) {}
 }
 
@@ -1182,9 +1191,10 @@ function renderControlledReport(rep) {
   tbody.innerHTML = rep.completed_tests.slice().reverse().map(t => {
     const avgStr = Object.entries(t.average_probabilities_pct).map(([k,v]) => `${k.slice(0,3)}:${v}%`).join(' ');
     const distStr = Object.entries(t.prediction_distribution_smoothed || {}).map(([k,v]) => `${k}:${v.count}(${v.percentage}%)`).join(', ');
+    const stabStr = (typeof t.prediction_stability_pct === 'number') ? ` | Stab:${t.prediction_stability_pct}%` : '';
     return `
       <tr>
-        <td><strong>${t.manual_attempted_expression}</strong><div style="color:var(--text-tertiary)">${t.profile}</div></td>
+        <td><strong>${t.manual_attempted_expression}</strong><div style="color:var(--text-tertiary)">${t.profile}${stabStr}</div></td>
         <td>${t.prediction_count}</td>
         <td>${t.most_frequently_predicted_raw} / <strong>${t.most_frequently_predicted_smoothed}</strong></td>
         <td>Raw:${t.attempted_label_agreement_raw_pct}%<br>Sm:${t.attempted_label_agreement_smoothed_pct}%</td>

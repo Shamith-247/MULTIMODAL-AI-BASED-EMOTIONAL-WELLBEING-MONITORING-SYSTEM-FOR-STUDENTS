@@ -61,8 +61,9 @@ def build_classifier_diagnostic_report(classifier: FacialEmotionClassifier):
             "matches_training": True
         },
         "tensor_dimensions": [1, 3, 160, 160],
-        "tensor_dtype": "torch.float32",
-        "model_evaluation_mode": (classifier.model is not None and not classifier.model.training),
+        "tensor_dtype": "torch.float32 / float32 (ONNX)",
+        "inference_backend": classifier.backend,
+        "model_evaluation_mode": classifier.get_profile_summary()["eval_mode"],
         "inference_device": classifier.device,
         "output_dimensions": [1, len(classifier.labels)],
         "exact_class_to_index_mapping": [
@@ -80,11 +81,13 @@ def build_classifier_diagnostic_report(classifier: FacialEmotionClassifier):
             "training_clahe": False,
             "training_crop_framing": "Tight aligned face ROI (minimal background margin)",
             "training_tta": "10-crop evaluation during training validation",
-            "diagnosed_mismatches_in_prior_baseline": [
-                "1. Crop Framing Mismatch: Prior server passed 15% square-padded YOLO crops (630x630 to 690x690 vs ~355x485 face box), diluting facial cues with ~40% background and collapsing all raw logits to Neutral (72-77%).",
-                "2. Fear Bias Skew: Inverse-frequency loss weighting in RAF-DB training gave 'fear' (rarest class) a +0.3162 linear bias vs negative biases (-0.1286 to -0.2854) on common classes, causing false Fear predictions under uncertainty.",
-                "3. Post-Hoc Overrides & CLAHE: Prior runtime applied CLAHE (absent in training) plus neutral_penalty=-1.35 and T=0.85, which pushed Fear probabilities up to 23.8% on non-Fear faces.",
-                "4. CPU Thread Contention / Latency: Multi-thread CPU contention (~435ms) and CLAHE overhead slowed CPU throughput compared to 1-thread execution (~271ms)."
+            "diagnosed_mismatches_and_root_causes": [
+                "1. Crop Framing Mismatch: Prior server passed 15% square-padded YOLO crops (~40% background), diluting facial cues; trimmed back to tight facial ROI (0.66x0.82) in preprocessing without altering YOLO.",
+                "2. Fear Bias & Boundary Norm Skew: Inverse-frequency loss weighting (1/count) in v6 training gave 'fear' (+0.3162 linear bias) and inflated neutral/anger norms (neutral norm 5.03 vs 2.65-3.46), causing low Happy probability (3.4% live) and Neutral/Angry confusion.",
+                "3. EMA BatchNorm Drift in v6 Checkpoint: Original 24_part_2_v6 update_ema() synced parameters only and skipped BatchNorm running_mean/running_var buffers (acknowledged in 26_part_2_v7).",
+                "4. CLAHE & Post-Hoc Overrides Harmed Resting Faces: Runtime CLAHE exaggerated brow shadows on dark/backlit webcam crops (flipping Neutral -> Angry), replaced by adaptive gentle shadow gamma (1.35 only when crop mean luma < 110).",
+                "5. Missing Top-1/Top-2 Margin Uncertainty Gate: Close pairs (e.g., Neutral 31.8% vs Angry 30.7%, margin 1.1%) formerly impersonated confident predictions or oscillated; added explicit 'Uncertain' gate when conf < 38% or margin < 8% while preserving all raw/smoothed probabilities.",
+                "6. CPU Bottleneck: PyTorch CPU + imgsz=640 YOLO + redundant per-frame /api/diagnostics/live HTTP polling produced ~1.0 FPS; switched to YOLO imgsz=320 and ONNX Runtime calibrated v6 (threads=2, max logit diff 1e-6)."
             ]
         },
         "active_profile_configuration": classifier.get_profile_summary()
@@ -95,6 +98,8 @@ def evaluate_profile_on_photos(detector: YOLOFaceDetector, classifier: FacialEmo
     """Runs an entire profile pass over labelled photos and records metrics + latencies."""
     classifier.set_profile(profile_name)
     classifier.debug_log = False
+    # Warm-up active backend session (PyTorch or ONNX) once before measuring latency
+    classifier.predict_face(np.zeros((160, 160, 3), dtype=np.uint8))
 
     y_true = []
     y_pred = []
@@ -124,15 +129,21 @@ def evaluate_profile_on_photos(detector: YOLOFaceDetector, classifier: FacialEmo
         tot_ms_list.append(tot_ms)
 
         y_true.append(gt_label)
-        pred_for_metric = em if em in DISPLAY_CLASSES else (max(probs, key=probs.get) if probs else "Neutral")
-        y_pred.append(pred_for_metric)
+        top1_argmax_cls = max(probs, key=probs.get) if probs else "Neutral"
+        y_pred.append(top1_argmax_cls)
+        dbg = classifier.last_debug_info or {}
 
         per_sample.append({
             "filename": fname,
             "ground_truth": gt_label,
-            "predicted": em,
+            "displayed_prediction": em,
+            "top1_argmax_prediction": top1_argmax_cls,
             "confidence_pct": round(float(conf) * 100.0, 2),
-            "correct": (em == gt_label),
+            "top2_margin_pct": round(float(dbg.get("top2_margin", 0.0)) * 100.0, 2),
+            "applied_gamma": dbg.get("applied_gamma", 1.0),
+            "luma_mean": dbg.get("luma_mean", 0.0),
+            "displayed_exact_match": (em == gt_label),
+            "top1_argmax_match": (top1_argmax_cls == gt_label),
             "crop_dimensions": f"{crop.shape[1]}x{crop.shape[0]}",
             "yolo_latency_ms": round(det_ms, 1),
             "emotion_latency_ms": round(cls_ms, 1),
@@ -161,9 +172,53 @@ def evaluate_profile_on_photos(detector: YOLOFaceDetector, classifier: FacialEmo
     }
 
 
+def benchmark_webcam_resolution_latency(detector, classifier, bgr_img, runs=5):
+    """Benchmarks realistic 640x360 browser capture frame end-to-end YOLO + Emotion latency."""
+    h, w = bgr_img.shape[:2]
+    frame_640 = cv2.resize(bgr_img, (640, int(round(640 * (h / w)))), interpolation=cv2.INTER_AREA)
+
+    def _time_cfg(imgsz, prof):
+        detector.imgsz = imgsz
+        classifier.set_profile(prof)
+        classifier.debug_log = False
+        # Warmup 1 pass
+        faces, _ = detector.detect(frame_640)
+        if faces:
+            c, _ = detector.extract_face_crop(frame_640, faces[0]["xyxy"], padding=0.15, make_square=True)
+            classifier.predict_face(c, prev_ema=None)
+        y_ms, e_ms, t_ms = [], [], []
+        for _ in range(runs):
+            t0 = time.perf_counter()
+            faces, d_ms = detector.detect(frame_640)
+            c, _ = detector.extract_face_crop(frame_640, faces[0]["xyxy"], padding=0.15, make_square=True)
+            _, _, _, c_ms = classifier.predict_face(c, prev_ema=None)
+            tot = (time.perf_counter() - t0) * 1000.0
+            y_ms.append(d_ms)
+            e_ms.append(c_ms)
+            t_ms.append(tot)
+        avg_y = float(np.mean(y_ms))
+        avg_e = float(np.mean(e_ms))
+        avg_t = float(np.mean(t_ms))
+        return {
+            "yolo_imgsz": imgsz,
+            "profile": prof,
+            "backend": classifier.backend,
+            "frame_resolution": f"{frame_640.shape[1]}x{frame_640.shape[0]}",
+            "avg_yolo_ms": round(avg_y, 1),
+            "avg_emotion_ms": round(avg_e, 1),
+            "avg_total_ms": round(avg_t, 1),
+            "estimated_fps": round(1000.0 / avg_t, 2) if avg_t > 0 else 0.0,
+        }
+
+    return {
+        "before_640_pytorch_baseline": _time_cfg(640, "baseline_v6"),
+        "after_320_onnx_improved": _time_cfg(320, "improved_v6"),
+    }
+
+
 def generate_all_reports():
     os.makedirs(REPORTS_DIR, exist_ok=True)
-    detector = YOLOFaceDetector(conf_thresh=0.35)
+    detector = YOLOFaceDetector(conf_thresh=0.35, imgsz=640)
     classifier = FacialEmotionClassifier(profile="improved_v6", debug_log=False)
 
     # Verify independent local labelled dataset availability
@@ -174,14 +229,19 @@ def generate_all_reports():
         ("WIN_20260901_17_11_52_Pro.jpg", "Surprise")
     ]
 
-    # Warm-up pass so JIT/MKL cache doesn't skew latency comparison
+    # Warm-up pass
     dummy = np.zeros((480, 640, 3), dtype=np.uint8)
     detector.detect(dummy)
     classifier.predict_face(np.zeros((160, 160, 3), dtype=np.uint8))
 
+    detector.imgsz = 640
     before_res = evaluate_profile_on_photos(detector, classifier, "baseline_v6", test_photos)
     pure_res = evaluate_profile_on_photos(detector, classifier, "pure_raw_v6", test_photos)
+    detector.imgsz = 320
     after_res = evaluate_profile_on_photos(detector, classifier, "improved_v6", test_photos)
+
+    sample_bgr = cv2.imread(os.path.join(SCRIPT_DIR, "app", "test_photos", test_photos[1][0]))
+    webcam_perf = benchmark_webcam_resolution_latency(detector, classifier, sample_bgr, runs=5)
 
     # Restore default improved_v6 profile and build diagnostic report
     classifier.set_profile("improved_v6")
@@ -191,16 +251,20 @@ def generate_all_reports():
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "dataset_note": (
             "Independent local test photos in SignalWell/app/test_photos/ (N=4 covering Angry, Neutral, Disgust, Surprise). "
-            "No full 7-class benchmark dataset (e.g., RAF-DB test split) is stored locally; Happy, Sad, and Fear have 0 local test photos."
+            "No full 7-class benchmark dataset (e.g., RAF-DB test split or FER2013) is stored locally; Happy, Sad, and Fear have 0 local test photos."
         ),
         "before_baseline_v6": before_res,
         "pure_raw_v6": pure_res,
         "after_improved_v6": after_res,
+        "webcam_640x360_latency_benchmark": webcam_perf,
         "summary_delta": {
             "accuracy_delta_pct": round(after_res["metrics"]["accuracy_pct"] - before_res["metrics"]["accuracy_pct"], 2),
             "macro_f1_present_delta_pct": round(after_res["metrics"]["macro_f1_present_classes_pct"] - before_res["metrics"]["macro_f1_present_classes_pct"], 2),
             "weighted_f1_delta_pct": round(after_res["metrics"]["weighted_f1_pct"] - before_res["metrics"]["weighted_f1_pct"], 2),
-            "emotion_latency_delta_ms": round(after_res["performance"]["avg_emotion_latency_ms"] - before_res["performance"]["avg_emotion_latency_ms"], 1)
+            "webcam_yolo_delta_ms": round(webcam_perf["after_320_onnx_improved"]["avg_yolo_ms"] - webcam_perf["before_640_pytorch_baseline"]["avg_yolo_ms"], 1),
+            "webcam_emotion_delta_ms": round(webcam_perf["after_320_onnx_improved"]["avg_emotion_ms"] - webcam_perf["before_640_pytorch_baseline"]["avg_emotion_ms"], 1),
+            "webcam_fps_before": webcam_perf["before_640_pytorch_baseline"]["estimated_fps"],
+            "webcam_fps_after": webcam_perf["after_320_onnx_improved"]["estimated_fps"],
         }
     }
 
@@ -214,8 +278,8 @@ def generate_all_reports():
 
     print(f"[OK] Generated {diag_json_path}")
     print(f"[OK] Generated {comp_json_path}")
-    print(f"     Before (baseline_v6): Acc={before_res['metrics']['accuracy_pct']:.2f}% | MacroF1(present)={before_res['metrics']['macro_f1_present_classes_pct']:.2f}% | ClsLat={before_res['performance']['avg_emotion_latency_ms']}ms")
-    print(f"     After  (improved_v6): Acc={after_res['metrics']['accuracy_pct']:.2f}% | MacroF1(present)={after_res['metrics']['macro_f1_present_classes_pct']:.2f}% | ClsLat={after_res['performance']['avg_emotion_latency_ms']}ms")
+    print(f"     Before (baseline_v6): Top1Acc={before_res['metrics']['accuracy_pct']:.2f}% | MacroF1={before_res['metrics']['macro_f1_present_classes_pct']:.2f}% | Webcam={webcam_perf['before_640_pytorch_baseline']['avg_total_ms']}ms ({webcam_perf['before_640_pytorch_baseline']['estimated_fps']} FPS)")
+    print(f"     After  (improved_v6): Top1Acc={after_res['metrics']['accuracy_pct']:.2f}% | MacroF1={after_res['metrics']['macro_f1_present_classes_pct']:.2f}% | Webcam={webcam_perf['after_320_onnx_improved']['avg_total_ms']}ms ({webcam_perf['after_320_onnx_improved']['estimated_fps']} FPS)")
     return diag_rep, comparison_rep
 
 
