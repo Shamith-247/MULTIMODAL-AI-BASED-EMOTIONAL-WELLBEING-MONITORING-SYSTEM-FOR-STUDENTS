@@ -366,7 +366,8 @@
       <div class="kpi-value-row">
         <span class="kpi-hero-val" id="kpiActiveEmotion" style="color:#94A3B8">Waiting...</span>
       </div>
-      <div class="kpi-meta" id="kpiAUDescription">Raw: -- | Smoothed: --</div>
+      <div class="kpi-meta" id="kpiAUDescription">Raw: -- | Smoothed: -- | Margin Δ: --</div>
+      <div class="kpi-meta" id="kpiUncertaintyStatus" style="color:#06B6D4; margin-top:2px;">Status: Standby</div>
     </div>
 
     <div class="kpi-card">
@@ -377,18 +378,20 @@
       <div class="kpi-value-row">
         <span class="kpi-hero-val" id="kpiConfidenceVal">0.0%</span>
       </div>
-      <div class="kpi-meta" id="kpiConfSub">Success: 0 | Failed: 0</div>
+      <div class="kpi-meta" id="kpiRawConfMeta">Raw Conf: --% | Smoothed Conf: --%</div>
+      <div class="kpi-meta" id="kpiConfSub">Lifetime Success: 0 | Failed: 0</div>
     </div>
 
     <div class="kpi-card">
       <div class="kpi-header">
-        <span>End-to-End Latency</span>
+        <span>Pipeline Latency &amp; Throughput</span>
         <span id="kpiActualFps" style="font-family:'JetBrains Mono',monospace;color:#10B981">-- FPS</span>
       </div>
       <div class="kpi-value-row">
         <span class="kpi-hero-val" id="kpiTotalLatencyVal">-- ms</span>
       </div>
-      <div class="kpi-meta" id="kpiLatencyBreakdown">YOLO: -- ms | Emotion: -- ms</div>
+      <div class="kpi-meta" id="kpiLatencyBreakdown">Last Frame: YOLO -- | Emotion --</div>
+      <div class="kpi-meta" id="kpiLatencyPercentiles" style="color:var(--text-tertiary)">Mean -- | Med -- | p95 -- | Cls/s --</div>
     </div>
 
     <div class="kpi-card">
@@ -399,7 +402,7 @@
       <div class="kpi-value-row">
         <span class="kpi-hero-val" id="kpiSessionTimer">00:00</span>
       </div>
-      <div class="kpi-meta" id="kpiSessionSamplesCount">0 predictions recorded</div>
+      <div class="kpi-meta" id="kpiSessionSamplesCount">0 session predictions (IDLE — click Start Session)</div>
     </div>
   </div>
 
@@ -451,6 +454,7 @@
           <div class="btn-cluster">
             <button class="action-btn btn-accent" id="sessionActionBtn" onclick="toggleSessionState()" disabled>▶ Start Session</button>
             <button class="action-btn btn-outline" onclick="resetActiveSession()">↺ Reset</button>
+            <button class="action-btn btn-outline" id="abCompareBtn" onclick="runLivePreprocessingABTest()" disabled>🔬 A/B/C Gamma Check</button>
             <button class="action-btn btn-outline" id="viewReportBtn" onclick="openEvaluationModal()" style="display:none;color:#10B981;">📊 View Report</button>
           </div>
         </div>
@@ -483,12 +487,34 @@
             <span style="font-size:0.72rem;color:#10B981" id="fpsLiveBadge">-- FPS</span>
           </div>
           <div class="telemetry-grid">
-            <div class="telemetry-item"><span class="tel-key">Avg YOLO Latency:</span><span class="tel-val" id="telAvgYolo">-- ms</span></div>
-            <div class="telemetry-item"><span class="tel-key">Avg Emotion Latency:</span><span class="tel-val" id="telAvgEmotion">-- ms</span></div>
-            <div class="telemetry-item"><span class="tel-key">Avg Total Latency:</span><span class="tel-val" id="telAvgTotal">-- ms</span></div>
-            <div class="telemetry-item"><span class="tel-key">Success / Failed:</span><span class="tel-val" id="telSuccessFail">0 / 0</span></div>
+            <div class="telemetry-item"><span class="tel-key">YOLO (avg/med/p95):</span><span class="tel-val" id="telAvgYolo">-- ms</span></div>
+            <div class="telemetry-item"><span class="tel-key">Emotion (avg/med/p95):</span><span class="tel-val" id="telAvgEmotion">-- ms</span></div>
+            <div class="telemetry-item"><span class="tel-key">Total (avg/med/p95):</span><span class="tel-val" id="telAvgTotal">-- ms</span></div>
+            <div class="telemetry-item"><span class="tel-key">Lifetime Ok/Fail | Cls/s:</span><span class="tel-val" id="telSuccessFail">0 / 0</span></div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Controlled Preprocessing A/B/C Comparison Box (shown on demand) -->
+    <div class="glass-section-card" id="abComparisonCard" style="display:none; margin-bottom:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div>
+          <h3 style="font-size:1.0rem; font-weight:800;">Controlled Crop Preprocessing Comparison (Same Frame: Raw vs Gamma 1.35 vs CLAHE vs Training ROI)</h3>
+          <p id="abCropSubtitle" style="font-size:0.78rem; color:var(--text-secondary);">Crop dims: --</p>
+        </div>
+        <button class="action-btn btn-outline" onclick="document.getElementById('abComparisonCard').style.display='none'">✕ Close</button>
+      </div>
+      <div class="scroll-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Variant</th><th>Luma</th><th>Top Emotion</th><th>Top-2 Δ</th>
+              <th>Happy</th><th>Sad</th><th>Disgust</th><th>Surprise</th><th>Fear</th><th>Angry</th><th>Neutral</th>
+            </tr>
+          </thead>
+          <tbody id="abComparisonBody"></tbody>
+        </table>
       </div>
     </div>
 
@@ -510,8 +536,8 @@
         <div class="diag-mini-kpis">
           <div class="diag-mini-box"><div class="lbl">Timestamp</div><div class="val" id="diagTs">--:--</div></div>
           <div class="diag-mini-box"><div class="lbl">Raw / Smoothed</div><div class="val" id="diagRawSmooth" style="font-size:0.84rem">-- / --</div></div>
-          <div class="diag-mini-box"><div class="lbl">Crop Dims</div><div class="val" id="diagCrop">--</div></div>
-          <div class="diag-mini-box"><div class="lbl">Status</div><div class="val" id="diagStatus">--</div></div>
+          <div class="diag-mini-box"><div class="lbl">Top-2 Δ &amp; Crop</div><div class="val" id="diagCrop">--</div></div>
+          <div class="diag-mini-box"><div class="lbl">Uncertainty Status</div><div class="val" id="diagStatus" style="font-size:0.76rem">--</div></div>
         </div>
 
         <div class="scroll-table-wrap">
@@ -519,10 +545,10 @@
             <thead>
               <tr>
                 <th>Time</th>
-                <th>Raw &rarr; Smoothed</th>
-                <th>Conf</th>
+                <th>Raw (c%) &rarr; Smoothed (c%)</th>
+                <th>Δ / Status</th>
                 <th>Crop</th>
-                <th>Status</th>
+                <th>Ok</th>
                 <th>Latency (ms)</th>
                 <th>All 7 Probabilities (%)</th>
               </tr>
@@ -748,6 +774,28 @@ async function syncBackendStatus() {
     document.getElementById('activeModelBadge').textContent = `${data.face_detector} + ${data.emotion_classifier}`;
     document.getElementById('sideProfileTag').textContent = data.active_profile || 'improved_v6';
     if (data.active_profile) document.getElementById('profileSelect').value = data.active_profile;
+
+    // Synchronize frontend session state strictly with backend SessionEvaluator
+    if (data.session_state) {
+      sessionState = data.session_state;
+      const btn = document.getElementById('sessionActionBtn');
+      if (sessionState === 'RUNNING') {
+        btn.disabled = false;
+        btn.textContent = '⏹ Stop Session';
+        btn.className = 'action-btn btn-danger';
+      } else {
+        btn.disabled = !isCamActive;
+        btn.textContent = '▶ Start Session';
+        btn.className = 'action-btn btn-accent';
+      }
+      updateSessionProgress({
+        state: data.session_state,
+        elapsed: data.session_elapsed || 0,
+        remaining: data.session_remaining != null ? data.session_remaining : (data.session_duration || selectedSessionDuration),
+        duration: data.session_duration || selectedSessionDuration,
+        samples: data.session_samples || 0
+      });
+    }
   } catch(e) {
     document.getElementById('backendStatusLabel').textContent = 'OFFLINE';
     document.getElementById('systemStatusBadge').style.borderColor = 'rgba(239,68,68,0.35)';
@@ -867,6 +915,7 @@ async function startCamera() {
     startBtn.disabled = true;
     document.getElementById('stopCamBtn').disabled = false;
     document.getElementById('sessionActionBtn').disabled = false;
+    document.getElementById('abCompareBtn').disabled = false;
     populateCameras();
     requestAnimationFrame(inferencePipelineLoop);
   } catch (err) {
@@ -885,7 +934,10 @@ function stopCamera() {
   document.getElementById('camPlaceholder').style.display = 'flex';
   document.getElementById('startCamBtn').disabled = false;
   document.getElementById('stopCamBtn').disabled = true;
-  document.getElementById('sessionActionBtn').disabled = true;
+  if (sessionState !== 'RUNNING') {
+    document.getElementById('sessionActionBtn').disabled = true;
+  }
+  document.getElementById('abCompareBtn').disabled = true;
   document.getElementById('cropPlaceholderMsg').style.display = 'block';
   document.getElementById('faceThumbnail').style.display = 'none';
   lerpBox = null;
@@ -897,18 +949,31 @@ function selectDuration(dur) {
   document.getElementById('dur60Btn').classList.toggle('btn-active-pill', dur === 60);
   document.getElementById('dur120Btn').classList.toggle('btn-active-pill', dur === 120);
   document.getElementById('sessionDurationBadge').textContent = `${dur}s TARGET`;
+  if (sessionState === 'IDLE') {
+    document.getElementById('sessionRemainingText').textContent = `REMAINING: ${dur}.0s`;
+  }
 }
 
 async function toggleSessionState() {
   if (sessionState !== 'RUNNING') {
-    await fetch('/api/session/start', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ duration: selectedSessionDuration })
-    });
-    sessionState = 'RUNNING';
-    document.getElementById('sessionActionBtn').textContent = '⏹ Stop Session';
-    document.getElementById('sessionActionBtn').className = 'action-btn btn-danger';
-    document.getElementById('viewReportBtn').style.display = 'none';
-    recentTransitions = [];
+    try {
+      const res = await fetch('/api/session/start', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ duration: selectedSessionDuration })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      sessionState = 'RUNNING';
+      document.getElementById('sessionActionBtn').textContent = '⏹ Stop Session';
+      document.getElementById('sessionActionBtn').className = 'action-btn btn-danger';
+      document.getElementById('viewReportBtn').style.display = 'none';
+      recentTransitions = [];
+      renderTimelineChips();
+      updateSessionProgress({
+        state: 'RUNNING', elapsed: 0, remaining: selectedSessionDuration,
+        duration: selectedSessionDuration, samples: 0
+      });
+    } catch (e) {
+      alert('Failed to start evaluation session: ' + e.message);
+    }
   } else {
     terminateSession();
   }
@@ -916,13 +981,45 @@ async function toggleSessionState() {
 
 async function terminateSession() {
   sessionState = 'COMPLETED';
-  const res = await fetch('/api/session/stop', { method: 'POST' });
+  const res = await fetch('/api/session/stop', { method: 'POST', body: '{}' });
   const data = await res.json();
   lastSessionReport = data.report;
   document.getElementById('sessionActionBtn').textContent = '▶ Start Session';
   document.getElementById('sessionActionBtn').className = 'action-btn btn-accent';
+  document.getElementById('sessionActionBtn').disabled = !isCamActive;
   document.getElementById('viewReportBtn').style.display = 'inline-flex';
+  updateSessionProgress({
+    state: 'COMPLETED',
+    elapsed: lastSessionReport?.sessionInformation?.actualDurationSeconds || 0,
+    remaining: 0,
+    duration: selectedSessionDuration,
+    samples: lastSessionReport?.sessionInformation?.totalValidPredictions || 0
+  });
   openEvaluationModal();
+}
+
+async function runLivePreprocessingABTest() {
+  if (!isCamActive || videoEl.videoWidth <= 0) return;
+  const offCanvas = document.createElement('canvas');
+  offCanvas.width = 640;
+  offCanvas.height = Math.round(640 * (videoEl.videoHeight / videoEl.videoWidth));
+  offCanvas.getContext('2d').drawImage(videoEl, 0, 0, offCanvas.width, offCanvas.height);
+  const jpegData = offCanvas.toDataURL('image/jpeg', 0.85);
+  const res = await fetch('/api/classifier/compare_preprocessing', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: jpegData })
+  });
+  const data = await res.json();
+  if (!data.variants) return;
+  document.getElementById('abComparisonCard').style.display = 'block';
+  document.getElementById('abCropSubtitle').textContent = `Same Captured Crop: ${data.crop_shape} | YOLO det: ${data.det_latency_ms} ms`;
+  document.getElementById('abComparisonBody').innerHTML = Object.entries(data.variants).map(([k, v]) => {
+    const p = v.probabilities_pct;
+    return `<tr>
+      <td><strong>${k}</strong></td><td>${v.luma_mean}</td>
+      <td><strong>${v.top_emotion}</strong> (${v.confidence_pct}%)</td><td>${v.top2_margin_pct}%</td>
+      <td>${p.Happy}%</td><td>${p.Sad}%</td><td>${p.Disgust}%</td><td>${p.Surprise}%</td><td>${p.Fear}%</td><td>${p.Angry}%</td><td>${p.Neutral}%</td>
+    </tr>`;
+  }).join('');
 }
 
 async function resetActiveSession() {
@@ -1013,9 +1110,10 @@ function drawSciFiHUD(data) {
 
     const { x1, y1, x2, y2 } = lerpBox;
     const fw = x2 - x1, fh = y2 - y1;
-    const em = f.emotion || 'Neutral';
+    const em = f.smoothed_emotion || f.emotion || 'Neutral';
     const theme = EMOTION_THEMES[em] || EMOTION_THEMES['Neutral'];
-    const col = theme.color;
+    const isUnc = Boolean(f.is_uncertain);
+    const col = isUnc ? '#06B6D4' : theme.color;
 
     hudCtx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
     hudCtx.lineWidth = 1.0;
@@ -1029,7 +1127,9 @@ function drawSciFiHUD(data) {
     hudCtx.beginPath(); hudCtx.moveTo(x2 - brLen, y2); hudCtx.lineTo(x2, y2); hudCtx.lineTo(x2, y2 - brLen); hudCtx.stroke();
 
     const pct = Math.round(f.confidence * 100);
-    const badgeText = `${theme.emoji}  ${em.toUpperCase()}  ${pct}%`;
+    const badgeText = isUnc
+      ? `🤔 UNCERTAIN (${em.toUpperCase()} ${pct}% | Δ${((f.top2_margin||0)*100).toFixed(0)}%)`
+      : `${theme.emoji}  ${em.toUpperCase()}  ${pct}%`;
     hudCtx.font = '700 15px "Plus Jakarta Sans", sans-serif';
     const badgeW = hudCtx.measureText(badgeText).width + 26;
     const badgeH = 34;
@@ -1049,18 +1149,24 @@ function drawSciFiHUD(data) {
       document.getElementById('sideCropShape').textContent = f.crop_dimensions || '--';
     }
 
-    document.getElementById('kpiActiveEmotion').textContent = em;
+    const rawEm = f.raw_emotion || em;
+    const rawPct = typeof f.raw_confidence === 'number' ? (f.raw_confidence * 100).toFixed(1) : (f.confidence * 100).toFixed(1);
+    const smPct = (f.confidence * 100).toFixed(1);
+    const marginPct = typeof f.top2_margin === 'number' ? (f.top2_margin * 100).toFixed(1) : '--';
+    const uncText = f.uncertainty_status || (isUnc ? 'Uncertain' : 'Confident');
+
+    document.getElementById('kpiActiveEmotion').textContent = isUnc ? `${em} (Uncertain)` : em;
     document.getElementById('kpiActiveEmotion').style.color = col;
-    document.getElementById('kpiEmojiIcon').textContent = theme.emoji;
-    const marginStr = (typeof f.top2_margin === 'number') ? ` | Margin: ${(f.top2_margin * 100).toFixed(1)}%` : '';
-    const auLine = (em === 'Uncertain' && f.top1_candidate && f.top2_candidate)
-      ? `Low Margin (${f.top1_candidate} vs ${f.top2_candidate}: ${(f.top2_margin * 100).toFixed(1)}%) | Raw: ${f.raw_emotion || '--'}`
-      : `Raw: ${f.raw_emotion || em} | Smoothed: ${em}${marginStr}`;
-    document.getElementById('kpiAUDescription').textContent = auLine;
-    document.getElementById('kpiConfidenceVal').textContent = `${(f.confidence * 100).toFixed(1)}%`;
+    document.getElementById('kpiEmojiIcon').textContent = isUnc ? '🤔' : theme.emoji;
+    document.getElementById('kpiAUDescription').textContent = `Raw: ${rawEm} | Smoothed: ${em} | Top-2 Δ: ${marginPct}%`;
+    document.getElementById('kpiUncertaintyStatus').textContent = `Status: ${uncText}`;
+    document.getElementById('kpiUncertaintyStatus').style.color = isUnc ? '#F59E0B' : '#10B981';
+
+    document.getElementById('kpiConfidenceVal').textContent = `${smPct}%`;
+    document.getElementById('kpiRawConfMeta').textContent = `Raw Conf: ${rawPct}% | Smoothed Conf: ${smPct}%`;
     document.getElementById('kpiCropDims').textContent = `Crop: ${f.crop_dimensions || '--'}${(f.applied_gamma && f.applied_gamma > 1.0) ? ` (γ=${f.applied_gamma})` : ''}`;
 
-    logTimelineTransition(em, theme);
+    logTimelineTransition(em, theme, rawEm, isUnc);
 
     if (f.probabilities) {
       EKMAN_CLASSES.forEach(c => {
@@ -1074,9 +1180,11 @@ function drawSciFiHUD(data) {
   });
 }
 
-function logTimelineTransition(em, theme) {
-  if (recentTransitions.length === 0 || recentTransitions[recentTransitions.length - 1].emotion !== em) {
-    recentTransitions.push({ emotion: em, theme, time: new Date() });
+function logTimelineTransition(em, theme, rawEm, isUnc) {
+  const tag = isUnc ? `${em}?` : em;
+  const last = recentTransitions[recentTransitions.length - 1];
+  if (!last || last.tag !== tag) {
+    recentTransitions.push({ emotion: em, tag, rawEm: rawEm || em, isUnc: Boolean(isUnc), theme, time: new Date() });
     if (recentTransitions.length > 8) recentTransitions.shift();
     renderTimelineChips();
   }
@@ -1089,26 +1197,29 @@ function renderTimelineChips() {
     return;
   }
   container.innerHTML = recentTransitions.map(t => `
-    <div class="timeline-chip" style="background:rgba(15,23,42,0.8);border-color:${t.theme.color};color:#fff">
-      <span>${t.theme.emoji}</span><span>${t.emotion}</span>
+    <div class="timeline-chip" style="background:rgba(15,23,42,0.8);border-color:${t.isUnc ? '#06B6D4' : t.theme.color};color:#fff">
+      <span>${t.isUnc ? '🤔' : t.theme.emoji}</span><span>${t.emotion}${t.isUnc ? ' (Low Δ)' : ''}</span>
       <span style="color:var(--text-tertiary);font-size:0.68rem;font-family:'JetBrains Mono'">${t.time.toTimeString().split(' ')[0]}</span>
     </div>
   `).join('');
 }
 
 function updateTelemetryMeters(data, roundtrip) {
-  document.getElementById('kpiTotalLatencyVal').textContent = `${roundtrip} ms`;
-  document.getElementById('kpiLatencyBreakdown').textContent = `YOLO: ${data.det_latency_ms} ms | Emotion: ${data.cls_latency_ms} ms`;
-
   if (data.performance) {
     const pf = data.performance;
-    document.getElementById('telAvgYolo').textContent = `${pf.avg_yolo_latency_ms} ms`;
-    document.getElementById('telAvgEmotion').textContent = `${pf.avg_emotion_latency_ms} ms`;
-    document.getElementById('telAvgTotal').textContent = `${pf.avg_total_latency_ms} ms`;
-    document.getElementById('telSuccessFail').textContent = `${pf.successful_classifications} / ${pf.failed_classifications}`;
-    document.getElementById('kpiConfSub').textContent = `Success: ${pf.successful_classifications} | Failed: ${pf.failed_classifications}`;
-    document.getElementById('kpiActualFps').textContent = `${pf.actual_avg_fps} FPS`;
-    document.getElementById('fpsLiveBadge').textContent = `${pf.actual_avg_fps} FPS`;
+    document.getElementById('kpiTotalLatencyVal').textContent = `${pf.avg_total_latency_ms} ms (avg)`;
+    document.getElementById('kpiLatencyBreakdown').textContent = `Last: Total ${data.total_latency_ms}ms (YOLO ${data.det_latency_ms} | Emo ${data.cls_latency_ms})`;
+    document.getElementById('kpiLatencyPercentiles').textContent = `Med: ${pf.median_total_latency_ms}ms | p95: ${pf.p95_total_latency_ms}ms | Cls/s: ${pf.successful_classifications_per_sec}`;
+    document.getElementById('telAvgYolo').textContent = `${pf.avg_yolo_latency_ms} / ${pf.median_yolo_latency_ms} / ${pf.p95_yolo_latency_ms}`;
+    document.getElementById('telAvgEmotion').textContent = `${pf.avg_emotion_latency_ms} / ${pf.median_emotion_latency_ms} / ${pf.p95_emotion_latency_ms}`;
+    document.getElementById('telAvgTotal').textContent = `${pf.avg_total_latency_ms} / ${pf.median_total_latency_ms} / ${pf.p95_total_latency_ms}`;
+    document.getElementById('telSuccessFail').textContent = `${pf.successful_classifications}/${pf.failed_classifications} | ${pf.successful_classifications_per_sec}/s`;
+    document.getElementById('kpiConfSub').textContent = `Lifetime Success: ${pf.successful_classifications} | Failed: ${pf.failed_classifications}`;
+    document.getElementById('kpiActualFps').textContent = `${pf.completed_fps} FPS (win)`;
+    document.getElementById('fpsLiveBadge').textContent = `${pf.completed_fps} FPS (${pf.fps_window_sec}s win)`;
+  } else {
+    document.getElementById('kpiTotalLatencyVal').textContent = `${roundtrip} ms`;
+    document.getElementById('kpiLatencyBreakdown').textContent = `YOLO: ${data.det_latency_ms} ms | Emotion: ${data.cls_latency_ms} ms`;
   }
 
   if (data.controlled_test && data.controlled_test.active) {
@@ -1122,21 +1233,22 @@ function renderLiveDiagnosticsData(d) {
   if (d.latest) {
     const l = d.latest;
     document.getElementById('diagTs').textContent = l.timestamp;
-    document.getElementById('diagRawSmooth').textContent = `${l.raw_prediction} / ${l.smoothed_prediction}`;
-    document.getElementById('diagCrop').textContent = l.crop_dimensions;
-    document.getElementById('diagStatus').textContent = l.classification_success ? 'SUCCESS' : 'FAILED';
-    document.getElementById('diagStatus').style.color = l.classification_success ? '#10B981' : '#EF4444';
+    document.getElementById('diagRawSmooth').textContent = `${l.raw_prediction}(${l.raw_confidence ?? l.confidence}%) / ${l.smoothed_prediction}(${l.smoothed_confidence ?? l.confidence}%)`;
+    document.getElementById('diagCrop').textContent = `Δ${l.top2_margin_pct ?? '--'}% | ${l.crop_dimensions}`;
+    document.getElementById('diagStatus').textContent = l.uncertainty_status || (l.classification_success ? 'Confident' : 'FAILED');
+    document.getElementById('diagStatus').style.color = !l.classification_success ? '#EF4444' : (l.is_uncertain ? '#F59E0B' : '#10B981');
   }
   const tbody = document.getElementById('liveDiagTableBody');
   if (d.recent && d.recent.length > 0) {
     tbody.innerHTML = d.recent.map(r => {
       const probStr = Object.entries(r.probabilities || {}).map(([k,v]) => `${k.slice(0,3)}:${v}`).join(' ');
       const stColor = r.classification_success ? '#10B981' : '#EF4444';
+      const uncCol = r.is_uncertain ? '#F59E0B' : '#10B981';
       return `
         <tr>
           <td>${r.timestamp}</td>
-          <td>${r.raw_prediction} &rarr; <strong>${r.smoothed_prediction}</strong></td>
-          <td>${r.confidence}%</td>
+          <td>${r.raw_prediction}(${r.raw_confidence ?? r.confidence}%) &rarr; <strong>${r.smoothed_prediction}</strong>(${r.smoothed_confidence ?? r.confidence}%)</td>
+          <td style="color:${uncCol}">Δ${r.top2_margin_pct ?? '--'}% (${r.is_uncertain ? 'Uncertain' : 'Conf'})</td>
           <td>${r.crop_dimensions}</td>
           <td style="color:${stColor}">${r.classification_success ? 'OK' : 'FAIL'}</td>
           <td>Y:${r.yolo_latency_ms} E:${r.inference_latency_ms}</td>
@@ -1206,15 +1318,28 @@ function renderControlledReport(rep) {
 
 function updateSessionProgress(session) {
   if (!session) return;
+  const mins = Math.floor((session.elapsed || 0) / 60).toString().padStart(2, '0');
+  const secs = Math.floor((session.elapsed || 0) % 60).toString().padStart(2, '0');
+  document.getElementById('kpiSessionTimer').textContent = `${mins}:${secs}`;
   if (session.state === 'RUNNING') {
     const pct = Math.min(100, Math.round((session.elapsed / session.duration) * 100));
-    const mins = Math.floor(session.elapsed / 60).toString().padStart(2, '0');
-    const secs = Math.floor(session.elapsed % 60).toString().padStart(2, '0');
-    document.getElementById('kpiSessionTimer').textContent = `${mins}:${secs}`;
-    document.getElementById('kpiSessionSamplesCount').textContent = `${session.samples} valid predictions`;
+    document.getElementById('kpiSessionSamplesCount').textContent = `● REC: ${session.samples} session predictions`;
+    document.getElementById('kpiSessionSamplesCount').style.color = '#10B981';
     document.getElementById('sessionStatusText').textContent = `SESSION: RECORDING (${pct}%)`;
     document.getElementById('sessionRemainingText').textContent = `REMAINING: ${session.remaining}s`;
     document.getElementById('sessionProgressBar').style.width = `${pct}%`;
+  } else if (session.state === 'COMPLETED') {
+    document.getElementById('kpiSessionSamplesCount').textContent = `${session.samples} session predictions completed`;
+    document.getElementById('kpiSessionSamplesCount').style.color = '#06B6D4';
+    document.getElementById('sessionStatusText').textContent = 'SESSION: COMPLETED';
+    document.getElementById('sessionRemainingText').textContent = 'REMAINING: 0.0s';
+    document.getElementById('sessionProgressBar').style.width = '100%';
+  } else {
+    document.getElementById('kpiSessionSamplesCount').textContent = `${session.samples || 0} session predictions (IDLE — click ▶ Start Session)`;
+    document.getElementById('kpiSessionSamplesCount').style.color = 'var(--text-tertiary)';
+    document.getElementById('sessionStatusText').textContent = 'SESSION: STANDBY';
+    document.getElementById('sessionRemainingText').textContent = `REMAINING: ${session.duration || selectedSessionDuration}.0s`;
+    document.getElementById('sessionProgressBar').style.width = '0%';
   }
 }
 
@@ -1282,7 +1407,8 @@ async function fetchClassifierReport() {
 
     if (diag) {
       const idxMapStr = diag.exact_class_to_index_mapping.map(m => `${m.index}:${m.checkpoint_label}->${m.display_label}`).join(' | ');
-      const mismatches = diag.training_vs_inference_comparison.diagnosed_mismatches_in_prior_baseline.map(x => `<div style="margin-top:4px;color:#F59E0B;">• ${x}</div>`).join('');
+      const issues = diag.training_vs_inference_comparison.diagnosed_mismatches_and_root_causes || diag.training_vs_inference_comparison.diagnosed_mismatches_in_prior_baseline || [];
+      const mismatches = issues.map(x => `<div style="margin-top:4px;color:#F59E0B;">• ${x}</div>`).join('');
       document.getElementById('classifierDiagInspectionBox').innerHTML = `
         <div><strong>Architecture:</strong> ${diag.model_architecture}</div>
         <div style="margin-top:4px;"><strong>Checkpoint:</strong> ${diag.checkpoint_details.checkpoint_path} | eval_mode=${diag.model_evaluation_mode} | device=${diag.inference_device}</div>

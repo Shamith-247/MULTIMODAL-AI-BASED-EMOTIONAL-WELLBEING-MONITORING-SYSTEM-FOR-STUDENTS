@@ -33,14 +33,17 @@ class DiagnosticLogger:
         self.start_wall = time.time()
         self.records = deque(maxlen=max_memory_records)
 
-        # Cumulative performance stats (Section 7)
+        # Cumulative performance stats (Section 7) & sliding window telemetry
         self.total_frames = 0
         self.successful_classifications = 0
         self.failed_classifications = 0
         self.no_face_frames = 0
-        self.yolo_latencies = deque(maxlen=500)
-        self.cls_latencies = deque(maxlen=500)
-        self.total_latencies = deque(maxlen=500)
+        self.yolo_latencies = deque(maxlen=100)
+        self.cls_latencies = deque(maxlen=100)
+        self.total_latencies = deque(maxlen=100)
+        self.completed_frame_times = deque(maxlen=100)
+        self.successful_cls_times = deque(maxlen=100)
+        self.fps_window_sec = 10.0
 
         # Controlled Expression Testing state (Section 4)
         self.controlled_active = False
@@ -67,7 +70,11 @@ class DiagnosticLogger:
                          total_latency_ms: float,
                          crop_dimensions: str,
                          profile: str = "improved_v6",
-                         raw_logits: list = None):
+                         raw_logits: list = None,
+                         raw_confidence: float = None,
+                         top2_margin: float = None,
+                         is_uncertain: bool = False,
+                         uncertainty_status: str = "Confident"):
         """
         Records a single inference cycle (success or failure) with exact measured outputs.
         Probabilities and confidence are recorded as 0-100 percentages rounded to 1 decimal.
@@ -85,14 +92,21 @@ class DiagnosticLogger:
                 probs_pct[c] = 0.0
 
         conf_pct = round(float(confidence or 0.0) * 100.0, 1)
+        raw_conf_pct = round(float(raw_confidence if raw_confidence is not None else (confidence or 0.0)) * 100.0, 1)
+        margin_pct = round(float(top2_margin if top2_margin is not None else 0.0) * 100.0, 1)
 
         entry = {
             "timestamp": mmss,
             "iso_timestamp": iso,
             "raw_prediction": raw_prediction or ("NO_FACE" if not has_face else "FAILED"),
             "smoothed_prediction": smoothed_prediction or ("NO_FACE" if not has_face else "FAILED"),
-            "probabilities": probs_pct,
+            "raw_confidence": raw_conf_pct,
+            "smoothed_confidence": conf_pct,
             "confidence": conf_pct,
+            "top2_margin_pct": margin_pct,
+            "is_uncertain": bool(is_uncertain),
+            "uncertainty_status": uncertainty_status or "Confident",
+            "probabilities": probs_pct,
             "inference_latency_ms": round(float(inference_latency_ms), 1),
             "yolo_latency_ms": round(float(yolo_latency_ms), 1),
             "total_latency_ms": round(float(total_latency_ms), 1),
@@ -106,6 +120,7 @@ class DiagnosticLogger:
 
         with self._lock:
             self.total_frames += 1
+            self.completed_frame_times.append(now_ts)
             self.yolo_latencies.append(float(yolo_latency_ms))
             self.total_latencies.append(float(total_latency_ms))
 
@@ -113,6 +128,7 @@ class DiagnosticLogger:
                 self.no_face_frames += 1
             elif classification_success:
                 self.successful_classifications += 1
+                self.successful_cls_times.append(now_ts)
                 self.cls_latencies.append(float(inference_latency_ms))
             else:
                 self.failed_classifications += 1
@@ -124,23 +140,71 @@ class DiagnosticLogger:
 
         return entry
 
+    @staticmethod
+    def _latency_stats(values_deque):
+        if not values_deque:
+            return {"avg": 0.0, "median": 0.0, "p95": 0.0, "last": 0.0}
+        arr = sorted(float(v) for v in values_deque)
+        n = len(arr)
+        avg = sum(arr) / n
+        mid = n // 2
+        med = arr[mid] if (n % 2 == 1) else (arr[mid - 1] + arr[mid]) * 0.5
+        p95_idx = min(n - 1, max(0, int(0.95 * (n - 1))))
+        return {
+            "avg": round(avg, 1),
+            "median": round(med, 1),
+            "p95": round(arr[p95_idx], 1),
+            "last": round(float(values_deque[-1]), 1),
+        }
+
     def get_performance_summary(self, active_profile="improved_v6"):
+        now_ts = time.time()
         with self._lock:
-            avg_yolo = sum(self.yolo_latencies) / len(self.yolo_latencies) if self.yolo_latencies else 0.0
-            avg_cls = sum(self.cls_latencies) / len(self.cls_latencies) if self.cls_latencies else 0.0
-            avg_tot = sum(self.total_latencies) / len(self.total_latencies) if self.total_latencies else 0.0
-            actual_fps = (1000.0 / avg_tot) if avg_tot > 0 else 0.0
+            y_stats = self._latency_stats(self.yolo_latencies)
+            e_stats = self._latency_stats(self.cls_latencies)
+            t_stats = self._latency_stats(self.total_latencies)
+
+            cutoff = now_ts - self.fps_window_sec
+            recent_frames = [t for t in self.completed_frame_times if t >= cutoff]
+            recent_cls = [t for t in self.successful_cls_times if t >= cutoff]
+
+            completed_fps = 0.0
+            if len(recent_frames) >= 2:
+                span = max(0.05, recent_frames[-1] - recent_frames[0])
+                completed_fps = (len(recent_frames) - 1) / span
+            elif len(recent_frames) == 1 and t_stats["last"] > 0:
+                completed_fps = 1000.0 / t_stats["last"]
+
+            cls_per_sec = 0.0
+            if len(recent_cls) >= 2:
+                span_c = max(0.05, recent_cls[-1] - recent_cls[0])
+                cls_per_sec = (len(recent_cls) - 1) / span_c
+            elif len(recent_cls) == 1 and t_stats["last"] > 0:
+                cls_per_sec = 1000.0 / t_stats["last"]
 
             return {
                 "active_profile": active_profile,
+                "fps_window_sec": self.fps_window_sec,
+                "window_sample_count": len(self.total_latencies),
                 "total_frames": self.total_frames,
                 "successful_classifications": self.successful_classifications,
                 "failed_classifications": self.failed_classifications,
                 "no_face_frames": self.no_face_frames,
-                "avg_yolo_latency_ms": round(avg_yolo, 1),
-                "avg_emotion_latency_ms": round(avg_cls, 1),
-                "avg_total_latency_ms": round(avg_tot, 1),
-                "actual_avg_fps": round(actual_fps, 2)
+                "avg_yolo_latency_ms": y_stats["avg"],
+                "median_yolo_latency_ms": y_stats["median"],
+                "p95_yolo_latency_ms": y_stats["p95"],
+                "last_yolo_latency_ms": y_stats["last"],
+                "avg_emotion_latency_ms": e_stats["avg"],
+                "median_emotion_latency_ms": e_stats["median"],
+                "p95_emotion_latency_ms": e_stats["p95"],
+                "last_emotion_latency_ms": e_stats["last"],
+                "avg_total_latency_ms": t_stats["avg"],
+                "median_total_latency_ms": t_stats["median"],
+                "p95_total_latency_ms": t_stats["p95"],
+                "last_total_latency_ms": t_stats["last"],
+                "actual_avg_fps": round(completed_fps, 2),
+                "completed_fps": round(completed_fps, 2),
+                "successful_classifications_per_sec": round(cls_per_sec, 2),
             }
 
     def get_live_snapshot(self, limit=25, active_profile="improved_v6"):

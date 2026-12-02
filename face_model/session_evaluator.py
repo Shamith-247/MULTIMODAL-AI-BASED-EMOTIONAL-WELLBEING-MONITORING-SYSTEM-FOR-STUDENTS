@@ -17,6 +17,7 @@ import os
 import csv
 import json
 import time
+import threading
 from datetime import datetime
 from collections import Counter, defaultdict
 
@@ -54,6 +55,7 @@ class SessionEvaluator:
     Manages session lifecycle, real-time sample storage, and final evaluation analytics.
     """
     def __init__(self, selected_duration_sec: int = 60):
+        self._lock = threading.RLock()
         self.selected_duration_sec = selected_duration_sec
         self.state = "IDLE"  # "IDLE", "RUNNING", "PAUSED", "COMPLETED"
 
@@ -73,69 +75,104 @@ class SessionEvaluator:
         # Prediction Records
         self.samples = []  # List of dicts matching Section 5
         self.emotion_counter = Counter()
+        self.smoothed_counter = Counter()
         self.confidence_by_emotion = defaultdict(list)
+        self.uncertain_count = 0
 
         # Cache of completed report
         self.completed_report = None
 
     def start_session(self, duration_sec: int = None):
         """Initializes and begins a new evaluation session."""
-        if duration_sec is not None:
-            self.selected_duration_sec = int(duration_sec)
+        with self._lock:
+            if duration_sec is not None:
+                self.selected_duration_sec = int(duration_sec)
 
-        now = datetime.now()
-        self.session_id = f"SES-{now.strftime('%Y%m%d-%H%M%S')}"
-        self.start_wall_time = time.time()
-        self.start_iso_time = now.isoformat()
-        self.end_iso_time = ""
-        self.actual_duration_sec = 0.0
+            now = datetime.now()
+            self.session_id = f"SES-{now.strftime('%Y%m%d-%H%M%S')}"
+            self.start_wall_time = time.time()
+            self.start_iso_time = now.isoformat()
+            self.end_iso_time = ""
+            self.actual_duration_sec = 0.0
 
-        self.total_captured_frames = 0
-        self.total_analyzed_frames = 0
-        self.total_valid_faces = 0
-        self.total_classification_failures = 0
-        self.frames_without_face = 0
+            self.total_captured_frames = 0
+            self.total_analyzed_frames = 0
+            self.total_valid_faces = 0
+            self.total_classification_failures = 0
+            self.frames_without_face = 0
 
-        self.samples = []
-        self.emotion_counter = Counter()
-        self.confidence_by_emotion = defaultdict(list)
-        self.completed_report = None
+            self.samples = []
+            self.emotion_counter = Counter()
+            self.smoothed_counter = Counter()
+            self.confidence_by_emotion = defaultdict(list)
+            self.uncertain_count = 0
+            self.completed_report = None
 
-        self.state = "RUNNING"
-        print(f"\n[SessionEvaluator] [>] Started Session {self.session_id} (Target Duration: {self.selected_duration_sec}s)")
+            self.state = "RUNNING"
+            print(f"\n[SessionEvaluator] [>] Started Session {self.session_id} (Target Duration: {self.selected_duration_sec}s)")
 
     def reset_session(self):
-        """Resets the evaluator back to IDLE state."""
-        self.state = "IDLE"
-        self.session_id = ""
-        self.start_wall_time = 0.0
-        self.start_iso_time = ""
-        self.end_iso_time = ""
-        self.actual_duration_sec = 0.0
-        self.samples.clear()
-        self.emotion_counter.clear()
-        self.confidence_by_emotion.clear()
-        self.completed_report = None
-        print("[SessionEvaluator] [R] Session reset to IDLE.")
+        """Resets the evaluator cleanly back to IDLE state."""
+        with self._lock:
+            self.state = "IDLE"
+            self.session_id = ""
+            self.start_wall_time = 0.0
+            self.start_iso_time = ""
+            self.end_iso_time = ""
+            self.actual_duration_sec = 0.0
+            self.total_captured_frames = 0
+            self.total_analyzed_frames = 0
+            self.total_valid_faces = 0
+            self.total_classification_failures = 0
+            self.frames_without_face = 0
+            self.samples.clear()
+            self.emotion_counter.clear()
+            self.smoothed_counter.clear()
+            self.confidence_by_emotion.clear()
+            self.uncertain_count = 0
+            self.completed_report = None
+            print("[SessionEvaluator] [R] Session reset to IDLE.")
 
     def get_elapsed_seconds(self) -> float:
         """Returns elapsed session seconds."""
-        if self.state in ("RUNNING", "PAUSED"):
-            return time.time() - self.start_wall_time
-        elif self.state == "COMPLETED":
-            return self.actual_duration_sec
-        return 0.0
+        with self._lock:
+            if self.state in ("RUNNING", "PAUSED") and self.start_wall_time > 0:
+                return max(0.0, time.time() - self.start_wall_time)
+            elif self.state == "COMPLETED":
+                return self.actual_duration_sec
+            return 0.0
 
     def get_remaining_seconds(self) -> float:
         """Returns remaining seconds in the session."""
-        elapsed = self.get_elapsed_seconds()
-        return max(0.0, self.selected_duration_sec - elapsed)
+        with self._lock:
+            if self.state == "IDLE":
+                return float(self.selected_duration_sec)
+            elapsed = self.get_elapsed_seconds()
+            return max(0.0, self.selected_duration_sec - elapsed)
 
     def is_time_up(self) -> bool:
         """Checks if session reached the selected duration."""
-        if self.state == "RUNNING" and self.get_elapsed_seconds() >= self.selected_duration_sec:
-            return True
-        return False
+        with self._lock:
+            if self.state == "RUNNING" and self.get_elapsed_seconds() >= self.selected_duration_sec:
+                return True
+            return False
+
+    def get_status_snapshot(self) -> dict:
+        """Thread-safe snapshot of current session timer & sample counts."""
+        with self._lock:
+            elapsed = round(self.get_elapsed_seconds(), 1)
+            remaining = round(self.get_remaining_seconds(), 1)
+            return {
+                "state": self.state,
+                "sessionId": self.session_id,
+                "selectedDuration": self.selected_duration_sec,
+                "elapsedSeconds": elapsed,
+                "remainingSeconds": remaining,
+                "samplesCount": len(self.samples),
+                "validFaces": self.total_valid_faces,
+                "failures": self.total_classification_failures,
+                "isTimeUp": self.is_time_up(),
+            }
 
     def record_frame(self,
                      has_face: bool,
@@ -143,174 +180,189 @@ class SessionEvaluator:
                      raw_conf: float = 0.0,
                      smoothed_emotion: str = None,
                      probabilities: dict = None,
-                     cls_error: bool = False):
+                     cls_error: bool = False,
+                     smoothed_conf: float = None,
+                     inference_latency_ms: float = 0.0,
+                     yolo_latency_ms: float = 0.0,
+                     top2_margin: float = 0.0,
+                     is_uncertain: bool = False,
+                     uncertainty_status: str = "Confident"):
         """
         Records per-frame observations during an active session.
         Missing faces are tracked for quality but NEVER recorded as Neutral.
         """
-        self.total_captured_frames += 1
+        with self._lock:
+            self.total_captured_frames += 1
 
-        if self.state != "RUNNING":
-            return
+            if self.state != "RUNNING":
+                return
 
-        self.total_analyzed_frames += 1
-        elapsed = self.get_elapsed_seconds()
+            self.total_analyzed_frames += 1
+            elapsed = self.get_elapsed_seconds()
 
-        if not has_face:
-            self.frames_without_face += 1
-            return
+            if not has_face:
+                self.frames_without_face += 1
+                return
 
-        self.total_valid_faces += 1
+            self.total_valid_faces += 1
 
-        if cls_error or raw_emotion is None or probabilities is None:
-            self.total_classification_failures += 1
-            return
+            if cls_error or raw_emotion is None or probabilities is None:
+                self.total_classification_failures += 1
+                return
 
-        # Valid classification sample
-        sample_record = {
-            "timestamp": datetime.now().isoformat(),
-            "elapsedSeconds": round(elapsed, 2),
-            "emotion": raw_emotion,
-            "confidence": round(float(raw_conf), 4),
-            "smoothedEmotion": smoothed_emotion or raw_emotion,
-            "probabilities": {k: round(float(probabilities.get(k, 0.0)), 4) for k in DISPLAY_CLASSES}
-        }
-        self.samples.append(sample_record)
+            sm_em = smoothed_emotion or raw_emotion
+            sm_conf = float(smoothed_conf if smoothed_conf is not None else raw_conf)
 
-        # Update accumulators
-        self.emotion_counter[raw_emotion] += 1
-        self.confidence_by_emotion[raw_emotion].append(float(raw_conf))
+            # Valid classification sample
+            sample_record = {
+                "timestamp": datetime.now().isoformat(),
+                "elapsedSeconds": round(elapsed, 2),
+                "emotion": raw_emotion,
+                "rawEmotion": raw_emotion,
+                "confidence": round(float(raw_conf), 4),
+                "rawConfidence": round(float(raw_conf), 4),
+                "smoothedEmotion": sm_em,
+                "smoothedConfidence": round(sm_conf, 4),
+                "top2Margin": round(float(top2_margin), 4),
+                "isUncertain": bool(is_uncertain),
+                "uncertaintyStatus": uncertainty_status or "Confident",
+                "inferenceLatencyMs": round(float(inference_latency_ms), 2),
+                "yoloLatencyMs": round(float(yolo_latency_ms), 2),
+                "probabilities": {k: round(float(probabilities.get(k, 0.0)), 4) for k in DISPLAY_CLASSES}
+            }
+            self.samples.append(sample_record)
+
+            # Update accumulators strictly from session samples
+            self.emotion_counter[raw_emotion] += 1
+            self.smoothed_counter[sm_em] += 1
+            self.confidence_by_emotion[raw_emotion].append(float(raw_conf))
+            if is_uncertain:
+                self.uncertain_count += 1
 
     def finalize_session(self) -> dict:
         """
-        Stops collecting predictions, calculates comprehensive evaluation metrics,
-        and generates the final report.
+        Stops collecting predictions, calculates comprehensive evaluation metrics
+        strictly from self.samples, and generates the final report.
         """
-        if self.state == "COMPLETED" and self.completed_report is not None:
-            return self.completed_report
+        with self._lock:
+            if self.state == "COMPLETED" and self.completed_report is not None:
+                return self.completed_report
 
-        now = datetime.now()
-        self.end_iso_time = now.isoformat()
-        self.actual_duration_sec = round(time.time() - self.start_wall_time, 2)
-        self.state = "COMPLETED"
+            now = datetime.now()
+            self.end_iso_time = now.isoformat()
+            self.actual_duration_sec = round(max(0.0, time.time() - self.start_wall_time), 2) if self.start_wall_time > 0 else 0.0
+            self.state = "COMPLETED"
 
-        total_valid = len(self.samples)
+            total_valid = len(self.samples)
 
-        # ----------------------------------------------------
-        # B. Expression Distribution (Strictly valid samples)
-        # ----------------------------------------------------
-        distribution = {}
-        for c in DISPLAY_CLASSES:
-            cnt = self.emotion_counter[c]
-            pct = round((cnt / total_valid * 100.0), 2) if total_valid > 0 else 0.0
-            distribution[c] = {
-                "count": cnt,
-                "percentage": pct
+            distribution = {}
+            smoothed_distribution = {}
+            for c in DISPLAY_CLASSES:
+                cnt = sum(1 for s in self.samples if s.get("rawEmotion", s.get("emotion")) == c)
+                sm_cnt = sum(1 for s in self.samples if s.get("smoothedEmotion") == c)
+                distribution[c] = {
+                    "count": cnt,
+                    "percentage": round((cnt / total_valid * 100.0), 2) if total_valid > 0 else 0.0
+                }
+                smoothed_distribution[c] = {
+                    "count": sm_cnt,
+                    "percentage": round((sm_cnt / total_valid * 100.0), 2) if total_valid > 0 else 0.0
+                }
+
+            session_counts = Counter(s.get("rawEmotion", s.get("emotion")) for s in self.samples)
+            if session_counts:
+                most_freq_name, most_freq_count = session_counts.most_common(1)[0]
+                most_freq_pct = round((most_freq_count / total_valid * 100.0), 2) if total_valid > 0 else 0.0
+            else:
+                most_freq_name, most_freq_count, most_freq_pct = "None", 0, 0.0
+
+            all_confs = [s["confidence"] for s in self.samples]
+            overall_avg_conf = round(float(np.mean(all_confs)), 4) if all_confs else 0.0
+
+            all_cls_lats = [s.get("inferenceLatencyMs", 0.0) for s in self.samples if s.get("inferenceLatencyMs", 0.0) > 0]
+            avg_cls_lat = round(float(np.mean(all_cls_lats)), 2) if all_cls_lats else 0.0
+
+            confidence_analysis = {}
+            for c in DISPLAY_CLASSES:
+                confs = [s["confidence"] for s in self.samples if s.get("rawEmotion", s.get("emotion")) == c]
+                avg_c = round(float(np.mean(confs)), 4) if confs else 0.0
+                confidence_analysis[c] = {
+                    "count": len(confs),
+                    "averageConfidence": avg_c
+                }
+
+            timeline_events = []
+            last_em = None
+            for s in self.samples:
+                cur_em = s["smoothedEmotion"]
+                if cur_em != last_em:
+                    mins = int(s["elapsedSeconds"] // 60)
+                    secs = int(s["elapsedSeconds"] % 60)
+                    timeline_events.append({
+                        "timeLabel": f"{mins:02d}:{secs:02d}",
+                        "elapsedSeconds": s["elapsedSeconds"],
+                        "emotion": cur_em,
+                        "confidence": s.get("smoothedConfidence", s["confidence"]),
+                        "isUncertain": s.get("isUncertain", False)
+                    })
+                    last_em = cur_em
+
+            face_detection_success_rate = (
+                round((self.total_valid_faces / self.total_analyzed_frames * 100.0), 2)
+                if self.total_analyzed_frames > 0 else 0.0
+            )
+            missing_face_pct = round(100.0 - face_detection_success_rate, 2)
+
+            is_sufficient = (face_detection_success_rate >= 40.0) and (total_valid >= 20)
+            quality_status = (
+                "SUFFICIENT DATA" if is_sufficient
+                else "INSUFFICIENT DATA: Face detected in only a small portion of the session"
+            )
+
+            report = {
+                "sessionInformation": {
+                    "sessionId": self.session_id,
+                    "startTime": self.start_iso_time,
+                    "endTime": self.end_iso_time,
+                    "selectedDurationSeconds": self.selected_duration_sec,
+                    "actualDurationSeconds": self.actual_duration_sec,
+                    "totalCapturedFrames": self.total_captured_frames,
+                    "totalAnalyzedFrames": self.total_analyzed_frames,
+                    "totalValidFaceDetections": self.total_valid_faces,
+                    "totalClassificationFailures": self.total_classification_failures,
+                    "totalValidPredictions": total_valid,
+                    "uncertainPredictionsCount": sum(1 for s in self.samples if s.get("isUncertain")),
+                    "averageEmotionLatencyMs": avg_cls_lat
+                },
+                "expressionDistribution": distribution,
+                "smoothedExpressionDistribution": smoothed_distribution,
+                "mostFrequentlyDetectedExpression": {
+                    "emotion": most_freq_name,
+                    "count": most_freq_count,
+                    "percentage": most_freq_pct
+                },
+                "confidenceAnalysis": {
+                    "overallAverageConfidence": overall_avg_conf,
+                    "byExpression": confidence_analysis,
+                    "disclaimer": "Confidence reflects neural network softmax certainty, not verified ground truth."
+                },
+                "temporalAnalysis": {
+                    "significantEvents": timeline_events,
+                    "totalEvents": len(timeline_events)
+                },
+                "dataQuality": {
+                    "faceDetectionSuccessRatePct": face_detection_success_rate,
+                    "missingFaceRatePct": missing_face_pct,
+                    "missingOrInvalidPredictions": self.frames_without_face + self.total_classification_failures,
+                    "isDataSufficient": is_sufficient,
+                    "status": quality_status
+                },
+                "rawPredictions": list(self.samples)
             }
 
-        # ----------------------------------------------------
-        # C. Most Frequently Detected Expression
-        # ----------------------------------------------------
-        if self.emotion_counter:
-            most_freq_name, most_freq_count = self.emotion_counter.most_common(1)[0]
-            most_freq_pct = round((most_freq_count / total_valid * 100.0), 2) if total_valid > 0 else 0.0
-        else:
-            most_freq_name = "None"
-            most_freq_count = 0
-            most_freq_pct = 0.0
-
-        # ----------------------------------------------------
-        # D. Confidence Analysis
-        # ----------------------------------------------------
-        all_confs = [s["confidence"] for s in self.samples]
-        overall_avg_conf = round(float(np.mean(all_confs)), 4) if all_confs else 0.0
-
-        confidence_analysis = {}
-        for c in DISPLAY_CLASSES:
-            confs = self.confidence_by_emotion[c]
-            avg_c = round(float(np.mean(confs)), 4) if confs else 0.0
-            confidence_analysis[c] = {
-                "count": len(confs),
-                "averageConfidence": avg_c
-            }
-
-        # ----------------------------------------------------
-        # E. Temporal Analysis (Timeline Progression)
-        # ----------------------------------------------------
-        # Timeline step events: show expression changes or regular 5-second intervals
-        timeline_events = []
-        last_em = None
-        for s in self.samples:
-            cur_em = s["smoothedEmotion"]
-            if cur_em != last_em:
-                mins = int(s["elapsedSeconds"] // 60)
-                secs = int(s["elapsedSeconds"] % 60)
-                timeline_events.append({
-                    "timeLabel": f"{mins:02d}:{secs:02d}",
-                    "elapsedSeconds": s["elapsedSeconds"],
-                    "emotion": cur_em,
-                    "confidence": s["confidence"]
-                })
-                last_em = cur_em
-
-        # ----------------------------------------------------
-        # F. Data Quality & Validity Assessment
-        # ----------------------------------------------------
-        face_detection_success_rate = (
-            round((self.total_valid_faces / self.total_analyzed_frames * 100.0), 2)
-            if self.total_analyzed_frames > 0 else 0.0
-        )
-        missing_face_pct = round(100.0 - face_detection_success_rate, 2)
-
-        # Thresholds: at least 40% of session frames must have a detected face,
-        # and at least 20 valid predictions collected.
-        is_sufficient = (face_detection_success_rate >= 40.0) and (total_valid >= 20)
-        quality_status = (
-            "SUFFICIENT DATA" if is_sufficient
-            else "INSUFFICIENT DATA: Face detected in only a small portion of the session"
-        )
-
-        report = {
-            "sessionInformation": {
-                "sessionId": self.session_id,
-                "startTime": self.start_iso_time,
-                "endTime": self.end_iso_time,
-                "selectedDurationSeconds": self.selected_duration_sec,
-                "actualDurationSeconds": self.actual_duration_sec,
-                "totalCapturedFrames": self.total_captured_frames,
-                "totalAnalyzedFrames": self.total_analyzed_frames,
-                "totalValidFaceDetections": self.total_valid_faces,
-                "totalClassificationFailures": self.total_classification_failures,
-                "totalValidPredictions": total_valid
-            },
-            "expressionDistribution": distribution,
-            "mostFrequentlyDetectedExpression": {
-                "emotion": most_freq_name,
-                "count": most_freq_count,
-                "percentage": most_freq_pct
-            },
-            "confidenceAnalysis": {
-                "overallAverageConfidence": overall_avg_conf,
-                "byExpression": confidence_analysis,
-                "disclaimer": "Confidence reflects neural network softmax certainty, not verified ground truth."
-            },
-            "temporalAnalysis": {
-                "significantEvents": timeline_events,
-                "totalEvents": len(timeline_events)
-            },
-            "dataQuality": {
-                "faceDetectionSuccessRatePct": face_detection_success_rate,
-                "missingFaceRatePct": missing_face_pct,
-                "missingOrInvalidPredictions": self.frames_without_face + self.total_classification_failures,
-                "isDataSufficient": is_sufficient,
-                "status": quality_status
-            },
-            "rawPredictions": self.samples
-        }
-
-        self.completed_report = report
-        print(f"[SessionEvaluator] [OK] Session {self.session_id} finalized with {total_valid} valid predictions.")
-        return report
+            self.completed_report = report
+            print(f"[SessionEvaluator] [OK] Session {self.session_id} finalized with {total_valid} valid predictions.")
+            return report
 
     def export_json(self, filepath: str = None) -> str:
         """Exports the session report and raw samples to a formatted JSON file."""

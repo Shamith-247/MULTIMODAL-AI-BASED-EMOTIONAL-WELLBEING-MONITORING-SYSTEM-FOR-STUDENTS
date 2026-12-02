@@ -15,6 +15,7 @@ import sys
 import json
 import base64
 import time
+import threading
 from datetime import datetime
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -73,6 +74,7 @@ classifier.debug_log = _prev_dbg
 evaluator = SessionEvaluator(selected_duration_sec=60)
 diag_logger = DiagnosticLogger()
 face_ema_tracker = {}
+inference_lock = threading.Lock()
 
 print("[Server] Neural models and diagnostic logger loaded, warmed up, and ready.\n")
 
@@ -96,6 +98,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
         if url.path == "/api/status":
             prof = classifier.get_profile_summary()
+            sess_snap = evaluator.get_status_snapshot()
             data = {
                 "status": "online",
                 "face_detector": detector.model_name,
@@ -104,15 +107,22 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                 "backend": classifier.backend,
                 "device": classifier.device,
                 "classes": DISPLAY_CLASSES,
-                "session_state": evaluator.state,
-                "session_duration": evaluator.selected_duration_sec,
+                "session_state": sess_snap["state"],
+                "session_id": sess_snap["sessionId"],
+                "session_duration": sess_snap["selectedDuration"],
+                "session_elapsed": sess_snap["elapsedSeconds"],
+                "session_remaining": sess_snap["remainingSeconds"],
+                "session_samples": sess_snap["samplesCount"],
                 "calibration": {
                     "trim_padded_square": prof["trim_padded_square"],
+                    "trim_fractions": prof["trim_fractions"],
                     "clahe": prof["use_clahe"],
+                    "adaptive_gamma": prof["adaptive_gamma"],
                     "temperature": prof["temperature"],
                     "neutral_penalty": prof["neutral_penalty"],
                     "disgust_boost": prof["disgust_boost"],
-                    "uncertainty_threshold": prof["uncertainty_threshold"]
+                    "uncertainty_threshold": prof["uncertainty_threshold"],
+                    "uncertainty_margin": prof["uncertainty_margin"]
                 }
             }
             self._send_json(data)
@@ -234,17 +244,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             return
 
         if url.path == "/api/session/status":
-            elapsed = evaluator.get_elapsed_seconds()
-            data = {
-                "state": evaluator.state,
-                "sessionId": evaluator.session_id,
-                "selectedDuration": evaluator.selected_duration_sec,
-                "elapsedSeconds": round(elapsed, 1),
-                "remainingSeconds": round(evaluator.get_remaining_seconds(), 1),
-                "samplesCount": len(evaluator.samples),
-                "isTimeUp": evaluator.is_time_up()
-            }
-            self._send_json(data)
+            self._send_json(evaluator.get_status_snapshot())
             return
 
         # Fallback to standard static file server
@@ -272,13 +272,18 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             self._handle_predict_sample(payload)
             return
 
+        if url.path == "/api/classifier/compare_preprocessing":
+            self._handle_compare_preprocessing(payload)
+            return
+
         if url.path == "/api/diagnostics/set_profile":
             profile_name = payload.get("profile", "improved_v6")
             if profile_name not in PROFILES:
                 self._send_json({"error": f"Unknown profile: {profile_name}"}, status=400)
                 return
-            summary = classifier.set_profile(profile_name)
-            face_ema_tracker.clear()
+            with inference_lock:
+                summary = classifier.set_profile(profile_name)
+                face_ema_tracker.clear()
             self._send_json({"status": "updated", "profile_summary": summary})
             return
 
@@ -438,123 +443,141 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
         t0 = time.perf_counter()
 
-        # 1. YOLO Face Detection (untouched)
-        faces, det_ms = detector.detect(frame)
-
         results = []
         cls_total_ms = 0.0
         primary_diag_entry = None
 
-        if faces:
-            for idx, f in enumerate(faces):
-                xyxy = f["xyxy"]
-                # 2. Extract YOLO face crop (untouched)
-                crop, coords = detector.extract_face_crop(frame, xyxy, padding=0.15, make_square=True)
-                if crop is not None:
-                    crop_dims = f"{crop.shape[1]}x{crop.shape[0]}"
-                    # 3. Classify emotion
-                    prev_ema = face_ema_tracker.get(idx)
-                    top_em, conf, probs, cls_ms = classifier.predict_face(crop, prev_ema)
-                    cls_total_ms += cls_ms
-                    face_ema_tracker[idx] = probs
+        with inference_lock:
+            # 1. YOLO Face Detection (untouched)
+            faces, det_ms = detector.detect(frame)
 
-                    dbg = classifier.last_debug_info or {}
-                    raw_pred = dbg.get("single_frame_prediction", top_em)
+            if faces:
+                for idx, f in enumerate(faces):
+                    xyxy = f["xyxy"]
+                    # 2. Extract YOLO face crop (untouched)
+                    crop, coords = detector.extract_face_crop(frame, xyxy, padding=0.15, make_square=True)
+                    if crop is not None:
+                        crop_dims = f"{crop.shape[1]}x{crop.shape[0]}"
+                        # 3. Classify emotion
+                        prev_ema = face_ema_tracker.get(idx)
+                        top_em, conf, probs, cls_ms = classifier.predict_face(crop, prev_ema)
+                        cls_total_ms += cls_ms
+                        face_ema_tracker[idx] = probs
 
-                    thumb_img = cv2.resize(crop, (128, 128), interpolation=cv2.INTER_AREA)
-                    _, thumb_buf = cv2.imencode(".jpg", thumb_img, [cv2.IMWRITE_JPEG_QUALITY, 72])
-                    thumb_b64 = "data:image/jpeg;base64," + base64.b64encode(thumb_buf).decode("ascii")
+                        dbg = classifier.last_debug_info or {}
+                        raw_pred = dbg.get("single_frame_prediction", top_em)
+                        raw_conf = float(dbg.get("single_frame_confidence", conf))
+                        top2_margin = float(dbg.get("top2_margin", 0.0))
+                        is_uncertain = bool(dbg.get("is_uncertain", False))
+                        unc_status = dbg.get("uncertainty_status", "Confident")
 
-                    if idx == 0:
-                        tot_so_far = (time.perf_counter() - t0) * 1000.0
-                        primary_diag_entry = diag_logger.record_inference(
-                            has_face=True,
-                            classification_success=(top_em is not None and probs is not None),
-                            raw_prediction=raw_pred,
-                            smoothed_prediction=top_em,
-                            probabilities=probs,
-                            confidence=conf,
-                            yolo_latency_ms=det_ms,
-                            inference_latency_ms=cls_ms,
-                            total_latency_ms=tot_so_far,
-                            crop_dimensions=crop_dims,
-                            profile=classifier.profile_name,
-                            raw_logits=dbg.get("raw_logits_list")
-                        )
+                        thumb_img = cv2.resize(crop, (128, 128), interpolation=cv2.INTER_AREA)
+                        _, thumb_buf = cv2.imencode(".jpg", thumb_img, [cv2.IMWRITE_JPEG_QUALITY, 72])
+                        thumb_b64 = "data:image/jpeg;base64," + base64.b64encode(thumb_buf).decode("ascii")
 
-                    if idx == 0 and evaluator.state == "RUNNING":
-                        evaluator.record_frame(
-                            has_face=True,
-                            raw_emotion=raw_pred,
-                            raw_conf=conf,
-                            smoothed_emotion=top_em,
-                            probabilities=probs
-                        )
+                        if idx == 0:
+                            tot_so_far = (time.perf_counter() - t0) * 1000.0
+                            primary_diag_entry = diag_logger.record_inference(
+                                has_face=True,
+                                classification_success=(top_em is not None and probs is not None),
+                                raw_prediction=raw_pred,
+                                smoothed_prediction=top_em,
+                                probabilities=probs,
+                                confidence=conf,
+                                yolo_latency_ms=det_ms,
+                                inference_latency_ms=cls_ms,
+                                total_latency_ms=tot_so_far,
+                                crop_dimensions=crop_dims,
+                                profile=classifier.profile_name,
+                                raw_logits=dbg.get("raw_logits_list"),
+                                raw_confidence=raw_conf,
+                                top2_margin=top2_margin,
+                                is_uncertain=is_uncertain,
+                                uncertainty_status=unc_status
+                            )
 
-                    results.append({
-                        "box": xyxy,
-                        "det_conf": round(f["conf"], 3),
-                        "emotion": top_em,
-                        "raw_emotion": raw_pred,
-                        "confidence": round(conf, 3),
-                        "is_uncertain": bool(dbg.get("is_uncertain", False)),
-                        "top1_candidate": dbg.get("top1_candidate", top_em),
-                        "top2_candidate": dbg.get("top2_candidate", ""),
-                        "top2_margin": round(float(dbg.get("top2_margin", 0.0)), 4),
-                        "applied_gamma": dbg.get("applied_gamma", 1.0),
-                        "emoji": EMOTION_EMOJIS.get(top_em, ""),
-                        "crop_dimensions": crop_dims,
-                        "probabilities": {k: round(v, 4) for k, v in (probs or {}).items()},
-                        "crop_thumb": thumb_b64
-                    })
-                else:
-                    if idx == 0:
-                        tot_so_far = (time.perf_counter() - t0) * 1000.0
-                        primary_diag_entry = diag_logger.record_inference(
-                            has_face=True,
-                            classification_success=False,
-                            raw_prediction="CROP_FAILED",
-                            smoothed_prediction="CROP_FAILED",
-                            probabilities=None,
-                            confidence=0.0,
-                            yolo_latency_ms=det_ms,
-                            inference_latency_ms=0.0,
-                            total_latency_ms=tot_so_far,
-                            crop_dimensions="0x0",
-                            profile=classifier.profile_name
-                        )
-                    if idx == 0 and evaluator.state == "RUNNING":
-                        evaluator.record_frame(has_face=True, cls_error=True)
+                        if idx == 0 and evaluator.state == "RUNNING":
+                            evaluator.record_frame(
+                                has_face=True,
+                                raw_emotion=raw_pred,
+                                raw_conf=raw_conf,
+                                smoothed_emotion=top_em,
+                                probabilities=probs,
+                                smoothed_conf=conf,
+                                inference_latency_ms=cls_ms,
+                                yolo_latency_ms=det_ms,
+                                top2_margin=top2_margin,
+                                is_uncertain=is_uncertain,
+                                uncertainty_status=unc_status
+                            )
 
-                    results.append({
-                        "box": xyxy,
-                        "det_conf": round(f["conf"], 3),
-                        "emotion": None,
-                        "raw_emotion": None,
-                        "confidence": 0.0,
-                        "emoji": "",
-                        "crop_dimensions": "0x0",
-                        "probabilities": None,
-                        "crop_thumb": ""
-                    })
-        else:
-            tot_so_far = (time.perf_counter() - t0) * 1000.0
-            primary_diag_entry = diag_logger.record_inference(
-                has_face=False,
-                classification_success=False,
-                raw_prediction="NO_FACE",
-                smoothed_prediction="NO_FACE",
-                probabilities=None,
-                confidence=0.0,
-                yolo_latency_ms=det_ms,
-                inference_latency_ms=0.0,
-                total_latency_ms=tot_so_far,
-                crop_dimensions="0x0",
-                profile=classifier.profile_name
-            )
-            if evaluator.state == "RUNNING":
-                evaluator.record_frame(has_face=False)
-            face_ema_tracker.clear()
+                        results.append({
+                            "box": xyxy,
+                            "det_conf": round(f["conf"], 3),
+                            "emotion": top_em,
+                            "raw_emotion": raw_pred,
+                            "smoothed_emotion": top_em,
+                            "raw_confidence": round(raw_conf, 4),
+                            "confidence": round(conf, 4),
+                            "is_uncertain": is_uncertain,
+                            "uncertainty_status": unc_status,
+                            "top1_candidate": dbg.get("top1_candidate", top_em),
+                            "top2_candidate": dbg.get("top2_candidate", ""),
+                            "top2_margin": round(top2_margin, 4),
+                            "applied_gamma": dbg.get("applied_gamma", 1.0),
+                            "emoji": EMOTION_EMOJIS.get(top_em, ""),
+                            "crop_dimensions": crop_dims,
+                            "probabilities": {k: round(v, 4) for k, v in (probs or {}).items()},
+                            "crop_thumb": thumb_b64
+                        })
+                    else:
+                        if idx == 0:
+                            tot_so_far = (time.perf_counter() - t0) * 1000.0
+                            primary_diag_entry = diag_logger.record_inference(
+                                has_face=True,
+                                classification_success=False,
+                                raw_prediction="CROP_FAILED",
+                                smoothed_prediction="CROP_FAILED",
+                                probabilities=None,
+                                confidence=0.0,
+                                yolo_latency_ms=det_ms,
+                                inference_latency_ms=0.0,
+                                total_latency_ms=tot_so_far,
+                                crop_dimensions="0x0",
+                                profile=classifier.profile_name
+                            )
+                        if idx == 0 and evaluator.state == "RUNNING":
+                            evaluator.record_frame(has_face=True, cls_error=True)
+
+                        results.append({
+                            "box": xyxy,
+                            "det_conf": round(f["conf"], 3),
+                            "emotion": None,
+                            "raw_emotion": None,
+                            "confidence": 0.0,
+                            "emoji": "",
+                            "crop_dimensions": "0x0",
+                            "probabilities": None,
+                            "crop_thumb": ""
+                        })
+            else:
+                tot_so_far = (time.perf_counter() - t0) * 1000.0
+                primary_diag_entry = diag_logger.record_inference(
+                    has_face=False,
+                    classification_success=False,
+                    raw_prediction="NO_FACE",
+                    smoothed_prediction="NO_FACE",
+                    probabilities=None,
+                    confidence=0.0,
+                    yolo_latency_ms=det_ms,
+                    inference_latency_ms=0.0,
+                    total_latency_ms=tot_so_far,
+                    crop_dimensions="0x0",
+                    profile=classifier.profile_name
+                )
+                if evaluator.state == "RUNNING":
+                    evaluator.record_frame(has_face=False)
+                face_ema_tracker.clear()
 
         is_completed = False
         if evaluator.is_time_up():
@@ -568,6 +591,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
         t1 = time.perf_counter()
         total_ms = (t1 - t0) * 1000.0
+        sess_snap = evaluator.get_status_snapshot()
 
         resp = {
             "has_face": len(faces) > 0,
@@ -585,11 +609,12 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                 "sample_count": len(diag_logger.controlled_samples)
             },
             "session": {
-                "state": evaluator.state,
-                "elapsed": round(evaluator.get_elapsed_seconds(), 1),
-                "remaining": round(evaluator.get_remaining_seconds(), 1),
-                "duration": evaluator.selected_duration_sec,
-                "samples": len(evaluator.samples),
+                "state": sess_snap["state"],
+                "session_id": sess_snap["sessionId"],
+                "elapsed": sess_snap["elapsedSeconds"],
+                "remaining": sess_snap["remainingSeconds"],
+                "duration": sess_snap["selectedDuration"],
+                "samples": sess_snap["samplesCount"],
                 "is_completed": is_completed
             }
         }
@@ -619,48 +644,57 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             return
 
         h, w = frame.shape[:2]
-        faces, det_ms = detector.detect(frame)
+        with inference_lock:
+            faces, det_ms = detector.detect(frame)
 
-        results = []
-        cls_total = 0.0
+            results = []
+            cls_total = 0.0
 
-        for idx, f in enumerate(faces):
-            xyxy = f["xyxy"]
-            crop, _ = detector.extract_face_crop(frame, xyxy, padding=0.15, make_square=True)
-            if crop is not None:
-                crop_dims = f"{crop.shape[1]}x{crop.shape[0]}"
-                top_em, conf, probs, cls_ms = classifier.predict_face(crop)
-                cls_total += cls_ms
-                _, thumb_buf = cv2.imencode(".jpg", crop, [cv2.IMWRITE_JPEG_QUALITY, 85])
-                thumb_b64 = "data:image/jpeg;base64," + base64.b64encode(thumb_buf).decode("ascii")
+            for idx, f in enumerate(faces):
+                xyxy = f["xyxy"]
+                crop, _ = detector.extract_face_crop(frame, xyxy, padding=0.15, make_square=True)
+                if crop is not None:
+                    crop_dims = f"{crop.shape[1]}x{crop.shape[0]}"
+                    top_em, conf, probs, cls_ms = classifier.predict_face(crop)
+                    cls_total += cls_ms
+                    _, thumb_buf = cv2.imencode(".jpg", crop, [cv2.IMWRITE_JPEG_QUALITY, 85])
+                    thumb_b64 = "data:image/jpeg;base64," + base64.b64encode(thumb_buf).decode("ascii")
 
-                if idx == 0:
                     dbg = classifier.last_debug_info or {}
-                    diag_logger.record_inference(
-                        has_face=True,
-                        classification_success=(top_em is not None),
-                        raw_prediction=dbg.get("single_frame_prediction", top_em),
-                        smoothed_prediction=top_em,
-                        probabilities=probs,
-                        confidence=conf,
-                        yolo_latency_ms=det_ms,
-                        inference_latency_ms=cls_ms,
-                        total_latency_ms=det_ms + cls_ms,
-                        crop_dimensions=crop_dims,
-                        profile=classifier.profile_name,
-                        raw_logits=dbg.get("raw_logits_list")
-                    )
+                    if idx == 0:
+                        diag_logger.record_inference(
+                            has_face=True,
+                            classification_success=(top_em is not None),
+                            raw_prediction=dbg.get("single_frame_prediction", top_em),
+                            smoothed_prediction=top_em,
+                            probabilities=probs,
+                            confidence=conf,
+                            yolo_latency_ms=det_ms,
+                            inference_latency_ms=cls_ms,
+                            total_latency_ms=det_ms + cls_ms,
+                            crop_dimensions=crop_dims,
+                            profile=classifier.profile_name,
+                            raw_logits=dbg.get("raw_logits_list"),
+                            raw_confidence=dbg.get("single_frame_confidence", conf),
+                            top2_margin=dbg.get("top2_margin", 0.0),
+                            is_uncertain=bool(dbg.get("is_uncertain", False)),
+                            uncertainty_status=dbg.get("uncertainty_status", "Confident")
+                        )
 
-                results.append({
-                    "box": xyxy,
-                    "det_conf": round(f["conf"], 3),
-                    "emotion": top_em,
-                    "confidence": round(conf, 3),
-                    "emoji": EMOTION_EMOJIS.get(top_em, ""),
-                    "crop_dimensions": crop_dims,
-                    "probabilities": {k: round(v, 4) for k, v in probs.items()},
-                    "crop_thumb": thumb_b64
-                })
+                    results.append({
+                        "box": xyxy,
+                        "det_conf": round(f["conf"], 3),
+                        "emotion": top_em,
+                        "raw_emotion": dbg.get("single_frame_prediction", top_em),
+                        "confidence": round(conf, 3),
+                        "is_uncertain": bool(dbg.get("is_uncertain", False)),
+                        "uncertainty_status": dbg.get("uncertainty_status", "Confident"),
+                        "top2_margin": round(float(dbg.get("top2_margin", 0.0)), 4),
+                        "emoji": EMOTION_EMOJIS.get(top_em, ""),
+                        "crop_dimensions": crop_dims,
+                        "probabilities": {k: round(v, 4) for k, v in probs.items()},
+                        "crop_thumb": thumb_b64
+                    })
 
         resp = {
             "filename": os.path.basename(valid_path),
@@ -673,6 +707,39 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             "total_latency_ms": round(det_ms + cls_total, 1)
         }
         self._send_json(resp)
+
+    def _handle_compare_preprocessing(self, payload):
+        """Runs controlled A/B/C/D/E preprocessing comparison on the exact same YOLO crop."""
+        img_b64 = payload.get("image", "")
+        sample_filename = payload.get("filename", "")
+        frame = None
+        if img_b64:
+            if "," in img_b64:
+                img_b64 = img_b64.split(",", 1)[1]
+            nparr = np.frombuffer(base64.b64decode(img_b64), np.uint8)
+            frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        elif sample_filename:
+            for c in [
+                os.path.join(APP_DIR, sample_filename),
+                os.path.join(APP_DIR, "test_photos", os.path.basename(sample_filename)),
+                os.path.join(SCRIPT_DIR, "test_photos", os.path.basename(sample_filename))
+            ]:
+                if os.path.exists(c):
+                    frame = cv2.imread(c)
+                    break
+
+        if frame is None:
+            self._send_json({"error": "No valid image or sample filename provided"}, status=400)
+            return
+
+        with inference_lock:
+            faces, det_ms = detector.detect(frame)
+            if not faces:
+                self._send_json({"error": "No face detected in frame"}, status=400)
+                return
+            crop, _ = detector.extract_face_crop(frame, faces[0]["xyxy"], padding=0.15, make_square=True)
+            comp = classifier.compare_preprocessing_variants(crop)
+        self._send_json({"det_latency_ms": round(det_ms, 1), **(comp or {})})
 
     def _send_file(self, filepath, content_type="application/octet-stream", download_name=None):
         if not os.path.exists(filepath):

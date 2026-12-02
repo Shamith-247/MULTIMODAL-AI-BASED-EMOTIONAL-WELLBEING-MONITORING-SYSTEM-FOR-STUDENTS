@@ -82,12 +82,12 @@ def build_classifier_diagnostic_report(classifier: FacialEmotionClassifier):
             "training_crop_framing": "Tight aligned face ROI (minimal background margin)",
             "training_tta": "10-crop evaluation during training validation",
             "diagnosed_mismatches_and_root_causes": [
-                "1. Crop Framing Mismatch: Prior server passed 15% square-padded YOLO crops (~40% background), diluting facial cues; trimmed back to tight facial ROI (0.66x0.82) in preprocessing without altering YOLO.",
-                "2. Fear Bias & Boundary Norm Skew: Inverse-frequency loss weighting (1/count) in v6 training gave 'fear' (+0.3162 linear bias) and inflated neutral/anger norms (neutral norm 5.03 vs 2.65-3.46), causing low Happy probability (3.4% live) and Neutral/Angry confusion.",
+                "1. Crop Framing Mismatch: Prior server passed 15% square-padded YOLO crops (~40% background -> collapsed all raw logits to Neutral) while over-tight (0.66x0.82) cropping cut into eyebrows on calm/dark webcam frames, triggering Angry dominance (43-65%). Calibrated trim to (0.68x0.83) matching RAF-DB alignment without touching YOLO.",
+                "2. Fear Bias & Boundary Norm Skew: Inverse-frequency loss weighting (1/count) in v6 training gave 'fear' (+0.3162 linear bias) and inflated neutral/anger norms (neutral norm 5.03 vs 2.65-3.46), suppressing Happy and destabilizing Neutral/Angry boundaries.",
                 "3. EMA BatchNorm Drift in v6 Checkpoint: Original 24_part_2_v6 update_ema() synced parameters only and skipped BatchNorm running_mean/running_var buffers (acknowledged in 26_part_2_v7).",
-                "4. CLAHE & Post-Hoc Overrides Harmed Resting Faces: Runtime CLAHE exaggerated brow shadows on dark/backlit webcam crops (flipping Neutral -> Angry), replaced by adaptive gentle shadow gamma (1.35 only when crop mean luma < 110).",
-                "5. Missing Top-1/Top-2 Margin Uncertainty Gate: Close pairs (e.g., Neutral 31.8% vs Angry 30.7%, margin 1.1%) formerly impersonated confident predictions or oscillated; added explicit 'Uncertain' gate when conf < 38% or margin < 8% while preserving all raw/smoothed probabilities.",
-                "6. CPU Bottleneck: PyTorch CPU + imgsz=640 YOLO + redundant per-frame /api/diagnostics/live HTTP polling produced ~1.0 FPS; switched to YOLO imgsz=320 and ONNX Runtime calibrated v6 (threads=2, max logit diff 1e-6)."
+                "4. Gamma & CLAHE Photometric Distortion: Controlled A/B/C evaluation proved both runtime CLAHE and gamma=1.35 degrade validation accuracy at (0.68x0.83) from 4/4 to 3/4 (washing out true Angry brow contrast into Neutral). Restored exact training photometric normalization (gamma=False, CLAHE=False).",
+                "5. Uncertainty Separation: Close pairs formerly overwrote smoothed_prediction with 'Uncertain' even when leading by 18.9% or dropped raw signal. Now displays raw emotion/conf, smoothed emotion/conf, top-2 margin, and uncertainty_status independently without forcing Neutral.",
+                "6. CPU Bottleneck & Contention: Added inference_lock serialization, torch.set_num_threads(2), YOLO imgsz=320, ONNX Runtime calibrated v6 (threads=2), and sliding-window completed FPS + mean/median/p95 telemetry."
             ]
         },
         "active_profile_configuration": classifier.get_profile_summary()
@@ -243,8 +243,18 @@ def generate_all_reports():
     sample_bgr = cv2.imread(os.path.join(SCRIPT_DIR, "app", "test_photos", test_photos[1][0]))
     webcam_perf = benchmark_webcam_resolution_latency(detector, classifier, sample_bgr, runs=5)
 
-    # Restore default improved_v6 profile and build diagnostic report
+    # Restore default improved_v6 profile, run controlled A/B/C gamma comparison, and build diagnostic report
     classifier.set_profile("improved_v6")
+    detector.imgsz = 320
+    ab_comparisons = []
+    for fname, gt_label in test_photos:
+        bgr = cv2.imread(os.path.join(SCRIPT_DIR, "app", "test_photos", fname))
+        faces, _ = detector.detect(bgr)
+        if faces:
+            crop, _ = detector.extract_face_crop(bgr, faces[0]["xyxy"], padding=0.15, make_square=True)
+            ab_res = classifier.compare_preprocessing_variants(crop)
+            ab_comparisons.append({"filename": fname, "ground_truth": gt_label, **(ab_res or {})})
+
     diag_rep = build_classifier_diagnostic_report(classifier)
 
     comparison_rep = {
@@ -256,6 +266,7 @@ def generate_all_reports():
         "before_baseline_v6": before_res,
         "pure_raw_v6": pure_res,
         "after_improved_v6": after_res,
+        "gamma_and_roi_ab_comparison": ab_comparisons,
         "webcam_640x360_latency_benchmark": webcam_perf,
         "summary_delta": {
             "accuracy_delta_pct": round(after_res["metrics"]["accuracy_pct"] - before_res["metrics"]["accuracy_pct"], 2),

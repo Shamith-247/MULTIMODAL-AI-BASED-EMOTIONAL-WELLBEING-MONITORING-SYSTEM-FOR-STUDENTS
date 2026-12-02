@@ -27,10 +27,10 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-# Optimize CPU inference speed (empirically measured 270.7ms @1 thread vs 434.9ms @4 threads)
+# Optimize CPU inference speed (empirically measured 77.5ms YOLO / 56.7ms ONNX @2 threads vs 128ms @1 thread)
 try:
     if not torch.cuda.is_available():
-        torch.set_num_threads(1)
+        torch.set_num_threads(2)
 except Exception:
     pass
 
@@ -78,17 +78,17 @@ PROFILES = {
         "onnx_model": "face_model_v6_calibrated.onnx",
         "fallback_checkpoint": "face_model_v6_best.pt",
         "trim_padded_square": True,
-        "trim_w_frac": 0.66,
-        "trim_h_frac": 0.82,
+        "trim_w_frac": 0.68,
+        "trim_h_frac": 0.83,
         "use_clahe": False,
-        "adaptive_gamma": True,
+        "adaptive_gamma": False,
         "adaptive_gamma_value": 1.35,
         "adaptive_gamma_luma_thresh": 110.0,
         "temperature": 1.0,
         "neutral_penalty": 0.0,
         "disgust_boost": 0.0,
         "uncertainty_threshold": 0.38,
-        "uncertainty_margin": 0.08
+        "uncertainty_margin": 0.06
     },
     "baseline_v6": {
         "checkpoint": "face_model_v6_best.pt",
@@ -561,10 +561,22 @@ class FacialEmotionClassifier:
         top2_emotion, top2_conf = ranked[1][0], float(ranked[1][1])
         top2_margin = confidence - top2_conf
 
-        low_conf = (self.uncertainty_threshold > 0.0 and confidence < self.uncertainty_threshold)
-        low_margin = (self.uncertainty_margin > 0.0 and top2_margin < self.uncertainty_margin)
-        is_uncertain = bool(low_conf or low_margin)
-        top_emotion = "Uncertain" if is_uncertain else candidate_emotion
+        tie_margin = (self.uncertainty_margin > 0.0 and top2_margin < self.uncertainty_margin)
+        low_conf_no_lead = (
+            self.uncertainty_threshold > 0.0
+            and confidence < self.uncertainty_threshold
+            and top2_margin < 0.12
+        )
+        is_uncertain = bool(tie_margin or low_conf_no_lead)
+        if tie_margin:
+            uncertainty_status = f"Uncertain (Close Top-2: {candidate_emotion} vs {top2_emotion}, Δ={top2_margin*100:.1f}%)"
+        elif low_conf_no_lead:
+            uncertainty_status = f"Uncertain (Low Conf {confidence*100:.1f}% < {self.uncertainty_threshold*100:.0f}%, Δ={top2_margin*100:.1f}%)"
+        else:
+            uncertainty_status = "Confident"
+
+        # Preserve true smoothed top prediction separately from uncertainty status (never force to Neutral)
+        top_emotion = candidate_emotion
 
         t1 = time.perf_counter()
         cls_latency_ms = (t1 - t0) * 1000.0
@@ -592,6 +604,7 @@ class FacialEmotionClassifier:
             "top2_candidate": top2_emotion,
             "top2_margin": round(top2_margin, 4),
             "is_uncertain": is_uncertain,
+            "uncertainty_status": uncertainty_status,
             "final_emotion": top_emotion,
             "final_confidence": round(confidence, 4),
             "index_mapping": {i: f"{self.labels[i]} -> {RAW_TO_DISPLAY.get(self.labels[i], self.labels[i])}" for i in range(len(self.labels))},
@@ -603,8 +616,8 @@ class FacialEmotionClassifier:
             print(
                 f"[CLS_DEBUG:{self.profile_name}/{self.backend}] crop={face_crop_bgr.shape[1]}x{face_crop_bgr.shape[0]} "
                 f"L={self.last_debug_info['luma_mean']} g={self.last_debug_info['applied_gamma']} | "
-                f"raw={single_frame_emotion} (idx={raw_pred_idx}:{raw_ckpt_label}) | "
-                f"disp={top_emotion} (top1={candidate_emotion}:{confidence*100:.1f}%, margin={top2_margin*100:.1f}%) | "
+                f"raw={single_frame_emotion}({single_frame_conf*100:.1f}%) | "
+                f"smooth={top_emotion}({confidence*100:.1f}%) | status={uncertainty_status} | "
                 f"{cls_latency_ms:.1f}ms | [{final_probs_str}]"
             )
 
@@ -658,6 +671,55 @@ class FacialEmotionClassifier:
             },
             "latency_ms": round(lat, 2)
         }
+
+    def compare_preprocessing_variants(self, face_crop_bgr):
+        """
+        Controlled A/B/C/D/E comparison on the exact same captured face crop:
+          A: Original YOLO crop without enhancement
+          B: Original YOLO crop + Gamma 1.35
+          C: Original YOLO crop + CLAHE contrast enhancement
+          D: Training-matched ROI (0.68x0.83) without enhancement (active improved_v6)
+          E: Training-matched ROI (0.68x0.83) + Gamma 1.35
+        """
+        if face_crop_bgr is None or face_crop_bgr.size == 0 or (self.model is None and self.ort_session is None):
+            return None
+
+        variants_cfg = [
+            ("A_original_crop_raw", False, False, False),
+            ("B_original_crop_gamma_1_35", False, True, False),
+            ("C_original_crop_clahe", False, False, True),
+            ("D_trimmed_roi_raw", True, False, False),
+            ("E_trimmed_roi_gamma_1_35", True, True, False),
+        ]
+        prev_gamma_flag = self.adaptive_gamma
+        prev_luma_thresh = self.adaptive_gamma_luma_thresh
+        results = {}
+        try:
+            for key, use_trim, use_gamma, use_clahe in variants_cfg:
+                self.adaptive_gamma = use_gamma
+                self.adaptive_gamma_luma_thresh = 256.0 if use_gamma else 0.0
+                tensor = self.preprocess_crop(
+                    face_crop_bgr, apply_clahe=use_clahe, trim_roi=use_trim, apply_adaptive_gamma=use_gamma
+                )
+                logits_np = self._forward_logits_np(tensor)
+                probs = self._softmax_np(logits_np)
+                probs_dict = {
+                    RAW_TO_DISPLAY.get(self.labels[i], self.labels[i].capitalize()): round(float(probs[i]) * 100.0, 2)
+                    for i in range(len(self.labels))
+                }
+                ranked = sorted(probs_dict.items(), key=lambda kv: kv[1], reverse=True)
+                results[key] = {
+                    "top_emotion": ranked[0][0],
+                    "confidence_pct": ranked[0][1],
+                    "top2_emotion": ranked[1][0],
+                    "top2_margin_pct": round(ranked[0][1] - ranked[1][1], 2),
+                    "luma_mean": round(getattr(self, "_last_luma_mean", 0.0), 1),
+                    "probabilities_pct": probs_dict,
+                }
+        finally:
+            self.adaptive_gamma = prev_gamma_flag
+            self.adaptive_gamma_luma_thresh = prev_luma_thresh
+        return {"crop_shape": f"{face_crop_bgr.shape[1]}x{face_crop_bgr.shape[0]}", "variants": results}
 
 
 if __name__ == "__main__":
