@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T21:51:55",
+  "generated_at": "2026-12-02T22:48:35",
   "dataset_note": "Independent local test photos in SignalWell/app/test_photos/ (N=4 covering Angry, Neutral, Disgust, Surprise). No full 7-class benchmark dataset (e.g., RAF-DB test split or FER2013) is stored locally; Happy, Sad, and Fear have 0 local test photos.",
   "before_baseline_v6": {
     "profile": "baseline_v6",
@@ -186,10 +186,10 @@
       ]
     },
     "performance": {
-      "avg_yolo_latency_ms": 1160.7,
-      "avg_emotion_latency_ms": 1406.9,
-      "avg_total_latency_ms": 2568.5,
-      "estimated_fps": 0.39,
+      "avg_yolo_latency_ms": 897.7,
+      "avg_emotion_latency_ms": 650.7,
+      "avg_total_latency_ms": 1549.3,
+      "estimated_fps": 0.65,
       "successful_classifications": 4,
       "failed_classifications": 0
     },
@@ -206,9 +206,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "690x690",
-        "yolo_latency_ms": 854.9,
-        "emotion_latency_ms": 2076.2,
-        "total_latency_ms": 2931.4,
+        "yolo_latency_ms": 576.1,
+        "emotion_latency_ms": 303.3,
+        "total_latency_ms": 879.7,
         "probabilities_pct": {
           "Angry": 3.4,
           "Disgust": 12.37,
@@ -231,9 +231,9 @@
         "displayed_exact_match": true,
         "top1_argmax_match": true,
         "crop_dimensions": "679x679",
-        "yolo_latency_ms": 2381.1,
-        "emotion_latency_ms": 325.5,
-        "total_latency_ms": 2707.9,
+        "yolo_latency_ms": 2261.3,
+        "emotion_latency_ms": 1072.9,
+        "total_latency_ms": 3335.4,
         "probabilities_pct": {
           "Angry": 2.49,
           "Disgust": 10.6,
@@ -256,9 +256,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "650x650",
-        "yolo_latency_ms": 261.1,
-        "emotion_latency_ms": 295.9,
-        "total_latency_ms": 558.3,
+        "yolo_latency_ms": 518.5,
+        "emotion_latency_ms": 766.3,
+        "total_latency_ms": 1286.0,
         "probabilities_pct": {
           "Angry": 4.46,
           "Disgust": 19.31,
@@ -281,9 +281,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "630x630",
-        "yolo_latency_ms": 1145.5,
-        "emotion_latency_ms": 2929.8,
-        "total_latency_ms": 4076.5,
+        "yolo_latency_ms": 234.8,
+        "emotion_latency_ms": 460.2,
+        "total_latency_ms": 696.2,
         "probabilities_pct": {
           "Angry": 2.65,
           "Disgust": 9.47,
@@ -481,10 +481,10 @@
       ]
     },
     "performance": {
-      "avg_yolo_latency_ms": 301.8,
-      "avg_emotion_latency_ms": 390.4,
-      "avg_total_latency_ms": 693.2,
-      "estimated_fps": 1.44,
+      "avg_yolo_latency_ms": 221.7,
+      "avg_emotion_latency_ms": 317.2,
+      "avg_total_latency_ms": 539.8,
+      "estimated_fps": 1.85,
       "successful_classifications": 4,
       "failed_classifications": 0
     },
@@ -501,9 +501,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "690x690",
-        "yolo_latency_ms": 395.2,
-        "emotion_latency_ms": 416.5,
-        "total_latency_ms": 811.9,
+        "yolo_latency_ms": 221.3,
+        "emotion_latency_ms": 210.2,
+        "total_latency_ms": 431.8,
         "probabilities_pct": {
           "Angry": 1.9,
           "Disgust": 4.49,
@@ -526,9 +526,9 @@
         "displayed_exact_match": true,
         "top1_argmax_match": true,
         "crop_dimensions": "679x679",
-        "yolo_latency_ms": 175.7,
-        "emotion_latency_ms": 254.8,
-        "total_latency_ms": 431.7,
+        "yolo_latency_ms": 213.6,
+        "emotion_latency_ms": 698.5,
+        "total_latency_ms": 913.1,
         "probabilities_pct": {
           "Angry": 1.32,
           "Disgust": 3.69,
@@ -551,9 +551,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "650x650",
-        "yolo_latency_ms": 328.8,
-        "emotion_latency_ms": 615.1,
-        "total_latency_ms": 944.9,
+        "yolo_latency_ms": 240.6,
+        "emotion_latency_ms": 175.5,
+        "total_latency_ms": 417.3,
         "probabilities_pct": {
           "Angry": 2.36,
           "Disgust": 6.78,
@@ -576,9 +576,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "630x630",
-        "yolo_latency_ms": 307.7,
-        "emotion_latency_ms": 275.2,
-        "total_latency_ms": 584.1,
+        "yolo_latency_ms": 211.2,
+        "emotion_latency_ms": 184.5,
+        "total_latency_ms": 396.9,
         "probabilities_pct": {
           "Angry": 1.85,
           "Disgust": 4.02,
@@ -600,8 +600,8 @@
       "checkpoint_path": "C:\\Users\\shamith\\OneDrive\\Desktop\\projects\\SignalWell_project\\models\\face_model_v6_calibrated.onnx",
       "trim_padded_square": true,
       "trim_fractions": [
-        0.68,
-        0.83
+        0.73,
+        0.73
       ],
       "use_clahe": false,
       "adaptive_gamma": false,
@@ -617,13 +617,13 @@
     },
     "metrics": {
       "total_labeled_samples": 4,
-      "correct_samples": 4,
-      "accuracy_pct": 100.0,
-      "macro_precision_pct": 57.14,
-      "macro_recall_pct": 57.14,
-      "macro_f1_pct": 57.14,
-      "macro_f1_present_classes_pct": 100.0,
-      "weighted_f1_pct": 100.0,
+      "correct_samples": 3,
+      "accuracy_pct": 75.0,
+      "macro_precision_pct": 42.86,
+      "macro_recall_pct": 42.86,
+      "macro_f1_pct": 42.86,
+      "macro_f1_present_classes_pct": 75.0,
+      "weighted_f1_pct": 75.0,
       "per_class": {
         "Happy": {
           "support": 0,
@@ -675,11 +675,11 @@
         },
         "Neutral": {
           "support": 1,
-          "correct": 1,
-          "precision": 100.0,
-          "recall": 100.0,
-          "f1": 100.0,
-          "accuracy": 100.0
+          "correct": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.0
         }
       },
       "confusion_matrix": [
@@ -738,16 +738,22 @@
           0
         ],
         [
+          1,
           0,
           0,
           0,
           0,
           0,
-          0,
-          1
+          0
         ]
       ],
-      "weakest_classes": [],
+      "weakest_classes": [
+        {
+          "emotion": "Neutral",
+          "f1": 0.0,
+          "support": 1
+        }
+      ],
       "classes_with_zero_support": [
         "Happy",
         "Sad",
@@ -755,10 +761,10 @@
       ]
     },
     "performance": {
-      "avg_yolo_latency_ms": 213.9,
-      "avg_emotion_latency_ms": 66.8,
-      "avg_total_latency_ms": 281.7,
-      "estimated_fps": 3.55,
+      "avg_yolo_latency_ms": 135.8,
+      "avg_emotion_latency_ms": 47.1,
+      "avg_total_latency_ms": 184.0,
+      "estimated_fps": 5.43,
       "successful_classifications": 4,
       "failed_classifications": 0
     },
@@ -768,49 +774,49 @@
         "ground_truth": "Angry",
         "displayed_prediction": "Angry",
         "top1_argmax_prediction": "Angry",
-        "confidence_pct": 40.53,
-        "top2_margin_pct": 6.59,
+        "confidence_pct": 41.14,
+        "top2_margin_pct": 4.95,
         "applied_gamma": 1.0,
-        "luma_mean": 82.5,
+        "luma_mean": 87.4,
         "displayed_exact_match": true,
         "top1_argmax_match": true,
         "crop_dimensions": "694x694",
-        "yolo_latency_ms": 245.5,
-        "emotion_latency_ms": 49.5,
-        "total_latency_ms": 295.4,
+        "yolo_latency_ms": 247.8,
+        "emotion_latency_ms": 46.5,
+        "total_latency_ms": 294.7,
         "probabilities_pct": {
-          "Angry": 40.53,
-          "Disgust": 5.96,
-          "Fear": 10.35,
-          "Happy": 1.22,
-          "Neutral": 33.94,
-          "Sad": 3.17,
-          "Surprise": 4.83
+          "Angry": 41.14,
+          "Disgust": 5.23,
+          "Fear": 9.7,
+          "Happy": 1.74,
+          "Neutral": 36.19,
+          "Sad": 2.35,
+          "Surprise": 3.65
         }
       },
       {
         "filename": "WIN_20260901_17_11_43_Pro.jpg",
         "ground_truth": "Neutral",
-        "displayed_prediction": "Neutral",
-        "top1_argmax_prediction": "Neutral",
-        "confidence_pct": 42.39,
-        "top2_margin_pct": 14.34,
+        "displayed_prediction": "Happy",
+        "top1_argmax_prediction": "Happy",
+        "confidence_pct": 39.82,
+        "top2_margin_pct": 3.53,
         "applied_gamma": 1.0,
-        "luma_mean": 81.7,
-        "displayed_exact_match": true,
-        "top1_argmax_match": true,
+        "luma_mean": 86.3,
+        "displayed_exact_match": false,
+        "top1_argmax_match": false,
         "crop_dimensions": "681x681",
-        "yolo_latency_ms": 116.5,
-        "emotion_latency_ms": 47.2,
-        "total_latency_ms": 164.9,
+        "yolo_latency_ms": 83.9,
+        "emotion_latency_ms": 45.0,
+        "total_latency_ms": 130.4,
         "probabilities_pct": {
-          "Angry": 28.05,
-          "Disgust": 2.54,
-          "Fear": 13.08,
-          "Happy": 9.68,
-          "Neutral": 42.39,
-          "Sad": 1.45,
-          "Surprise": 2.81
+          "Angry": 7.0,
+          "Disgust": 1.99,
+          "Fear": 11.84,
+          "Happy": 39.82,
+          "Neutral": 36.29,
+          "Sad": 1.09,
+          "Surprise": 1.97
         }
       },
       {
@@ -818,24 +824,24 @@
         "ground_truth": "Disgust",
         "displayed_prediction": "Disgust",
         "top1_argmax_prediction": "Disgust",
-        "confidence_pct": 49.73,
-        "top2_margin_pct": 23.94,
+        "confidence_pct": 67.5,
+        "top2_margin_pct": 50.55,
         "applied_gamma": 1.0,
-        "luma_mean": 84.8,
+        "luma_mean": 90.8,
         "displayed_exact_match": true,
         "top1_argmax_match": true,
         "crop_dimensions": "657x657",
-        "yolo_latency_ms": 123.9,
-        "emotion_latency_ms": 121.8,
-        "total_latency_ms": 247.0,
+        "yolo_latency_ms": 81.0,
+        "emotion_latency_ms": 51.1,
+        "total_latency_ms": 133.5,
         "probabilities_pct": {
-          "Angry": 12.07,
-          "Disgust": 49.73,
-          "Fear": 5.71,
-          "Happy": 1.26,
-          "Neutral": 25.79,
-          "Sad": 2.0,
-          "Surprise": 3.44
+          "Angry": 5.66,
+          "Disgust": 67.5,
+          "Fear": 3.87,
+          "Happy": 1.81,
+          "Neutral": 16.95,
+          "Sad": 1.81,
+          "Surprise": 2.4
         }
       },
       {
@@ -843,24 +849,24 @@
         "ground_truth": "Surprise",
         "displayed_prediction": "Surprise",
         "top1_argmax_prediction": "Surprise",
-        "confidence_pct": 60.99,
-        "top2_margin_pct": 36.72,
+        "confidence_pct": 59.72,
+        "top2_margin_pct": 34.55,
         "applied_gamma": 1.0,
-        "luma_mean": 94.6,
+        "luma_mean": 100.6,
         "displayed_exact_match": true,
         "top1_argmax_match": true,
         "crop_dimensions": "643x643",
-        "yolo_latency_ms": 369.7,
-        "emotion_latency_ms": 48.5,
-        "total_latency_ms": 419.6,
+        "yolo_latency_ms": 130.6,
+        "emotion_latency_ms": 45.6,
+        "total_latency_ms": 177.6,
         "probabilities_pct": {
-          "Angry": 2.51,
-          "Disgust": 2.27,
-          "Fear": 6.44,
+          "Angry": 3.37,
+          "Disgust": 2.22,
+          "Fear": 6.38,
           "Happy": 1.83,
-          "Neutral": 24.28,
-          "Sad": 1.67,
-          "Surprise": 60.99
+          "Neutral": 25.17,
+          "Sad": 1.31,
+          "Surprise": 59.72
         }
       }
     ]
@@ -921,34 +927,34 @@
         },
         "D_trimmed_roi_raw": {
           "top_emotion": "Angry",
-          "confidence_pct": 40.53,
+          "confidence_pct": 41.14,
           "top2_emotion": "Neutral",
-          "top2_margin_pct": 6.59,
-          "luma_mean": 82.5,
+          "top2_margin_pct": 4.95,
+          "luma_mean": 87.4,
           "probabilities_pct": {
-            "Angry": 40.53,
-            "Disgust": 5.96,
-            "Fear": 10.35,
-            "Happy": 1.22,
-            "Neutral": 33.94,
-            "Sad": 3.17,
-            "Surprise": 4.83
+            "Angry": 41.14,
+            "Disgust": 5.23,
+            "Fear": 9.7,
+            "Happy": 1.74,
+            "Neutral": 36.19,
+            "Sad": 2.35,
+            "Surprise": 3.65
           }
         },
         "E_trimmed_roi_gamma_1_35": {
-          "top_emotion": "Angry",
-          "confidence_pct": 38.49,
-          "top2_emotion": "Neutral",
-          "top2_margin_pct": 2.62,
-          "luma_mean": 82.5,
+          "top_emotion": "Neutral",
+          "confidence_pct": 39.64,
+          "top2_emotion": "Angry",
+          "top2_margin_pct": 2.33,
+          "luma_mean": 87.4,
           "probabilities_pct": {
-            "Angry": 38.49,
-            "Disgust": 6.6,
-            "Fear": 10.08,
-            "Happy": 1.2,
-            "Neutral": 35.87,
-            "Sad": 2.98,
-            "Surprise": 4.79
+            "Angry": 37.31,
+            "Disgust": 6.22,
+            "Fear": 9.28,
+            "Happy": 1.6,
+            "Neutral": 39.64,
+            "Sad": 2.17,
+            "Surprise": 3.78
           }
         }
       }
@@ -1007,35 +1013,35 @@
           }
         },
         "D_trimmed_roi_raw": {
-          "top_emotion": "Neutral",
-          "confidence_pct": 42.39,
-          "top2_emotion": "Angry",
-          "top2_margin_pct": 14.34,
-          "luma_mean": 81.7,
+          "top_emotion": "Happy",
+          "confidence_pct": 39.82,
+          "top2_emotion": "Neutral",
+          "top2_margin_pct": 3.53,
+          "luma_mean": 86.3,
           "probabilities_pct": {
-            "Angry": 28.05,
-            "Disgust": 2.54,
-            "Fear": 13.08,
-            "Happy": 9.68,
-            "Neutral": 42.39,
-            "Sad": 1.45,
-            "Surprise": 2.81
+            "Angry": 7.0,
+            "Disgust": 1.99,
+            "Fear": 11.84,
+            "Happy": 39.82,
+            "Neutral": 36.29,
+            "Sad": 1.09,
+            "Surprise": 1.97
           }
         },
         "E_trimmed_roi_gamma_1_35": {
           "top_emotion": "Neutral",
-          "confidence_pct": 50.46,
-          "top2_emotion": "Angry",
-          "top2_margin_pct": 28.49,
-          "luma_mean": 81.7,
+          "confidence_pct": 41.07,
+          "top2_emotion": "Happy",
+          "top2_margin_pct": 7.7,
+          "luma_mean": 86.3,
           "probabilities_pct": {
-            "Angry": 21.97,
-            "Disgust": 2.55,
-            "Fear": 12.09,
-            "Happy": 9.0,
-            "Neutral": 50.46,
-            "Sad": 1.21,
-            "Surprise": 2.72
+            "Angry": 8.77,
+            "Disgust": 2.1,
+            "Fear": 11.53,
+            "Happy": 33.37,
+            "Neutral": 41.07,
+            "Sad": 1.03,
+            "Surprise": 2.12
           }
         }
       }
@@ -1095,34 +1101,34 @@
         },
         "D_trimmed_roi_raw": {
           "top_emotion": "Disgust",
-          "confidence_pct": 49.73,
+          "confidence_pct": 67.5,
           "top2_emotion": "Neutral",
-          "top2_margin_pct": 23.94,
-          "luma_mean": 84.8,
+          "top2_margin_pct": 50.55,
+          "luma_mean": 90.8,
           "probabilities_pct": {
-            "Angry": 12.07,
-            "Disgust": 49.73,
-            "Fear": 5.71,
-            "Happy": 1.26,
-            "Neutral": 25.79,
-            "Sad": 2.0,
-            "Surprise": 3.44
+            "Angry": 5.66,
+            "Disgust": 67.5,
+            "Fear": 3.87,
+            "Happy": 1.81,
+            "Neutral": 16.95,
+            "Sad": 1.81,
+            "Surprise": 2.4
           }
         },
         "E_trimmed_roi_gamma_1_35": {
           "top_emotion": "Disgust",
-          "confidence_pct": 52.07,
+          "confidence_pct": 67.35,
           "top2_emotion": "Neutral",
-          "top2_margin_pct": 27.86,
-          "luma_mean": 84.8,
+          "top2_margin_pct": 50.35,
+          "luma_mean": 90.8,
           "probabilities_pct": {
-            "Angry": 11.53,
-            "Disgust": 52.07,
-            "Fear": 5.44,
-            "Happy": 1.31,
-            "Neutral": 24.21,
-            "Sad": 1.87,
-            "Surprise": 3.57
+            "Angry": 5.65,
+            "Disgust": 67.35,
+            "Fear": 3.92,
+            "Happy": 1.9,
+            "Neutral": 17.0,
+            "Sad": 1.71,
+            "Surprise": 2.48
           }
         }
       }
@@ -1182,34 +1188,34 @@
         },
         "D_trimmed_roi_raw": {
           "top_emotion": "Surprise",
-          "confidence_pct": 60.99,
+          "confidence_pct": 59.72,
           "top2_emotion": "Neutral",
-          "top2_margin_pct": 36.71,
-          "luma_mean": 94.6,
+          "top2_margin_pct": 34.55,
+          "luma_mean": 100.6,
           "probabilities_pct": {
-            "Angry": 2.51,
-            "Disgust": 2.27,
-            "Fear": 6.44,
+            "Angry": 3.37,
+            "Disgust": 2.22,
+            "Fear": 6.38,
             "Happy": 1.83,
-            "Neutral": 24.28,
-            "Sad": 1.67,
-            "Surprise": 60.99
+            "Neutral": 25.17,
+            "Sad": 1.31,
+            "Surprise": 59.72
           }
         },
         "E_trimmed_roi_gamma_1_35": {
           "top_emotion": "Surprise",
-          "confidence_pct": 64.08,
+          "confidence_pct": 60.89,
           "top2_emotion": "Neutral",
-          "top2_margin_pct": 41.78,
-          "luma_mean": 94.6,
+          "top2_margin_pct": 36.15,
+          "luma_mean": 100.6,
           "probabilities_pct": {
-            "Angry": 2.18,
-            "Disgust": 2.38,
-            "Fear": 5.44,
-            "Happy": 2.06,
-            "Neutral": 22.3,
-            "Sad": 1.56,
-            "Surprise": 64.08
+            "Angry": 3.07,
+            "Disgust": 2.3,
+            "Fear": 5.76,
+            "Happy": 2.01,
+            "Neutral": 24.74,
+            "Sad": 1.23,
+            "Surprise": 60.89
           }
         }
       }
@@ -1221,29 +1227,29 @@
       "profile": "baseline_v6",
       "backend": "pytorch_v6",
       "frame_resolution": "640x360",
-      "avg_yolo_ms": 172.6,
-      "avg_emotion_ms": 245.3,
-      "avg_total_ms": 418.3,
-      "estimated_fps": 2.39
+      "avg_yolo_ms": 131.9,
+      "avg_emotion_ms": 157.2,
+      "avg_total_ms": 289.2,
+      "estimated_fps": 3.46
     },
     "after_320_onnx_improved": {
       "yolo_imgsz": 320,
       "profile": "improved_v6",
       "backend": "onnxruntime_v6",
       "frame_resolution": "640x360",
-      "avg_yolo_ms": 142.3,
-      "avg_emotion_ms": 53.2,
-      "avg_total_ms": 196.2,
-      "estimated_fps": 5.1
+      "avg_yolo_ms": 63.2,
+      "avg_emotion_ms": 59.3,
+      "avg_total_ms": 123.1,
+      "estimated_fps": 8.12
     }
   },
   "summary_delta": {
-    "accuracy_delta_pct": 75.0,
-    "macro_f1_present_delta_pct": 90.0,
-    "weighted_f1_delta_pct": 90.0,
-    "webcam_yolo_delta_ms": -30.3,
-    "webcam_emotion_delta_ms": -192.1,
-    "webcam_fps_before": 2.39,
-    "webcam_fps_after": 5.1
+    "accuracy_delta_pct": 50.0,
+    "macro_f1_present_delta_pct": 65.0,
+    "weighted_f1_delta_pct": 65.0,
+    "webcam_yolo_delta_ms": -68.7,
+    "webcam_emotion_delta_ms": -97.9,
+    "webcam_fps_before": 3.46,
+    "webcam_fps_after": 8.12
   }
 }

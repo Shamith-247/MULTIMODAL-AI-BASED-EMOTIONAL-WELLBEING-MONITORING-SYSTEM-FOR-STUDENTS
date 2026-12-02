@@ -52,6 +52,10 @@ class DiagnosticLogger:
         self.controlled_samples = []
         self.controlled_history = []  # Completed tests across expressions
 
+        # Optional Original Crop vs Model Input diagnostic capture (off by default)
+        self.input_diag_enabled = False
+        self.input_diag_history = deque(maxlen=30)
+
     def _format_elapsed_mmss(self, now_ts):
         elapsed = max(0, int(now_ts - self.start_wall))
         mins = elapsed // 60
@@ -75,7 +79,11 @@ class DiagnosticLogger:
                          top2_margin: float = None,
                          is_uncertain: bool = False,
                          uncertainty_status: str = "Confident",
-                         crop_thumb: str = ""):
+                         crop_thumb: str = "",
+                         second_prediction: str = "",
+                         second_confidence: float = 0.0,
+                         preprocessing_config: dict = None,
+                         model_input_thumb: str = ""):
         """
         Records a single inference cycle (success or failure) with exact measured outputs.
         Probabilities and confidence are recorded as 0-100 percentages rounded to 1 decimal.
@@ -104,6 +112,8 @@ class DiagnosticLogger:
             "raw_confidence": raw_conf_pct,
             "smoothed_confidence": conf_pct,
             "confidence": conf_pct,
+            "second_prediction": second_prediction,
+            "second_confidence": round(float(second_confidence or 0.0) * 100.0, 1),
             "top2_margin_pct": margin_pct,
             "is_uncertain": bool(is_uncertain),
             "uncertainty_status": uncertainty_status or "Confident",
@@ -146,6 +156,23 @@ class DiagnosticLogger:
                 if crop_thumb:
                     ctrl_sample["crop_thumb"] = crop_thumb
                 self.controlled_samples.append(ctrl_sample)
+
+            if self.input_diag_enabled and classification_success:
+                self.input_diag_history.append({
+                    "timestamp": iso,
+                    "crop_dimensions": crop_dimensions or "0x0",
+                    "model_input_dimensions": "160x160",
+                    "top_emotion": entry["raw_prediction"],
+                    "confidence_pct": raw_conf_pct,
+                    "second_emotion": second_prediction,
+                    "second_confidence_pct": entry["second_confidence"],
+                    "smoothed_emotion": entry["smoothed_prediction"],
+                    "smoothed_confidence_pct": conf_pct,
+                    "probabilities_pct": probs_pct,
+                    "preprocessing_config": preprocessing_config or {},
+                    "original_crop_thumb": crop_thumb,
+                    "model_input_thumb": model_input_thumb,
+                })
 
         return entry
 

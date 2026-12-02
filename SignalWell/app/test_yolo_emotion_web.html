@@ -479,12 +479,22 @@
         <div class="side-glass-panel">
           <div class="side-panel-header">
             <h3>YOLO Extracted Crop</h3>
-            <span id="sideCropShape" style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--text-tertiary)">--</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button class="action-btn btn-outline" id="inputDebugToggleBtn" onclick="toggleInputDiagCapture()" style="padding:3px 8px;font-size:0.68rem;">Input Debug: OFF</button>
+              <span id="sideCropShape" style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--text-tertiary)">--</span>
+            </div>
           </div>
-          <div class="face-crop-display">
-            <span class="crop-empty-msg" id="cropPlaceholderMsg">Awaiting face acquisition</span>
-            <img id="faceThumbnail" style="display:none" alt="YOLO Face Crop" />
+          <div style="display:flex; gap:8px;">
+            <div class="face-crop-display" style="flex:1;">
+              <span class="crop-empty-msg" id="cropPlaceholderMsg">Awaiting face acquisition</span>
+              <img id="faceThumbnail" style="display:none" alt="YOLO Face Crop" />
+            </div>
+            <div class="face-crop-display" id="modelInputWrap" style="flex:1; display:none; flex-direction:column; gap:2px; padding:4px;">
+              <span style="font-size:0.62rem; color:#06B6D4; font-family:'JetBrains Mono',monospace;">MODEL 160x160</span>
+              <img id="modelInputThumbnail" style="max-height:138px;" alt="Actual 160x160 Model Input" />
+            </div>
           </div>
+          <div id="inputDebugSummary" style="display:none; margin-top:6px; font-family:'JetBrains Mono',monospace; font-size:0.70rem; color:var(--text-secondary);">--</div>
         </div>
 
         <div class="side-glass-panel">
@@ -1217,6 +1227,15 @@ function drawSciFiHUD(data) {
       const img = document.getElementById('faceThumbnail');
       img.src = f.crop_thumb; img.style.display = 'block';
       document.getElementById('sideCropShape').textContent = f.crop_dimensions || '--';
+      if (f.model_input_thumb) {
+        document.getElementById('modelInputWrap').style.display = 'flex';
+        document.getElementById('modelInputThumbnail').src = f.model_input_thumb;
+        const secStr = f.second_emotion ? `2nd: ${f.second_emotion} (${((f.second_confidence||0)*100).toFixed(1)}%)` : '';
+        const trimStr = f.preprocessing_config?.trim_fractions ? `ROI: ${f.preprocessing_config.trim_fractions.join('x')}` : '';
+        const sumEl = document.getElementById('inputDebugSummary');
+        sumEl.style.display = 'block';
+        sumEl.textContent = `${secStr} | ${trimStr} | ${f.preprocessing_config?.color_conversion || 'BGR->RGB'}`;
+      }
     }
 
     const rawEm = f.raw_emotion || em;
@@ -1326,6 +1345,23 @@ function renderLiveDiagnosticsData(d) {
         </tr>
       `;
     }).join('');
+  }
+}
+
+let inputDiagEnabled = false;
+async function toggleInputDiagCapture() {
+  const res = await fetch('/api/diagnostics/input_capture', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled: !inputDiagEnabled })
+  });
+  const data = await res.json();
+  inputDiagEnabled = Boolean(data.enabled);
+  const btn = document.getElementById('inputDebugToggleBtn');
+  btn.textContent = `Input Debug: ${inputDiagEnabled ? 'ON' : 'OFF'}`;
+  btn.classList.toggle('btn-active-pill', inputDiagEnabled);
+  if (!inputDiagEnabled) {
+    document.getElementById('modelInputWrap').style.display = 'none';
+    document.getElementById('inputDebugSummary').style.display = 'none';
   }
 }
 

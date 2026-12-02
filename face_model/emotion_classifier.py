@@ -78,8 +78,8 @@ PROFILES = {
         "onnx_model": "face_model_v6_calibrated.onnx",
         "fallback_checkpoint": "face_model_v6_best.pt",
         "trim_padded_square": True,
-        "trim_w_frac": 0.68,
-        "trim_h_frac": 0.83,
+        "trim_w_frac": 0.73,
+        "trim_h_frac": 0.73,
         "use_clahe": False,
         "adaptive_gamma": False,
         "adaptive_gamma_value": 1.35,
@@ -176,6 +176,8 @@ class FacialEmotionClassifier:
         self._gamma_lut_cache = {}
         self._uncertain_active = False
         self._unc_streak = 0
+        self.capture_model_input = False
+        self._last_model_input_bgr = None
 
         # Resolve device: CUDA GPU when available, CPU otherwise
         if device is None:
@@ -466,6 +468,8 @@ class FacialEmotionClassifier:
 
         rgb = cv2.cvtColor(proc_bgr, cv2.COLOR_BGR2RGB)
         resized = cv2.resize(rgb, self.input_size, interpolation=cv2.INTER_LINEAR)
+        if self.capture_model_input:
+            self._last_model_input_bgr = cv2.cvtColor(resized, cv2.COLOR_RGB2BGR)
         norm_img = ((resized.astype(np.float32) / 255.0) - 0.5) / 0.5
         tensor = torch.from_numpy(norm_img).permute(2, 0, 1).unsqueeze(0).contiguous().float()
         if self.backend != "onnxruntime_v6":
@@ -543,8 +547,11 @@ class FacialEmotionClassifier:
         for c in DISPLAY_CLASSES:
             mapped_probs.setdefault(c, 0.0)
 
-        single_frame_emotion = max(mapped_probs, key=mapped_probs.get)
-        single_frame_conf = float(mapped_probs[single_frame_emotion])
+        single_frame_ranked = sorted(mapped_probs.items(), key=lambda kv: kv[1], reverse=True)
+        single_frame_emotion = single_frame_ranked[0][0]
+        single_frame_conf = float(single_frame_ranked[0][1])
+        single_frame_top2 = single_frame_ranked[1][0] if len(single_frame_ranked) > 1 else ""
+        single_frame_top2_conf = float(single_frame_ranked[1][1]) if len(single_frame_ranked) > 1 else 0.0
 
         # Temporal Exponential Moving Average (EMA) smoothing
         if prev_ema is not None and isinstance(prev_ema, dict):
@@ -617,6 +624,8 @@ class FacialEmotionClassifier:
             "raw_display_label": raw_display_label,
             "single_frame_prediction": single_frame_emotion,
             "single_frame_confidence": round(single_frame_conf, 4),
+            "single_frame_top2": single_frame_top2,
+            "single_frame_top2_confidence": round(single_frame_top2_conf, 4),
             "raw_confidence": round(raw_confidence, 4),
             "calibrated_probs": {k: round(v, 4) for k, v in mapped_probs.items()},
             "final_probs": {k: round(v, 4) for k, v in final_probs.items()},
@@ -627,6 +636,17 @@ class FacialEmotionClassifier:
             "uncertainty_status": uncertainty_status,
             "final_emotion": top_emotion,
             "final_confidence": round(confidence, 4),
+            "preprocessing_config": {
+                "trim_padded_square": self.trim_padded_square,
+                "trim_fractions": [self.trim_w_frac, self.trim_h_frac],
+                "aspect_preserving_1_to_1": abs(self.trim_w_frac - self.trim_h_frac) < 1e-6,
+                "use_clahe": self.use_clahe,
+                "adaptive_gamma": self.adaptive_gamma,
+                "input_size": list(self.input_size),
+                "color_conversion": "BGR->RGB",
+                "normalization": "((px/255)-0.5)/0.5",
+                "eval_mode": True,
+            },
             "index_mapping": {i: f"{self.labels[i]} -> {RAW_TO_DISPLAY.get(self.labels[i], self.labels[i])}" for i in range(len(self.labels))},
             "latency_ms": round(cls_latency_ms, 2)
         }

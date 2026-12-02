@@ -166,6 +166,12 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             })
             return
 
+        if url.path == "/api/diagnostics/input_comparison":
+            with diag_logger._lock:
+                recs = list(reversed(diag_logger.input_diag_history))
+            self._send_json({"enabled": diag_logger.input_diag_enabled, "records": recs})
+            return
+
         # Section 4: Controlled Expression Testing Report
         if url.path == "/api/controlled_test/report":
             self._send_json(diag_logger.get_controlled_report())
@@ -274,6 +280,16 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
         if url.path == "/api/classifier/compare_preprocessing":
             self._handle_compare_preprocessing(payload)
+            return
+
+        if url.path == "/api/diagnostics/input_capture":
+            enabled = bool(payload.get("enabled", not diag_logger.input_diag_enabled))
+            with inference_lock:
+                diag_logger.input_diag_enabled = enabled
+                classifier.capture_model_input = enabled
+                if not enabled:
+                    classifier._last_model_input_bgr = None
+            self._send_json({"enabled": enabled})
             return
 
         if url.path == "/api/diagnostics/set_profile":
@@ -487,6 +503,14 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                         _, thumb_buf = cv2.imencode(".jpg", thumb_img, [cv2.IMWRITE_JPEG_QUALITY, 72])
                         thumb_b64 = "data:image/jpeg;base64," + base64.b64encode(thumb_buf).decode("ascii")
 
+                        model_input_b64 = ""
+                        if idx == 0 and classifier.capture_model_input and classifier._last_model_input_bgr is not None:
+                            _, mi_buf = cv2.imencode(".jpg", classifier._last_model_input_bgr, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                            model_input_b64 = "data:image/jpeg;base64," + base64.b64encode(mi_buf).decode("ascii")
+
+                        second_em = dbg.get("single_frame_top2", dbg.get("top2_candidate", ""))
+                        second_conf = float(dbg.get("single_frame_top2_confidence", 0.0))
+
                         if idx == 0:
                             tot_so_far = (time.perf_counter() - t0) * 1000.0
                             primary_diag_entry = diag_logger.record_inference(
@@ -506,7 +530,11 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                                 top2_margin=top2_margin,
                                 is_uncertain=is_uncertain,
                                 uncertainty_status=unc_status,
-                                crop_thumb=thumb_b64 if diag_logger.controlled_active else ""
+                                crop_thumb=thumb_b64 if (diag_logger.controlled_active or diag_logger.input_diag_enabled) else "",
+                                second_prediction=second_em,
+                                second_confidence=second_conf,
+                                preprocessing_config=dbg.get("preprocessing_config"),
+                                model_input_thumb=model_input_b64
                             )
 
                         if idx == 0 and evaluator.state == "RUNNING":
@@ -536,12 +564,16 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                             "uncertainty_status": unc_status,
                             "top1_candidate": dbg.get("top1_candidate", top_em),
                             "top2_candidate": dbg.get("top2_candidate", ""),
+                            "second_emotion": second_em,
+                            "second_confidence": round(second_conf, 4),
                             "top2_margin": round(top2_margin, 4),
+                            "preprocessing_config": dbg.get("preprocessing_config"),
                             "applied_gamma": dbg.get("applied_gamma", 1.0),
                             "emoji": EMOTION_EMOJIS.get(top_em, ""),
                             "crop_dimensions": crop_dims,
                             "probabilities": {k: round(v, 4) for k, v in (probs or {}).items()},
-                            "crop_thumb": thumb_b64
+                            "crop_thumb": thumb_b64,
+                            "model_input_thumb": model_input_b64
                         })
                     else:
                         if idx == 0:
