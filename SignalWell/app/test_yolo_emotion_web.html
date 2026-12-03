@@ -46,6 +46,7 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     overflow-x: clip;
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -280,8 +281,9 @@
   table.data-table th {
     position: sticky; top: 0; background: #101725; text-align: left;
     padding: 8px 10px; color: var(--text-secondary); border-bottom: 1px solid var(--border-glass-bright);
+    overflow-wrap: anywhere;
   }
-  table.data-table td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top; }
+  table.data-table td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top; overflow-wrap: anywhere; word-break: break-word; }
 
   /* Samples & Benchmark Tabs */
   .samples-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
@@ -321,6 +323,10 @@
   .modal-close-icon { background: transparent; border: none; color: var(--text-tertiary); font-size: 1.8rem; cursor: pointer; line-height: 1; }
   .charts-pair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   @media(max-width: 768px) { .charts-pair-grid { grid-template-columns: 1fr; } }
+  .modal-kpi-deck { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  @media(max-width: 900px) { .modal-kpi-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .bench-split-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  @media(max-width: 960px) { .bench-split-grid { grid-template-columns: minmax(0, 1fr); } }
   .chart-box-card { background: #080D16; border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 </style>
 </head>
@@ -350,6 +356,10 @@
       <div class="sys-badge" id="systemStatusBadge">
         <span class="pulse-dot"></span>
         <span id="backendStatusLabel">CONNECTING...</span>
+      </div>
+      <div class="sys-badge" id="viewportZoomBadge" title="Viewport & Browser Zoom Monitor (Use Ctrl+0 in Chrome for 100% default zoom)">
+        <span style="color:var(--text-tertiary)">VIEW:</span>
+        <span id="viewportZoomText" style="color:#10B981">--</span>
       </div>
       <div class="sys-badge">
         <span style="color:var(--text-tertiary)">PROFILE:</span>
@@ -601,20 +611,22 @@
           <label for="ctrlTargetSelect" style="font-size:0.78rem; color:var(--text-secondary);">Attempted:</label>
           <select id="ctrlTargetSelect" class="ctrl-select">
             <option value="Happy">Happy</option>
-            <option value="Sad">Sad</option>
+            <option value="Angry">Angry</option>
             <option value="Disgust">Disgust</option>
+            <option value="Sad">Sad</option>
             <option value="Surprise">Surprise</option>
             <option value="Fear">Fear</option>
-            <option value="Angry">Angry</option>
             <option value="Neutral">Neutral</option>
           </select>
-          <select id="ctrlDurationSelect" class="ctrl-select" title="Testing interval">
-            <option value="5">5s interval</option>
-            <option value="8" selected>8s interval</option>
-            <option value="12">12s interval</option>
+          <select id="ctrlDurationSelect" class="ctrl-select" title="Recording duration (after 3s countdown + 1.5s buffer stabilization)">
+            <option value="5">5s rec</option>
+            <option value="8">8s rec</option>
+            <option value="10" selected>10s rec (Default)</option>
+            <option value="12">12s rec</option>
           </select>
-          <button class="action-btn btn-amber" id="ctrlStartBtn" onclick="startControlledTest()">▶ Start (3s Countdown)</button>
-          <button class="action-btn btn-danger" id="ctrlStopBtn" onclick="stopControlledTest()" disabled>⏹ Stop &amp; Summarize</button>
+          <button class="action-btn btn-amber" id="ctrlStartBtn" onclick="startControlledTest()">▶ Start Trial (3s Prep + 1.5s Stabilize)</button>
+          <button class="action-btn btn-accent" id="ctrlSeqBtn" onclick="startGuidedValidationSequence()">▶ Run 7-Expr Sequence</button>
+          <button class="action-btn btn-danger" id="ctrlStopBtn" onclick="stopControlledTest(true)" disabled>⏹ Stop &amp; Summarize</button>
           <span id="ctrlLiveBadge" style="font-family:'JetBrains Mono',monospace; font-size:0.78rem; color:var(--text-tertiary);">Idle</span>
         </div>
 
@@ -690,7 +702,7 @@
         </tbody>
       </table>
 
-      <div style="display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px;">
+      <div class="bench-split-grid">
         <div style="min-width:0; overflow-x:auto;">
           <h3 style="font-size:0.95rem; font-weight:700; margin-bottom:10px; color:#fff">Per-Class Performance (After: improved_v6)</h3>
           <table class="benchmark-table">
@@ -718,7 +730,7 @@
       <button class="modal-close-icon" onclick="closeEvaluationModal()">&times;</button>
     </div>
 
-    <div class="kpi-deck" style="grid-template-columns: repeat(5, minmax(0, 1fr));">
+    <div class="modal-kpi-deck">
       <div class="kpi-card"><div class="kpi-header">Dominant Emotion</div><div class="kpi-hero-val" id="modalDominantVal" style="font-size:1.3rem">--</div><div class="kpi-meta" id="modalDominantSub">0%</div></div>
       <div class="kpi-card"><div class="kpi-header">Mean Confidence</div><div class="kpi-hero-val" id="modalMeanConfVal" style="font-size:1.3rem">--%</div><div class="kpi-meta">Session mean</div></div>
       <div class="kpi-card"><div class="kpi-header">Uncertain Frames</div><div class="kpi-hero-val" id="modalUncertainVal" style="font-size:1.3rem;color:#06B6D4">0</div><div class="kpi-meta" id="modalUncertainSub">Tracked separately</div></div>
@@ -779,18 +791,25 @@ let barChartObj = null;
 let lerpBox = null;
 let ctrlCountdownTimer = null;
 let ctrlIntervalTimer = null;
+let guidedSequenceActive = false;
+let guidedSequenceQueue = [];
+const VALIDATION_SEQUENCE = ['Happy', 'Angry', 'Disgust', 'Sad', 'Surprise', 'Fear', 'Neutral'];
+const BASELINE_DPR = window.devicePixelRatio || 1;
 
 function getLayoutScalingDiagnostics(stage = 'check') {
   const htmlCs = getComputedStyle(document.documentElement);
   const bodyCs = getComputedStyle(document.body);
   const shellEl = document.querySelector('.app-shell');
   const videoElBox = document.querySelector('.video-container');
+  const vvs = window.visualViewport ? window.visualViewport.scale : 1;
+  const dprRatio = (window.devicePixelRatio || 1) / BASELINE_DPR;
   return {
     stage,
     innerWidth: window.innerWidth,
     innerHeight: window.innerHeight,
     devicePixelRatio: window.devicePixelRatio,
-    visualViewportScale: window.visualViewport ? window.visualViewport.scale : 1,
+    dprRelativeToLoad: Number(dprRatio.toFixed(2)),
+    visualViewportScale: Number(vvs.toFixed(2)),
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
     htmlZoom: htmlCs.zoom || '1',
@@ -801,13 +820,31 @@ function getLayoutScalingDiagnostics(stage = 'check') {
   };
 }
 function logLayoutScaling(stage) {
-  window.__lastLayoutDiag = getLayoutScalingDiagnostics(stage);
-  if (window.__lastLayoutDiag.scrollWidth > window.__lastLayoutDiag.clientWidth + 4) {
-    console.warn('[LayoutDiag] Horizontal overflow detected:', window.__lastLayoutDiag);
+  const diag = getLayoutScalingDiagnostics(stage);
+  window.__lastLayoutDiag = diag;
+  const badge = document.getElementById('viewportZoomText');
+  if (badge) {
+    const zoomPct = Math.round(Math.max(diag.visualViewportScale, diag.dprRelativeToLoad) * 100);
+    if (diag.visualViewportScale > 1.04 || diag.dprRelativeToLoad > 1.08) {
+      badge.textContent = `${diag.innerWidth}px | Zoom ${zoomPct}% (Ctrl+0)`;
+      badge.style.color = '#F59E0B';
+    } else if (diag.innerWidth <= 1100) {
+      badge.textContent = `${diag.innerWidth}px (Stacked)`;
+      badge.style.color = '#06B6D4';
+    } else {
+      badge.textContent = `${diag.innerWidth}px (100%)`;
+      badge.style.color = '#10B981';
+    }
+  }
+  if (diag.scrollWidth > diag.clientWidth + 4) {
+    console.warn('[LayoutDiag] Horizontal overflow detected:', diag);
   }
 }
 window.addEventListener('load', () => logLayoutScaling('load'));
 window.addEventListener('resize', () => logLayoutScaling('resize'));
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', () => logLayoutScaling('visualViewport'));
+}
 
 function buildSpectrumUI() {
   const container = document.getElementById('spectrumList');
@@ -1312,8 +1349,14 @@ function updateTelemetryMeters(data, roundtrip) {
   }
 
   if (data.controlled_test && data.controlled_test.active) {
-    document.getElementById('ctrlLiveBadge').textContent = `Recording [${data.controlled_test.target_expression}]: ${data.controlled_test.sample_count} preds`;
-    document.getElementById('ctrlLiveBadge').style.color = '#F59E0B';
+    const ct = data.controlled_test;
+    if (ct.stabilizing) {
+      document.getElementById('ctrlLiveBadge').textContent = `Stabilizing [${ct.target_expression}] (${ct.stabilize_remaining_sec}s)...`;
+      document.getElementById('ctrlLiveBadge').style.color = '#06B6D4';
+    } else {
+      document.getElementById('ctrlLiveBadge').textContent = `Recording [${ct.target_expression}]: ${ct.sample_count} preds`;
+      document.getElementById('ctrlLiveBadge').style.color = '#F59E0B';
+    }
   }
 }
 
@@ -1330,7 +1373,8 @@ function renderLiveDiagnosticsData(d) {
   const tbody = document.getElementById('liveDiagTableBody');
   if (d.recent && d.recent.length > 0) {
     tbody.innerHTML = d.recent.map(r => {
-      const probStr = Object.entries(r.probabilities || {}).map(([k,v]) => `${k.slice(0,3)}:${v}`).join(' ');
+      const rawMap = r.raw_probabilities || r.probabilities || {};
+      const probStr = Object.entries(rawMap).map(([k,v]) => `${k.slice(0,3)}:${v}`).join(' ');
       const stColor = r.classification_success ? '#10B981' : '#EF4444';
       const uncCol = r.is_uncertain ? '#F59E0B' : '#10B981';
       return `
@@ -1341,7 +1385,7 @@ function renderLiveDiagnosticsData(d) {
           <td>${r.crop_dimensions}</td>
           <td style="color:${stColor}">${r.classification_success ? 'OK' : 'FAIL'}</td>
           <td>Y:${r.yolo_latency_ms} E:${r.inference_latency_ms}</td>
-          <td style="color:var(--text-secondary)">${probStr}</td>
+          <td style="color:var(--text-secondary)" title="Raw 7-class probabilities (%)">${probStr}</td>
         </tr>
       `;
     }).join('');
@@ -1373,32 +1417,69 @@ async function refreshLiveDiagnosticsPanel() {
   } catch (e) {}
 }
 
-/* Controlled Expression Testing Mode (with 3s countdown, fixed interval, sample review, & confusion matrix) */
-async function startControlledTest() {
+/* Controlled Expression Validation Mode (countdown + buffer reset + 1.5s stabilization + recording + 7-expr sequence) */
+function startGuidedValidationSequence() {
   if (!isCamActive) {
     alert('Please click Start Camera first so face crops can be captured.');
     return;
   }
-  const target = document.getElementById('ctrlTargetSelect').value;
-  const intervalSec = parseInt(document.getElementById('ctrlDurationSelect').value || '8', 10);
+  guidedSequenceActive = true;
+  guidedSequenceQueue = [...VALIDATION_SEQUENCE];
+  advanceGuidedValidationSequence();
+}
+
+function advanceGuidedValidationSequence() {
+  if (!guidedSequenceActive || guidedSequenceQueue.length === 0) {
+    guidedSequenceActive = false;
+    document.getElementById('ctrlSeqBtn').disabled = false;
+    const banner = document.getElementById('ctrlCountdownBanner');
+    banner.style.display = 'block';
+    banner.style.background = 'rgba(16,185,129,0.14)';
+    banner.style.borderColor = 'rgba(16,185,129,0.45)';
+    banner.style.color = '#10B981';
+    banner.textContent = '✓ Guided 7-Expression Validation Sequence completed! Inspect trial statistics, raw vs smoothed agreement, and matrix below.';
+    return;
+  }
+  const nextExpr = guidedSequenceQueue.shift();
+  document.getElementById('ctrlTargetSelect').value = nextExpr;
+  startControlledTest(nextExpr, true);
+}
+
+async function startControlledTest(overrideTarget = null, fromSequence = false) {
+  if (!isCamActive) {
+    alert('Please click Start Camera first so face crops can be captured.');
+    return;
+  }
+  if (!fromSequence) {
+    guidedSequenceActive = false;
+    guidedSequenceQueue = [];
+  }
+  const target = overrideTarget || document.getElementById('ctrlTargetSelect').value;
+  const intervalSec = parseInt(document.getElementById('ctrlDurationSelect').value || '10', 10);
+  const stabilizeSec = 1.5;
   const banner = document.getElementById('ctrlCountdownBanner');
+  const seqProgress = guidedSequenceActive ? ` [Step ${VALIDATION_SEQUENCE.length - guidedSequenceQueue.length}/${VALIDATION_SEQUENCE.length}]` : '';
 
   if (ctrlCountdownTimer) clearInterval(ctrlCountdownTimer);
   if (ctrlIntervalTimer) clearInterval(ctrlIntervalTimer);
 
   document.getElementById('ctrlStartBtn').disabled = true;
+  document.getElementById('ctrlSeqBtn').disabled = true;
   document.getElementById('ctrlStopBtn').disabled = false;
 
   let prepLeft = 3;
   banner.style.display = 'block';
-  banner.textContent = `Prepare expression [${target}]... recording starts in ${prepLeft}s`;
+  banner.style.background = 'rgba(245,158,11,0.14)';
+  banner.style.borderColor = 'rgba(245,158,11,0.45)';
+  banner.style.color = '#F59E0B';
+  banner.textContent = `Prepare expression [${target}]${seqProgress}... recording starts in ${prepLeft}s`;
   document.getElementById('ctrlLiveBadge').textContent = `Countdown ${prepLeft}s...`;
   document.getElementById('ctrlLiveBadge').style.color = '#F59E0B';
 
   ctrlCountdownTimer = setInterval(async () => {
     prepLeft -= 1;
     if (prepLeft > 0) {
-      banner.textContent = `Prepare expression [${target}]... recording starts in ${prepLeft}s`;
+      banner.textContent = `Prepare expression [${target}]${seqProgress}... recording starts in ${prepLeft}s`;
       document.getElementById('ctrlLiveBadge').textContent = `Countdown ${prepLeft}s...`;
       return;
     }
@@ -1407,32 +1488,45 @@ async function startControlledTest() {
 
     await fetch('/api/controlled_test/start', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ target_expression: target, interval_sec: intervalSec })
+      body: JSON.stringify({ target_expression: target, interval_sec: intervalSec, stabilization_sec: stabilizeSec })
     });
 
-    let recLeft = intervalSec;
-    banner.style.background = 'rgba(16,185,129,0.14)';
-    banner.style.borderColor = 'rgba(16,185,129,0.45)';
-    banner.style.color = '#10B981';
-    banner.textContent = `● CAPTURING [${target}] — Hold expression (${recLeft}s remaining)`;
-    document.getElementById('ctrlLiveBadge').textContent = `Recording [${target}] (${recLeft}s)...`;
+    // Brief 1.5s stabilization window while previous smoothing buffer resets cleanly
+    banner.style.background = 'rgba(6,182,212,0.14)';
+    banner.style.borderColor = 'rgba(6,182,212,0.45)';
+    banner.style.color = '#06B6D4';
+    banner.textContent = `⟳ STABILIZING [${target}]${seqProgress} — Buffer cleared, hold expression cleanly (${stabilizeSec}s warm-up)...`;
 
-    ctrlIntervalTimer = setInterval(() => {
-      recLeft -= 1;
-      if (recLeft > 0) {
-        banner.textContent = `● CAPTURING [${target}] — Hold expression (${recLeft}s remaining)`;
-      } else {
-        clearInterval(ctrlIntervalTimer);
-        ctrlIntervalTimer = null;
-        stopControlledTest();
-      }
-    }, 1000);
+    setTimeout(() => {
+      if (!document.getElementById('ctrlStopBtn') || document.getElementById('ctrlStopBtn').disabled) return;
+      let recLeft = intervalSec;
+      banner.style.background = 'rgba(16,185,129,0.14)';
+      banner.style.borderColor = 'rgba(16,185,129,0.45)';
+      banner.style.color = '#10B981';
+      banner.textContent = `● CAPTURING [${target}]${seqProgress} — Hold expression (${recLeft}s remaining)`;
+      document.getElementById('ctrlLiveBadge').textContent = `Recording [${target}] (${recLeft}s)...`;
+
+      ctrlIntervalTimer = setInterval(() => {
+        recLeft -= 1;
+        if (recLeft > 0) {
+          banner.textContent = `● CAPTURING [${target}]${seqProgress} — Hold expression (${recLeft}s remaining)`;
+        } else {
+          clearInterval(ctrlIntervalTimer);
+          ctrlIntervalTimer = null;
+          stopControlledTest(false);
+        }
+      }, 1000);
+    }, Math.round(stabilizeSec * 1000));
   }, 1000);
 }
 
-async function stopControlledTest() {
+async function stopControlledTest(userCancelled = true) {
   if (ctrlCountdownTimer) { clearInterval(ctrlCountdownTimer); ctrlCountdownTimer = null; }
   if (ctrlIntervalTimer) { clearInterval(ctrlIntervalTimer); ctrlIntervalTimer = null; }
+  if (userCancelled) {
+    guidedSequenceActive = false;
+    guidedSequenceQueue = [];
+  }
   const banner = document.getElementById('ctrlCountdownBanner');
   banner.style.display = 'none';
   banner.style.background = 'rgba(245,158,11,0.14)';
@@ -1442,10 +1536,14 @@ async function stopControlledTest() {
   const res = await fetch('/api/controlled_test/stop', { method: 'POST', body: '{}' });
   const data = await res.json();
   document.getElementById('ctrlStartBtn').disabled = false;
+  document.getElementById('ctrlSeqBtn').disabled = guidedSequenceActive;
   document.getElementById('ctrlStopBtn').disabled = true;
   document.getElementById('ctrlLiveBadge').textContent = 'Idle';
   document.getElementById('ctrlLiveBadge').style.color = 'var(--text-tertiary)';
   renderControlledReport(data.report);
+  if (!userCancelled && guidedSequenceActive) {
+    setTimeout(() => advanceGuidedValidationSequence(), 700);
+  }
 }
 
 async function toggleControlledSampleValid(testId, sampleId, valid) {
@@ -1469,16 +1567,19 @@ function renderControlledReport(rep) {
   if (!rep || !rep.completed_tests || rep.completed_tests.length === 0) return;
   const tbody = document.getElementById('ctrlResultsBody');
   tbody.innerHTML = rep.completed_tests.slice().reverse().map(t => {
+    const rawAvgMap = t.average_raw_probabilities_pct || t.average_probabilities_pct;
+    const rawAvgStr = Object.entries(rawAvgMap).map(([k,v]) => `${k.slice(0,3)}:${v}%`).join(' ');
     const avgStr = Object.entries(t.average_probabilities_pct).map(([k,v]) => `${k.slice(0,3)}:${v}%`).join(' ');
     const distStr = Object.entries(t.prediction_distribution_smoothed || {}).map(([k,v]) => `${k}:${v.count}(${v.percentage}%)`).join(', ');
     const stabStr = (typeof t.prediction_stability_pct === 'number') ? ` | Stab:${t.prediction_stability_pct}%` : '';
+    const uncPctStr = (typeof t.uncertain_pct === 'number') ? ` (${t.uncertain_pct}%)` : '';
     return `
       <tr>
         <td><strong>${t.manual_attempted_expression}</strong><div style="color:var(--text-tertiary)">${t.profile}${stabStr}</div></td>
-        <td>${t.prediction_count}<div style="color:var(--text-tertiary);font-size:0.70rem;">Unc:${t.uncertain_count ?? 0} | Disc:${t.discarded_count ?? 0}</div></td>
+        <td>${t.prediction_count}<div style="color:var(--text-tertiary);font-size:0.70rem;">Unc:${t.uncertain_count ?? 0}${uncPctStr} | Disc:${t.discarded_count ?? 0}</div></td>
         <td>${t.most_frequently_predicted_raw} / <strong>${t.most_frequently_predicted_smoothed}</strong></td>
         <td>Raw:${t.attempted_label_agreement_raw_pct}% (${t.attempted_match_raw_count ?? 0}/${t.prediction_count})<br>Sm:${t.attempted_label_agreement_smoothed_pct}%</td>
-        <td><div>${avgStr}</div><div style="color:var(--text-secondary);margin-top:3px;">Dist: ${distStr}</div></td>
+        <td><div><strong>Raw Avg:</strong> ${rawAvgStr}</div><div style="color:var(--text-secondary);margin-top:2px;">Sm Avg: ${avgStr}</div><div style="color:var(--text-tertiary);margin-top:2px;">Dist: ${distStr}</div></td>
       </tr>
     `;
   }).join('');
@@ -1603,6 +1704,7 @@ async function evaluatePhotoSample(id, filename) {
 }
 
 async function runBenchmarkAllPhotos() {
+  renderSamplesGallery();
   for (const s of AUTHENTIC_SAMPLES) await evaluatePhotoSample(s.id, s.filename);
 }
 

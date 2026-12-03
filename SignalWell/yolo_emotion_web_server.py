@@ -305,9 +305,14 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
         if url.path == "/api/controlled_test/start":
             target = payload.get("target_expression", "Happy")
-            interval_sec = int(payload.get("interval_sec", 8))
-            res = diag_logger.start_controlled_test(target, interval_sec=interval_sec)
-            face_ema_tracker.clear()
+            interval_sec = int(payload.get("interval_sec", 10))
+            stabilization_sec = float(payload.get("stabilization_sec", 1.5))
+            with inference_lock:
+                face_ema_tracker.clear()
+                classifier.reset_temporal_state()
+            res = diag_logger.start_controlled_test(
+                target, interval_sec=interval_sec, stabilization_sec=stabilization_sec
+            )
             self._send_json(res)
             return
 
@@ -371,7 +376,9 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
         if url.path == "/api/session/start":
             dur = int(payload.get("duration", 60))
             evaluator.start_session(duration_sec=dur)
-            face_ema_tracker.clear()
+            with inference_lock:
+                face_ema_tracker.clear()
+                classifier.reset_temporal_state()
             self._send_json({"status": "started", "sessionId": evaluator.session_id, "duration": dur})
             return
 
@@ -395,7 +402,9 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
         if url.path == "/api/session/reset":
             evaluator.reset_session()
-            face_ema_tracker.clear()
+            with inference_lock:
+                face_ema_tracker.clear()
+                classifier.reset_temporal_state()
             self._send_json({"status": "reset"})
             return
 
@@ -511,6 +520,10 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                         second_em = dbg.get("single_frame_top2", dbg.get("top2_candidate", ""))
                         second_conf = float(dbg.get("single_frame_top2_confidence", 0.0))
 
+                        raw_probs = dbg.get("single_frame_probs") or probs
+                        raw_margin = float(dbg.get("raw_top2_margin", top2_margin))
+                        raw_is_unc = bool(dbg.get("raw_is_uncertain", is_uncertain))
+
                         if idx == 0:
                             tot_so_far = (time.perf_counter() - t0) * 1000.0
                             primary_diag_entry = diag_logger.record_inference(
@@ -526,9 +539,12 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                                 crop_dimensions=crop_dims,
                                 profile=classifier.profile_name,
                                 raw_logits=dbg.get("raw_logits_list"),
+                                raw_probabilities=raw_probs,
                                 raw_confidence=raw_conf,
                                 top2_margin=top2_margin,
+                                raw_top2_margin=raw_margin,
                                 is_uncertain=is_uncertain,
+                                raw_is_uncertain=raw_is_unc,
                                 uncertainty_status=unc_status,
                                 crop_thumb=thumb_b64 if (diag_logger.controlled_active or diag_logger.input_diag_enabled) else "",
                                 second_prediction=second_em,
@@ -572,6 +588,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                             "emoji": EMOTION_EMOJIS.get(top_em, ""),
                             "crop_dimensions": crop_dims,
                             "probabilities": {k: round(v, 4) for k, v in (probs or {}).items()},
+                            "raw_probabilities": {k: round(v, 4) for k, v in (raw_probs or {}).items()},
                             "crop_thumb": thumb_b64,
                             "model_input_thumb": model_input_b64
                         })
@@ -623,6 +640,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                 if evaluator.state == "RUNNING":
                     evaluator.record_frame(has_face=False)
                 face_ema_tracker.clear()
+                classifier.reset_temporal_state()
 
         is_completed = False
         if evaluator.is_time_up():
@@ -638,6 +656,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
         total_ms = (t1 - t0) * 1000.0
         sess_snap = evaluator.get_status_snapshot()
 
+        live_snap = diag_logger.get_live_snapshot(limit=12, active_profile=classifier.profile_name)
         resp = {
             "has_face": len(faces) > 0,
             "face_count": len(faces),
@@ -646,13 +665,9 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             "cls_latency_ms": round(cls_total_ms, 1),
             "total_latency_ms": round(total_ms, 1),
             "diag_entry": primary_diag_entry,
-            "recent_diag": diag_logger.get_live_snapshot(limit=12, active_profile=classifier.profile_name)["recent"],
-            "performance": diag_logger.get_performance_summary(active_profile=classifier.profile_name),
-            "controlled_test": {
-                "active": diag_logger.controlled_active,
-                "target_expression": diag_logger.controlled_target,
-                "sample_count": len(diag_logger.controlled_samples)
-            },
+            "recent_diag": live_snap["recent"],
+            "performance": live_snap["performance"],
+            "controlled_test": live_snap["controlled_test"],
             "session": {
                 "state": sess_snap["state"],
                 "session_id": sess_snap["sessionId"],

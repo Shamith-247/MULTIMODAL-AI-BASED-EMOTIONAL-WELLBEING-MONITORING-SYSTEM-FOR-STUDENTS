@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T22:48:35",
+  "generated_at": "2026-12-03T20:38:29",
   "model_architecture": "nn.Sequential(InceptionResnetV1(pretrained=None, classify=False), Dropout(0.4), Linear(512, 7))",
   "checkpoint_details": {
     "checkpoint_path": "C:\\Users\\shamith\\OneDrive\\Desktop\\projects\\SignalWell_project\\models\\face_model_v6_calibrated.onnx",

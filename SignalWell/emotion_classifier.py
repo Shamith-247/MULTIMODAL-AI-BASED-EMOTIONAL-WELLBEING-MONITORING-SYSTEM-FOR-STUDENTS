@@ -213,6 +213,11 @@ class FacialEmotionClassifier:
         self.neutral_idx = self.labels.index("neutral") if "neutral" in self.labels else 4
         self.disgust_idx = self.labels.index("disgust") if "disgust" in self.labels else 1
 
+    def reset_temporal_state(self):
+        """Clears internal temporal smoothing/uncertainty hysteresis flags between trials or sessions."""
+        self._uncertain_active = False
+        self._unc_streak = 0
+
     def set_profile(self, profile_name: str):
         """Switches active classifier profile ('improved_v6', 'baseline_v6', or 'pure_raw_v6')."""
         if profile_name not in PROFILES:
@@ -231,6 +236,7 @@ class FacialEmotionClassifier:
         self.disgust_boost = cfg["disgust_boost"]
         self.uncertainty_threshold = cfg["uncertainty_threshold"]
         self.uncertainty_margin = cfg["uncertainty_margin"]
+        self.reset_temporal_state()
         self._load_model(
             None,
             preferred_ckpt=cfg["checkpoint"],
@@ -553,13 +559,30 @@ class FacialEmotionClassifier:
         single_frame_top2 = single_frame_ranked[1][0] if len(single_frame_ranked) > 1 else ""
         single_frame_top2_conf = float(single_frame_ranked[1][1]) if len(single_frame_ranked) > 1 else 0.0
 
-        # Temporal Exponential Moving Average (EMA) smoothing
+        # Single-frame (raw) uncertainty metrics
+        raw_top2_margin = single_frame_conf - single_frame_top2_conf
+        raw_tie_margin = (self.uncertainty_margin > 0.0 and raw_top2_margin < self.uncertainty_margin)
+        raw_low_conf = (
+            self.uncertainty_threshold > 0.0
+            and single_frame_conf < self.uncertainty_threshold
+            and raw_top2_margin < 0.12
+        )
+        raw_is_uncertain = bool(raw_tie_margin or raw_low_conf)
+
+        # Shift-adaptive Temporal EMA smoothing:
+        # Smooths jitter during steady holds (L1 <= 0.35 -> base ema_alpha) while responding quickly
+        # during genuine expression transitions (L1 >= 0.85 -> alpha up to 0.72) without hiding raw outputs.
+        l1_shift = 0.0
+        eff_alpha = 1.0
         if prev_ema is not None and isinstance(prev_ema, dict):
+            l1_shift = sum(abs(mapped_probs.get(k, 0.0) - prev_ema.get(k, mapped_probs.get(k, 0.0))) for k in DISPLAY_CLASSES)
+            shift_ratio = min(1.0, max(0.0, (l1_shift - 0.35) / 0.50))
+            eff_alpha = min(0.72, self.ema_alpha + shift_ratio * (0.72 - self.ema_alpha))
             smoothed_probs = {}
             for k in DISPLAY_CLASSES:
                 cur_val = mapped_probs.get(k, 0.0)
                 prev_val = prev_ema.get(k, cur_val)
-                smoothed_probs[k] = self.ema_alpha * cur_val + (1.0 - self.ema_alpha) * prev_val
+                smoothed_probs[k] = eff_alpha * cur_val + (1.0 - eff_alpha) * prev_val
             total_sum = sum(smoothed_probs.values()) or 1.0
             final_probs = {k: v / total_sum for k, v in smoothed_probs.items()}
         else:
@@ -576,29 +599,17 @@ class FacialEmotionClassifier:
             and confidence < self.uncertainty_threshold
             and top2_margin < 0.12
         )
-        inst_uncertain = bool(tie_margin or low_conf_no_lead)
+        # Immediate, direct uncertainty decision (no 2-frame lag hysteresis mislabeling low-margin frames Confident)
+        is_uncertain = bool(tie_margin or low_conf_no_lead)
+        self._uncertain_active = is_uncertain
+        self._unc_streak = 0
 
-        # 2-frame consecutive confirmation hysteresis when EMA streaming is active (prev_ema provided)
-        if prev_ema is not None:
-            if inst_uncertain != self._uncertain_active:
-                self._unc_streak += 1
-                if self._unc_streak >= 2:
-                    self._uncertain_active = inst_uncertain
-                    self._unc_streak = 0
-            else:
-                self._unc_streak = 0
-            is_uncertain = self._uncertain_active
-        else:
-            self._uncertain_active = inst_uncertain
-            self._unc_streak = 0
-            is_uncertain = inst_uncertain
-
-        if is_uncertain and tie_margin:
+        if is_uncertain and tie_margin and low_conf_no_lead:
+            uncertainty_status = f"Uncertain (Low Conf {confidence*100:.1f}% & Low Δ={top2_margin*100:.1f}%)"
+        elif is_uncertain and tie_margin:
             uncertainty_status = f"Uncertain (Close Top-2: {candidate_emotion} vs {top2_emotion}, Δ={top2_margin*100:.1f}%)"
         elif is_uncertain and low_conf_no_lead:
             uncertainty_status = f"Uncertain (Low Conf {confidence*100:.1f}% < {self.uncertainty_threshold*100:.0f}%, Δ={top2_margin*100:.1f}%)"
-        elif is_uncertain:
-            uncertainty_status = f"Uncertain (Hysteresis Hold, Δ={top2_margin*100:.1f}%)"
         else:
             uncertainty_status = "Confident"
 
@@ -626,9 +637,14 @@ class FacialEmotionClassifier:
             "single_frame_confidence": round(single_frame_conf, 4),
             "single_frame_top2": single_frame_top2,
             "single_frame_top2_confidence": round(single_frame_top2_conf, 4),
+            "single_frame_probs": {k: round(v, 4) for k, v in mapped_probs.items()},
+            "raw_top2_margin": round(raw_top2_margin, 4),
+            "raw_is_uncertain": raw_is_uncertain,
             "raw_confidence": round(raw_confidence, 4),
             "calibrated_probs": {k: round(v, 4) for k, v in mapped_probs.items()},
             "final_probs": {k: round(v, 4) for k, v in final_probs.items()},
+            "effective_ema_alpha": round(eff_alpha, 3),
+            "ema_l1_shift": round(l1_shift, 4),
             "top1_candidate": candidate_emotion,
             "top2_candidate": top2_emotion,
             "top2_margin": round(top2_margin, 4),
@@ -718,8 +734,8 @@ class FacialEmotionClassifier:
           A: Original YOLO crop without enhancement
           B: Original YOLO crop + Gamma 1.35
           C: Original YOLO crop + CLAHE contrast enhancement
-          D: Training-matched ROI (0.68x0.83) without enhancement (active improved_v6)
-          E: Training-matched ROI (0.68x0.83) + Gamma 1.35
+          D: Active profile ROI trim without enhancement
+          E: Active profile ROI trim + Gamma 1.35
         """
         if face_crop_bgr is None or face_crop_bgr.size == 0 or (self.model is None and self.ort_session is None):
             return None

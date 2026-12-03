@@ -49,6 +49,9 @@ class DiagnosticLogger:
         self.controlled_active = False
         self.controlled_target = None
         self.controlled_started_at = 0.0
+        self.controlled_stabilize_until = 0.0
+        self.controlled_interval_sec = 10
+        self.controlled_stabilization_sec = 1.5
         self.controlled_samples = []
         self.controlled_history = []  # Completed tests across expressions
 
@@ -75,9 +78,12 @@ class DiagnosticLogger:
                          crop_dimensions: str,
                          profile: str = "improved_v6",
                          raw_logits: list = None,
+                          raw_probabilities: dict = None,
                          raw_confidence: float = None,
                          top2_margin: float = None,
+                         raw_top2_margin: float = None,
                          is_uncertain: bool = False,
+                         raw_is_uncertain: bool = False,
                          uncertainty_status: str = "Confident",
                          crop_thumb: str = "",
                          second_prediction: str = "",
@@ -86,23 +92,24 @@ class DiagnosticLogger:
                          model_input_thumb: str = ""):
         """
         Records a single inference cycle (success or failure) with exact measured outputs.
-        Probabilities and confidence are recorded as 0-100 percentages rounded to 1 decimal.
+        Keeps raw single-frame probabilities/predictions strictly separate from smoothed probabilities/predictions.
         """
         now_ts = time.time()
         mmss = self._format_elapsed_mmss(now_ts)
         iso = datetime.now().isoformat(timespec="seconds")
 
-        probs_pct = {}
-        if probabilities and isinstance(probabilities, dict):
-            for c in DISPLAY_CLASSES:
-                probs_pct[c] = round(float(probabilities.get(c, 0.0)) * 100.0, 1)
-        else:
-            for c in DISPLAY_CLASSES:
-                probs_pct[c] = 0.0
+        def _to_pct_dict(prob_map):
+            if prob_map and isinstance(prob_map, dict):
+                return {c: round(float(prob_map.get(c, 0.0)) * 100.0, 1) for c in DISPLAY_CLASSES}
+            return {c: 0.0 for c in DISPLAY_CLASSES}
+
+        probs_pct = _to_pct_dict(probabilities)
+        raw_probs_pct = _to_pct_dict(raw_probabilities) if raw_probabilities else dict(probs_pct)
 
         conf_pct = round(float(confidence or 0.0) * 100.0, 1)
         raw_conf_pct = round(float(raw_confidence if raw_confidence is not None else (confidence or 0.0)) * 100.0, 1)
         margin_pct = round(float(top2_margin if top2_margin is not None else 0.0) * 100.0, 1)
+        raw_margin_pct = round(float(raw_top2_margin if raw_top2_margin is not None else (top2_margin or 0.0)) * 100.0, 1)
 
         entry = {
             "timestamp": mmss,
@@ -115,13 +122,18 @@ class DiagnosticLogger:
             "second_prediction": second_prediction,
             "second_confidence": round(float(second_confidence or 0.0) * 100.0, 1),
             "top2_margin_pct": margin_pct,
+            "raw_top2_margin_pct": raw_margin_pct,
             "is_uncertain": bool(is_uncertain),
+            "raw_is_uncertain": bool(raw_is_uncertain),
             "uncertainty_status": uncertainty_status or "Confident",
             "probabilities": probs_pct,
+            "raw_probabilities": raw_probs_pct,
+            "smoothed_probabilities": probs_pct,
             "inference_latency_ms": round(float(inference_latency_ms), 1),
             "yolo_latency_ms": round(float(yolo_latency_ms), 1),
             "total_latency_ms": round(float(total_latency_ms), 1),
             "crop_dimensions": crop_dimensions or "0x0",
+            "preprocessing_config": preprocessing_config or {},
             "classification_success": bool(classification_success),
             "has_face": bool(has_face),
             "profile": profile
@@ -146,7 +158,7 @@ class DiagnosticLogger:
 
             self.records.append(entry)
 
-            if self.controlled_active and classification_success:
+            if self.controlled_active and classification_success and now_ts >= self.controlled_stabilize_until:
                 ctrl_sample = {
                     **entry,
                     "sample_id": len(self.controlled_samples) + 1,
@@ -250,9 +262,11 @@ class DiagnosticLogger:
             latest = recent[-1] if recent else None
             ctrl_status = {
                 "active": self.controlled_active,
+                "stabilizing": bool(self.controlled_active and time.time() < self.controlled_stabilize_until),
+                "stabilize_remaining_sec": round(max(0.0, self.controlled_stabilize_until - time.time()), 1) if self.controlled_active else 0.0,
                 "target_expression": self.controlled_target,
                 "sample_count": len(self.controlled_samples),
-                "elapsed_sec": round(time.time() - self.controlled_started_at, 1) if self.controlled_active else 0.0
+                "elapsed_sec": round(max(0.0, time.time() - max(self.controlled_started_at, self.controlled_stabilize_until)), 1) if self.controlled_active else 0.0
             }
         return {
             "latest": latest,
@@ -271,8 +285,11 @@ class DiagnosticLogger:
             out_path = os.path.join(REPORTS_DIR, "live_prediction_log.csv")
             headers = [
                 "timestamp", "iso_timestamp", "profile", "has_face", "classification_success",
-                "crop_dimensions", "raw_prediction", "smoothed_prediction", "confidence",
+                "crop_dimensions", "raw_prediction", "raw_confidence",
+                "smoothed_prediction", "smoothed_confidence", "top2_margin_pct",
+                "is_uncertain", "uncertainty_status",
                 "yolo_latency_ms", "inference_latency_ms", "total_latency_ms",
+                "raw_Happy", "raw_Sad", "raw_Disgust", "raw_Surprise", "raw_Fear", "raw_Angry", "raw_Neutral",
                 "Happy", "Sad", "Disgust", "Surprise", "Fear", "Angry", "Neutral"
             ]
             with open(out_path, "w", newline="", encoding="utf-8") as f:
@@ -280,11 +297,17 @@ class DiagnosticLogger:
                 writer.writerow(headers)
                 for r in snapshot:
                     p = r.get("probabilities", {})
+                    rp = r.get("raw_probabilities", p)
                     writer.writerow([
                         r["timestamp"], r["iso_timestamp"], r.get("profile", ""),
                         r["has_face"], r["classification_success"], r["crop_dimensions"],
-                        r["raw_prediction"], r["smoothed_prediction"], r["confidence"],
+                        r["raw_prediction"], r.get("raw_confidence", r["confidence"]),
+                        r["smoothed_prediction"], r.get("smoothed_confidence", r["confidence"]),
+                        r.get("top2_margin_pct", 0.0), r.get("is_uncertain", False),
+                        r.get("uncertainty_status", "Confident"),
                         r["yolo_latency_ms"], r["inference_latency_ms"], r["total_latency_ms"],
+                        rp.get("Happy", 0.0), rp.get("Sad", 0.0), rp.get("Disgust", 0.0),
+                        rp.get("Surprise", 0.0), rp.get("Fear", 0.0), rp.get("Angry", 0.0), rp.get("Neutral", 0.0),
                         p.get("Happy", 0.0), p.get("Sad", 0.0), p.get("Disgust", 0.0),
                         p.get("Surprise", 0.0), p.get("Fear", 0.0), p.get("Angry", 0.0),
                         p.get("Neutral", 0.0)
@@ -305,20 +328,25 @@ class DiagnosticLogger:
     # =========================================================================
     # CONTROLLED EXPRESSION TESTING MODE (SECTION 4 / PART 2)
     # =========================================================================
-    def start_controlled_test(self, target_expression: str, interval_sec: int = 8):
+    def start_controlled_test(self, target_expression: str, interval_sec: int = 10, stabilization_sec: float = 1.5):
         if target_expression not in DISPLAY_CLASSES:
             target_expression = "Neutral"
+        now_ts = time.time()
+        stab_s = max(0.0, float(stabilization_sec))
         with self._lock:
             self.controlled_active = True
             self.controlled_target = target_expression
-            self.controlled_started_at = time.time()
+            self.controlled_started_at = now_ts
+            self.controlled_stabilization_sec = stab_s
+            self.controlled_stabilize_until = now_ts + stab_s
             self.controlled_interval_sec = int(interval_sec)
             self.controlled_samples = []
         return {
             "status": "running",
             "manual_target_label": target_expression,
             "interval_sec": int(interval_sec),
-            "note": "Manual testing label (attempted expression), NOT verified ground truth."
+            "stabilization_sec": stab_s,
+            "note": "Manual testing label (attempted expression), NOT verified ground truth. Buffer cleared with brief stabilization period."
         }
 
     @staticmethod
@@ -335,10 +363,18 @@ class DiagnosticLogger:
         most_freq_smooth = smooth_counts.most_common(1)[0][0] if smooth_counts else "None"
 
         avg_probs = {}
+        avg_raw_probs = {}
         for c in DISPLAY_CLASSES:
             avg_probs[c] = round(
                 sum(s["probabilities"].get(c, 0.0) for s in valid_samples) / n, 2
             ) if n > 0 else 0.0
+            avg_raw_probs[c] = round(
+                sum(s.get("raw_probabilities", s["probabilities"]).get(c, 0.0) for s in valid_samples) / n, 2
+            ) if n > 0 else 0.0
+
+        uncertain_raw_cnt = sum(1 for s in valid_samples if s.get("raw_is_uncertain"))
+        crop_dims_seen = sorted({s.get("crop_dimensions", "0x0") for s in valid_samples if s.get("crop_dimensions")})
+        prep_cfg = valid_samples[0].get("preprocessing_config", {}) if n > 0 else {}
 
         distribution = {}
         for cls_name, cnt in smooth_counts.items():
@@ -371,13 +407,18 @@ class DiagnosticLogger:
             "discarded_count": discarded_count,
             "uncertain_count": uncertain_cnt,
             "uncertain_pct": round((uncertain_cnt / n) * 100.0, 2) if n > 0 else 0.0,
+            "uncertain_raw_count": uncertain_raw_cnt,
+            "crop_dimensions_seen": crop_dims_seen,
+            "preprocessing_config": prep_cfg,
             "most_frequently_predicted_raw": most_freq_raw,
             "most_frequently_predicted_smoothed": most_freq_smooth,
             "attempted_match_raw_count": raw_agree,
             "attempted_match_smoothed_count": smooth_agree,
             "prediction_stability_pct": stability_pct,
             "consecutive_transitions": transitions,
+            "average_raw_probabilities_pct": avg_raw_probs,
             "average_probabilities_pct": avg_probs,
+            "average_smoothed_probabilities_pct": avg_probs,
             "prediction_distribution_smoothed": distribution,
             "raw_distribution_counts": dict(raw_counts),
             "attempted_label_agreement_raw_pct": round((raw_agree / n) * 100.0, 2) if n > 0 else 0.0,
@@ -501,11 +542,12 @@ class DiagnosticLogger:
 
         headers = [
             "test_id", "timestamp", "profile", "manual_attempted_expression", "is_verified_ground_truth",
-            "duration_sec", "prediction_count", "discarded_count", "uncertain_count",
+            "duration_sec", "prediction_count", "discarded_count", "uncertain_count", "uncertain_pct",
             "attempted_match_raw_count", "attempted_match_smoothed_count",
             "most_frequently_predicted_raw", "most_frequently_predicted_smoothed",
             "prediction_stability_pct", "consecutive_transitions",
             "attempted_label_agreement_raw_pct", "attempted_label_agreement_smoothed_pct",
+            "raw_avg_Happy", "raw_avg_Sad", "raw_avg_Disgust", "raw_avg_Surprise", "raw_avg_Fear", "raw_avg_Angry", "raw_avg_Neutral",
             "avg_Happy", "avg_Sad", "avg_Disgust", "avg_Surprise", "avg_Fear", "avg_Angry", "avg_Neutral"
         ]
         with open(csv_path, "w", newline="", encoding="utf-8") as f:
@@ -513,13 +555,17 @@ class DiagnosticLogger:
             w.writerow(headers)
             for t in self.controlled_history:
                 ap = t["average_probabilities_pct"]
+                arp = t.get("average_raw_probabilities_pct", ap)
                 w.writerow([
                     t["test_id"], t["timestamp"], t["profile"], t["manual_attempted_expression"], False,
-                    t["duration_sec"], t["prediction_count"], t.get("discarded_count", 0), t.get("uncertain_count", 0),
+                    t["duration_sec"], t["prediction_count"], t.get("discarded_count", 0),
+                    t.get("uncertain_count", 0), t.get("uncertain_pct", 0.0),
                     t.get("attempted_match_raw_count", 0), t.get("attempted_match_smoothed_count", 0),
                     t["most_frequently_predicted_raw"], t["most_frequently_predicted_smoothed"],
                     t.get("prediction_stability_pct", 0.0), t.get("consecutive_transitions", 0),
                     t["attempted_label_agreement_raw_pct"], t["attempted_label_agreement_smoothed_pct"],
+                    arp.get("Happy", 0.0), arp.get("Sad", 0.0), arp.get("Disgust", 0.0),
+                    arp.get("Surprise", 0.0), arp.get("Fear", 0.0), arp.get("Angry", 0.0), arp.get("Neutral", 0.0),
                     ap.get("Happy", 0.0), ap.get("Sad", 0.0), ap.get("Disgust", 0.0),
                     ap.get("Surprise", 0.0), ap.get("Fear", 0.0), ap.get("Angry", 0.0), ap.get("Neutral", 0.0)
                 ])

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T22:48:35",
+  "generated_at": "2026-12-03T20:38:29",
   "dataset_note": "Independent local test photos in SignalWell/app/test_photos/ (N=4 covering Angry, Neutral, Disgust, Surprise). No full 7-class benchmark dataset (e.g., RAF-DB test split or FER2013) is stored locally; Happy, Sad, and Fear have 0 local test photos.",
   "before_baseline_v6": {
     "profile": "baseline_v6",
@@ -186,10 +186,10 @@
       ]
     },
     "performance": {
-      "avg_yolo_latency_ms": 897.7,
-      "avg_emotion_latency_ms": 650.7,
-      "avg_total_latency_ms": 1549.3,
-      "estimated_fps": 0.65,
+      "avg_yolo_latency_ms": 315.9,
+      "avg_emotion_latency_ms": 208.2,
+      "avg_total_latency_ms": 524.9,
+      "estimated_fps": 1.9,
       "successful_classifications": 4,
       "failed_classifications": 0
     },
@@ -206,9 +206,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "690x690",
-        "yolo_latency_ms": 576.1,
-        "emotion_latency_ms": 303.3,
-        "total_latency_ms": 879.7,
+        "yolo_latency_ms": 202.7,
+        "emotion_latency_ms": 233.4,
+        "total_latency_ms": 436.3,
         "probabilities_pct": {
           "Angry": 3.4,
           "Disgust": 12.37,
@@ -231,9 +231,9 @@
         "displayed_exact_match": true,
         "top1_argmax_match": true,
         "crop_dimensions": "679x679",
-        "yolo_latency_ms": 2261.3,
-        "emotion_latency_ms": 1072.9,
-        "total_latency_ms": 3335.4,
+        "yolo_latency_ms": 460.7,
+        "emotion_latency_ms": 162.2,
+        "total_latency_ms": 623.9,
         "probabilities_pct": {
           "Angry": 2.49,
           "Disgust": 10.6,
@@ -256,9 +256,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "650x650",
-        "yolo_latency_ms": 518.5,
-        "emotion_latency_ms": 766.3,
-        "total_latency_ms": 1286.0,
+        "yolo_latency_ms": 476.8,
+        "emotion_latency_ms": 224.5,
+        "total_latency_ms": 702.4,
         "probabilities_pct": {
           "Angry": 4.46,
           "Disgust": 19.31,
@@ -281,9 +281,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "630x630",
-        "yolo_latency_ms": 234.8,
-        "emotion_latency_ms": 460.2,
-        "total_latency_ms": 696.2,
+        "yolo_latency_ms": 123.2,
+        "emotion_latency_ms": 212.8,
+        "total_latency_ms": 337.1,
         "probabilities_pct": {
           "Angry": 2.65,
           "Disgust": 9.47,
@@ -481,10 +481,10 @@
       ]
     },
     "performance": {
-      "avg_yolo_latency_ms": 221.7,
-      "avg_emotion_latency_ms": 317.2,
-      "avg_total_latency_ms": 539.8,
-      "estimated_fps": 1.85,
+      "avg_yolo_latency_ms": 417.7,
+      "avg_emotion_latency_ms": 1422.3,
+      "avg_total_latency_ms": 1841.1,
+      "estimated_fps": 0.54,
       "successful_classifications": 4,
       "failed_classifications": 0
     },
@@ -501,9 +501,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "690x690",
-        "yolo_latency_ms": 221.3,
-        "emotion_latency_ms": 210.2,
-        "total_latency_ms": 431.8,
+        "yolo_latency_ms": 1273.0,
+        "emotion_latency_ms": 4272.1,
+        "total_latency_ms": 5545.4,
         "probabilities_pct": {
           "Angry": 1.9,
           "Disgust": 4.49,
@@ -526,9 +526,9 @@
         "displayed_exact_match": true,
         "top1_argmax_match": true,
         "crop_dimensions": "679x679",
-        "yolo_latency_ms": 213.6,
-        "emotion_latency_ms": 698.5,
-        "total_latency_ms": 913.1,
+        "yolo_latency_ms": 129.2,
+        "emotion_latency_ms": 152.1,
+        "total_latency_ms": 282.3,
         "probabilities_pct": {
           "Angry": 1.32,
           "Disgust": 3.69,
@@ -551,9 +551,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "650x650",
-        "yolo_latency_ms": 240.6,
-        "emotion_latency_ms": 175.5,
-        "total_latency_ms": 417.3,
+        "yolo_latency_ms": 127.5,
+        "emotion_latency_ms": 154.3,
+        "total_latency_ms": 282.8,
         "probabilities_pct": {
           "Angry": 2.36,
           "Disgust": 6.78,
@@ -576,9 +576,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "630x630",
-        "yolo_latency_ms": 211.2,
-        "emotion_latency_ms": 184.5,
-        "total_latency_ms": 396.9,
+        "yolo_latency_ms": 141.2,
+        "emotion_latency_ms": 1110.8,
+        "total_latency_ms": 1254.0,
         "probabilities_pct": {
           "Angry": 1.85,
           "Disgust": 4.02,
@@ -761,10 +761,10 @@
       ]
     },
     "performance": {
-      "avg_yolo_latency_ms": 135.8,
-      "avg_emotion_latency_ms": 47.1,
-      "avg_total_latency_ms": 184.0,
-      "estimated_fps": 5.43,
+      "avg_yolo_latency_ms": 626.7,
+      "avg_emotion_latency_ms": 58.2,
+      "avg_total_latency_ms": 686.0,
+      "estimated_fps": 1.46,
       "successful_classifications": 4,
       "failed_classifications": 0
     },
@@ -781,9 +781,9 @@
         "displayed_exact_match": true,
         "top1_argmax_match": true,
         "crop_dimensions": "694x694",
-        "yolo_latency_ms": 247.8,
-        "emotion_latency_ms": 46.5,
-        "total_latency_ms": 294.7,
+        "yolo_latency_ms": 1043.8,
+        "emotion_latency_ms": 58.1,
+        "total_latency_ms": 1102.3,
         "probabilities_pct": {
           "Angry": 41.14,
           "Disgust": 5.23,
@@ -806,9 +806,9 @@
         "displayed_exact_match": false,
         "top1_argmax_match": false,
         "crop_dimensions": "681x681",
-        "yolo_latency_ms": 83.9,
-        "emotion_latency_ms": 45.0,
-        "total_latency_ms": 130.4,
+        "yolo_latency_ms": 1057.5,
+        "emotion_latency_ms": 50.9,
+        "total_latency_ms": 1109.8,
         "probabilities_pct": {
           "Angry": 7.0,
           "Disgust": 1.99,
@@ -831,9 +831,9 @@
         "displayed_exact_match": true,
         "top1_argmax_match": true,
         "crop_dimensions": "657x657",
-        "yolo_latency_ms": 81.0,
-        "emotion_latency_ms": 51.1,
-        "total_latency_ms": 133.5,
+        "yolo_latency_ms": 300.4,
+        "emotion_latency_ms": 61.2,
+        "total_latency_ms": 362.9,
         "probabilities_pct": {
           "Angry": 5.66,
           "Disgust": 67.5,
@@ -856,9 +856,9 @@
         "displayed_exact_match": true,
         "top1_argmax_match": true,
         "crop_dimensions": "643x643",
-        "yolo_latency_ms": 130.6,
-        "emotion_latency_ms": 45.6,
-        "total_latency_ms": 177.6,
+        "yolo_latency_ms": 105.2,
+        "emotion_latency_ms": 62.4,
+        "total_latency_ms": 169.2,
         "probabilities_pct": {
           "Angry": 3.37,
           "Disgust": 2.22,
@@ -1227,29 +1227,29 @@
       "profile": "baseline_v6",
       "backend": "pytorch_v6",
       "frame_resolution": "640x360",
-      "avg_yolo_ms": 131.9,
-      "avg_emotion_ms": 157.2,
-      "avg_total_ms": 289.2,
-      "estimated_fps": 3.46
+      "avg_yolo_ms": 171.0,
+      "avg_emotion_ms": 257.2,
+      "avg_total_ms": 428.5,
+      "estimated_fps": 2.33
     },
     "after_320_onnx_improved": {
       "yolo_imgsz": 320,
       "profile": "improved_v6",
       "backend": "onnxruntime_v6",
       "frame_resolution": "640x360",
-      "avg_yolo_ms": 63.2,
+      "avg_yolo_ms": 123.5,
       "avg_emotion_ms": 59.3,
-      "avg_total_ms": 123.1,
-      "estimated_fps": 8.12
+      "avg_total_ms": 183.8,
+      "estimated_fps": 5.44
     }
   },
   "summary_delta": {
     "accuracy_delta_pct": 50.0,
     "macro_f1_present_delta_pct": 65.0,
     "weighted_f1_delta_pct": 65.0,
-    "webcam_yolo_delta_ms": -68.7,
-    "webcam_emotion_delta_ms": -97.9,
-    "webcam_fps_before": 3.46,
-    "webcam_fps_after": 8.12
+    "webcam_yolo_delta_ms": -47.5,
+    "webcam_emotion_delta_ms": -197.9,
+    "webcam_fps_before": 2.33,
+    "webcam_fps_after": 5.44
   }
 }

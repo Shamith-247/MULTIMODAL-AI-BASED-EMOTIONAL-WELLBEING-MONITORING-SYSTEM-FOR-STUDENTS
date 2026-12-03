@@ -1,25 +1,225 @@
 {
-  "generated_at": "2026-12-01T21:14:23.770277",
+  "generated_at": "2026-12-03T20:45:34.812791",
   "disclaimer": "Manual target labels reflect attempted expression during live testing, not verified ground truth.",
+  "controlled_confusion_matrix": {
+    "matrix_note": "Controlled user-test confusion matrix over manual attempted labels, NOT a formal independent dataset benchmark.",
+    "is_verified_ground_truth": false,
+    "labels": [
+      "Happy",
+      "Sad",
+      "Disgust",
+      "Surprise",
+      "Fear",
+      "Angry",
+      "Neutral"
+    ],
+    "total_valid_samples": 1,
+    "matrix_raw_predictions": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "matrix_smoothed_predictions": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "uncertain_counts_by_attempted_expression": {
+      "Happy": 0,
+      "Sad": 0,
+      "Disgust": 0,
+      "Surprise": 0,
+      "Fear": 0,
+      "Angry": 0,
+      "Neutral": 0
+    }
+  },
   "tests": [
     {
-      "test_id": "CTRL-211423",
-      "timestamp": "2026-12-01T21:14:23",
+      "test_id": "CTRL-204534",
+      "timestamp": "2026-12-03T20:45:34",
       "profile": "improved_v6",
       "manual_attempted_expression": "Surprise",
       "is_verified_ground_truth": false,
-      "duration_sec": 7.1,
+      "duration_sec": 2.01,
       "prediction_count": 1,
+      "total_captured_samples": 1,
+      "discarded_count": 0,
+      "uncertain_count": 0,
+      "uncertain_pct": 0.0,
+      "uncertain_raw_count": 0,
+      "crop_dimensions_seen": [
+        "643x643"
+      ],
+      "preprocessing_config": {
+        "trim_padded_square": true,
+        "trim_fractions": [
+          0.73,
+          0.73
+        ],
+        "aspect_preserving_1_to_1": true,
+        "use_clahe": false,
+        "adaptive_gamma": false,
+        "input_size": [
+          160,
+          160
+        ],
+        "color_conversion": "BGR->RGB",
+        "normalization": "((px/255)-0.5)/0.5",
+        "eval_mode": true
+      },
       "most_frequently_predicted_raw": "Surprise",
       "most_frequently_predicted_smoothed": "Surprise",
+      "attempted_match_raw_count": 1,
+      "attempted_match_smoothed_count": 1,
+      "prediction_stability_pct": 100.0,
+      "consecutive_transitions": 0,
+      "average_raw_probabilities_pct": {
+        "Happy": 1.8,
+        "Sad": 1.3,
+        "Disgust": 2.2,
+        "Surprise": 59.7,
+        "Fear": 6.4,
+        "Angry": 3.4,
+        "Neutral": 25.2
+      },
       "average_probabilities_pct": {
-        "Happy": 1.5,
-        "Sad": 1.2,
-        "Disgust": 1.4,
-        "Surprise": 87.0,
-        "Fear": 3.7,
-        "Angry": 2.5,
-        "Neutral": 2.7
+        "Happy": 1.8,
+        "Sad": 1.3,
+        "Disgust": 2.2,
+        "Surprise": 59.7,
+        "Fear": 6.4,
+        "Angry": 3.4,
+        "Neutral": 25.2
+      },
+      "average_smoothed_probabilities_pct": {
+        "Happy": 1.8,
+        "Sad": 1.3,
+        "Disgust": 2.2,
+        "Surprise": 59.7,
+        "Fear": 6.4,
+        "Angry": 3.4,
+        "Neutral": 25.2
       },
       "prediction_distribution_smoothed": {
         "Surprise": {
@@ -31,7 +231,88 @@
         "Surprise": 1
       },
       "attempted_label_agreement_raw_pct": 100.0,
-      "attempted_label_agreement_smoothed_pct": 100.0
+      "attempted_label_agreement_smoothed_pct": 100.0,
+      "samples": [
+        {
+          "timestamp": "00:35",
+          "iso_timestamp": "2026-12-03T20:45:34",
+          "raw_prediction": "Surprise",
+          "smoothed_prediction": "Surprise",
+          "raw_confidence": 59.7,
+          "smoothed_confidence": 59.7,
+          "confidence": 59.7,
+          "second_prediction": "Neutral",
+          "second_confidence": 25.2,
+          "top2_margin_pct": 34.5,
+          "raw_top2_margin_pct": 34.5,
+          "is_uncertain": false,
+          "raw_is_uncertain": false,
+          "uncertainty_status": "Confident",
+          "probabilities": {
+            "Happy": 1.8,
+            "Sad": 1.3,
+            "Disgust": 2.2,
+            "Surprise": 59.7,
+            "Fear": 6.4,
+            "Angry": 3.4,
+            "Neutral": 25.2
+          },
+          "raw_probabilities": {
+            "Happy": 1.8,
+            "Sad": 1.3,
+            "Disgust": 2.2,
+            "Surprise": 59.7,
+            "Fear": 6.4,
+            "Angry": 3.4,
+            "Neutral": 25.2
+          },
+          "smoothed_probabilities": {
+            "Happy": 1.8,
+            "Sad": 1.3,
+            "Disgust": 2.2,
+            "Surprise": 59.7,
+            "Fear": 6.4,
+            "Angry": 3.4,
+            "Neutral": 25.2
+          },
+          "inference_latency_ms": 49.8,
+          "yolo_latency_ms": 67.8,
+          "total_latency_ms": 121.2,
+          "crop_dimensions": "643x643",
+          "preprocessing_config": {
+            "trim_padded_square": true,
+            "trim_fractions": [
+              0.73,
+              0.73
+            ],
+            "aspect_preserving_1_to_1": true,
+            "use_clahe": false,
+            "adaptive_gamma": false,
+            "input_size": [
+              160,
+              160
+            ],
+            "color_conversion": "BGR->RGB",
+            "normalization": "((px/255)-0.5)/0.5",
+            "eval_mode": true
+          },
+          "classification_success": true,
+          "has_face": true,
+          "profile": "improved_v6",
+          "raw_logits": [
+            -0.636,
+            -1.051,
+            0.003,
+            -1.246,
+            1.375,
+            -1.578,
+            2.239
+          ],
+          "sample_id": 1,
+          "expected_expression": "Surprise",
+          "valid": true
+        }
+      ]
     }
   ]
 }
