@@ -266,9 +266,14 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
         if url.path == "/api/dataset/samples":
             lbl = qs.get("label", ["ALL"])[0]
-            limit = int(qs.get("limit", ["36"])[0])
-            samples = dataset_collector.list_samples(label=lbl, limit=limit, include_thumbs=True)
+            rev_st = qs.get("review_status", ["ALL"])[0]
+            limit = int(qs.get("limit", ["48"])[0])
+            samples = dataset_collector.list_samples(label=lbl, review_status=rev_st, limit=limit, include_thumbs=True)
             self._send_json({"samples": samples, "status": dataset_collector.get_status()})
+            return
+
+        if url.path == "/api/dataset/review_report":
+            self._send_json(dataset_collector.get_review_report())
             return
 
         if url.path == "/api/dataset/validation_report":
@@ -490,9 +495,12 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
         if url.path == "/api/dataset/sample_action":
             sid = payload.get("sample_id", "")
             action = payload.get("action", "exclude")
+            reviewed_label = payload.get("reviewed_label")
             reason = payload.get("reason", "")
             try:
-                rec = dataset_collector.update_sample_status(sid, action, reason=reason)
+                rec = dataset_collector.update_sample_status(
+                    sid, action, reviewed_label=reviewed_label, reason=reason
+                )
                 if rec is None:
                     self._send_json({"error": "Sample not found"}, status=404)
                     return

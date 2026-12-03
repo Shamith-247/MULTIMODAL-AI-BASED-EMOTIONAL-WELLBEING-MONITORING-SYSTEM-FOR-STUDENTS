@@ -169,10 +169,11 @@ class DatasetCollector:
             raise ValueError(f"Unsupported label '{label}'. Must be one of {DATASET_CLASSES}")
         clean_subj = re.sub(r"[^A-Za-z0-9_-]", "_", (subject_id or "primary_user").strip()) or "primary_user"
         now = datetime.now()
-        sess_id = f"DC-{now.strftime('%Y%m%d-%H%M%S')}-{label[:3].upper()}"
 
         with self._lock:
             self._ensure_directories()
+            seq_s = len(self.metadata.get("sessions", [])) + 1
+            sess_id = f"DC-{now.strftime('%Y%m%d-%H%M%S')}-S{seq_s:03d}-{label[:3].upper()}"
             self.active_label = label
             self.active_subject_id = clean_subj
             self.active_session_id = sess_id
@@ -295,6 +296,11 @@ class DatasetCollector:
                 "rel_path": rel_path,
                 "label": self.active_label,
                 "manual_attempted_label": self.active_label,
+                "manually_reviewed_label": None,
+                "review_status": "unreviewed",
+                "reviewed_at": None,
+                "review_reason": None,
+                "label_source": "manual_attempted_unreviewed",
                 "is_verified_ground_truth": False,
                 "session_id": self.active_session_id,
                 "subject_id": self.active_subject_id,
@@ -335,22 +341,28 @@ class DatasetCollector:
 
             return {"captured": True, "sample_id": sample_id, "rel_path": rel_path, "roi_dims": f"{roi_w}x{roi_h}"}
 
-    def list_samples(self, label: str = None, session_id: str = None, limit: int = 40, include_thumbs: bool = True):
+    def list_samples(self, label: str = None, session_id: str = None, review_status: str = "ALL", limit: int = 40, include_thumbs: bool = True):
         import base64
         with self._lock:
             items = []
-            # Scan active samples in reverse chronological order
+            # Scan samples in reverse chronological order
             for s in reversed(self.metadata.get("samples", [])):
+                eff_rev = s.get("review_status") or ("excluded" if s.get("status") == "excluded" else ("deleted" if s.get("status") == "deleted" else "unreviewed"))
                 if label and label != "ALL" and s.get("label") != label:
+                    continue
+                if review_status and review_status != "ALL" and eff_rev != review_status:
                     continue
                 if session_id and s.get("session_id") != session_id:
                     continue
                 full_p = os.path.join(self.dataset_dir, s.get("rel_path", ""))
-                if s.get("status") == "excluded":
+                if s.get("status") == "excluded" or eff_rev == "excluded":
                     full_p = os.path.join(self.dataset_dir, EXCLUDED_DIRNAME, s.get("label", ""), s.get("filename", ""))
                 if s.get("status") == "deleted" or not os.path.exists(full_p):
                     continue
                 item = dict(s)
+                item.setdefault("manual_attempted_label", s.get("label"))
+                item["review_status"] = eff_rev
+                item["is_verified_ground_truth"] = False  # Never auto-promoted
                 if include_thumbs:
                     img = cv2.imread(full_p)
                     if img is not None:
@@ -363,12 +375,13 @@ class DatasetCollector:
                     break
             return items
 
-    def update_sample_status(self, sample_id: str, action: str, reason: str = ""):
+    def update_sample_status(self, sample_id: str, action: str, reviewed_label: str = None, reason: str = ""):
         """
         action:
-          - 'exclude': moves image out of SignalWell_Dataset/<Label>/ into _excluded/<Label>/ and logs reason
-          - 'restore': restores image from _excluded/<Label>/ back into SignalWell_Dataset/<Label>/
-          - 'delete': deletes file permanently and records deletion in excluded_log
+          - 'approve': manually confirms displayed expression matches label (or reassigns reviewed_label while preserving manual_attempted_label). Keeps is_verified_ground_truth=False.
+          - 'exclude': moves image out of SignalWell_Dataset/<Label>/ into _excluded/<Label>/ (unclear, transitional, or incorrect) and logs reason.
+          - 'restore': restores image from _excluded/<Label>/ back into SignalWell_Dataset/<Label>/ as 'unreviewed'.
+          - 'delete': deletes file permanently and records deletion in excluded_log.
         """
         with self._lock:
             target_rec = None
@@ -384,17 +397,43 @@ class DatasetCollector:
             active_path = os.path.join(self.dataset_dir, lbl, fn)
             excl_dir = os.path.join(self.dataset_dir, EXCLUDED_DIRNAME, lbl)
             excl_path = os.path.join(excl_dir, fn)
+            target_rec.setdefault("manual_attempted_label", lbl)
+            target_rec["is_verified_ground_truth"] = False  # Strict invariant
 
-            if action == "exclude":
+            if action == "approve":
+                final_lbl = reviewed_label if reviewed_label in DATASET_CLASSES else lbl
+                dest_dir = os.path.join(self.dataset_dir, final_lbl)
+                os.makedirs(dest_dir, exist_ok=True)
+                dest_path = os.path.join(dest_dir, fn)
+                src_path = excl_path if (target_rec.get("status") == "excluded" and os.path.exists(excl_path)) else active_path
+                if os.path.exists(src_path) and os.path.abspath(src_path) != os.path.abspath(dest_path):
+                    shutil.move(src_path, dest_path)
+                target_rec["label"] = final_lbl
+                target_rec["rel_path"] = f"{final_lbl}/{fn}"
+                target_rec["manually_reviewed_label"] = final_lbl
+                target_rec["review_status"] = "approved"
+                target_rec["reviewed_at"] = datetime.now().isoformat(timespec="seconds")
+                target_rec["review_reason"] = reason or (
+                    "reassigned_during_manual_review" if final_lbl != target_rec["manual_attempted_label"] else "confirmed_expression_match"
+                )
+                target_rec["label_source"] = "manually_reviewed_webcam_label"
+                target_rec["status"] = "valid"
+                target_rec.pop("excluded_reason", None)
+            elif action == "exclude":
                 if os.path.exists(active_path):
                     os.makedirs(excl_dir, exist_ok=True)
                     shutil.move(active_path, excl_path)
                 target_rec["status"] = "excluded"
-                target_rec["excluded_reason"] = reason or "manual_unclear_expression"
+                target_rec["review_status"] = "excluded"
+                target_rec["manually_reviewed_label"] = None
+                target_rec["reviewed_at"] = datetime.now().isoformat(timespec="seconds")
+                target_rec["review_reason"] = reason or "manual_unclear_or_transitional"
+                target_rec["excluded_reason"] = target_rec["review_reason"]
                 self.metadata["excluded_log"].append({
                     "sample_id": target_rec["sample_id"],
                     "rel_path": target_rec["rel_path"],
                     "label": lbl,
+                    "manual_attempted_label": target_rec["manual_attempted_label"],
                     "action": "excluded",
                     "reason": target_rec["excluded_reason"],
                     "timestamp": datetime.now().isoformat(timespec="seconds")
@@ -404,17 +443,23 @@ class DatasetCollector:
                     os.makedirs(os.path.join(self.dataset_dir, lbl), exist_ok=True)
                     shutil.move(excl_path, active_path)
                 target_rec["status"] = "valid"
+                target_rec["review_status"] = "unreviewed"
+                target_rec["manually_reviewed_label"] = None
+                target_rec["label_source"] = "manual_attempted_unreviewed"
                 target_rec.pop("excluded_reason", None)
             elif action == "delete":
                 for p in (active_path, excl_path):
                     if os.path.exists(p):
                         os.remove(p)
                 target_rec["status"] = "deleted"
+                target_rec["review_status"] = "deleted"
+                target_rec["manually_reviewed_label"] = None
                 target_rec["excluded_reason"] = reason or "manual_delete_incorrect"
                 self.metadata["excluded_log"].append({
                     "sample_id": target_rec["sample_id"],
                     "rel_path": target_rec["rel_path"],
                     "label": lbl,
+                    "manual_attempted_label": target_rec["manual_attempted_label"],
                     "action": "deleted",
                     "reason": target_rec["excluded_reason"],
                     "timestamp": datetime.now().isoformat(timespec="seconds")
@@ -425,16 +470,83 @@ class DatasetCollector:
             self._save_metadata_locked()
             return dict(target_rec)
 
+    def get_review_report_locked(self):
+        """Builds per-emotion breakdown of approved (training-eligible), unreviewed, excluded, and deleted samples."""
+        per_class = {}
+        sessions_by_class = {c: set() for c in DATASET_CLASSES}
+        for c in DATASET_CLASSES:
+            per_class[c] = {
+                "class": c,
+                "approved_reviewed": 0,
+                "unreviewed": 0,
+                "excluded": 0,
+                "deleted": 0,
+                "reassigned_count": 0,
+                "distinct_approved_sessions": 0,
+            }
+
+        for s in self.metadata.get("samples", []):
+            lbl = s.get("label")
+            if lbl not in per_class:
+                continue
+            eff_rev = s.get("review_status") or (
+                "excluded" if s.get("status") == "excluded" else ("deleted" if s.get("status") == "deleted" else "unreviewed")
+            )
+            if eff_rev == "approved" and s.get("status", "valid") == "valid":
+                per_class[lbl]["approved_reviewed"] += 1
+                if s.get("manually_reviewed_label") and s.get("manual_attempted_label") and s["manually_reviewed_label"] != s["manual_attempted_label"]:
+                    per_class[lbl]["reassigned_count"] += 1
+                if s.get("session_id"):
+                    sessions_by_class[lbl].add(s["session_id"])
+            elif eff_rev == "excluded" or s.get("status") == "excluded":
+                per_class[lbl]["excluded"] += 1
+            elif eff_rev == "deleted" or s.get("status") == "deleted":
+                per_class[lbl]["deleted"] += 1
+            else:
+                per_class[lbl]["unreviewed"] += 1
+
+        for c in DATASET_CLASSES:
+            per_class[c]["distinct_approved_sessions"] = len(sessions_by_class[c])
+
+        totals = {
+            "approved_reviewed": sum(v["approved_reviewed"] for v in per_class.values()),
+            "unreviewed": sum(v["unreviewed"] for v in per_class.values()),
+            "excluded": sum(v["excluded"] for v in per_class.values()),
+            "deleted": sum(v["deleted"] for v in per_class.values()),
+        }
+        return {
+            "generated_at": datetime.now().isoformat(timespec="seconds"),
+            "label_integrity_note": (
+                "Approved webcam crops carry manually_reviewed_label with is_verified_ground_truth=false. "
+                "Only review_status=='approved' crops outside _excluded/ are permitted in supervised fine-tuning."
+            ),
+            "totals": totals,
+            "per_emotion": list(per_class.values()),
+            "sessions_by_class": {c: sorted(sessions_by_class[c]) for c in DATASET_CLASSES},
+        }
+
+    def get_review_report(self):
+        with self._lock:
+            return self.get_review_report_locked()
+
     def get_status(self):
         with self._lock:
             counts = self._get_disk_class_counts_locked()
+            rev_rep = self.get_review_report_locked()
+            approved_map = {r["class"]: r["approved_reviewed"] for r in rev_rep["per_emotion"]}
+            unreviewed_map = {r["class"]: r["unreviewed"] for r in rev_rep["per_emotion"]}
+            excluded_map = {r["class"]: r["excluded"] for r in rev_rep["per_emotion"]}
             total_valid = sum(counts.values())
             progress = {
                 c: {
                     "count": counts[c],
+                    "approved_count": approved_map.get(c, 0),
+                    "unreviewed_count": unreviewed_map.get(c, 0),
+                    "excluded_count": excluded_map.get(c, 0),
                     "target_min": DEFAULT_TARGET_MIN,
                     "target_max": DEFAULT_TARGET_MAX,
-                    "pct_of_min_target": round(min(100.0, (counts[c] / DEFAULT_TARGET_MIN) * 100.0), 1)
+                    "pct_of_min_target": round(min(100.0, (counts[c] / DEFAULT_TARGET_MIN) * 100.0), 1),
+                    "pct_approved_target": round(min(100.0, (approved_map.get(c, 0) / DEFAULT_TARGET_MIN) * 100.0), 1)
                 }
                 for c in DATASET_CLASSES
             }
@@ -450,6 +562,8 @@ class DatasetCollector:
                 "session_skipped_similar": self.session_skipped_similar,
                 "session_skipped_quality": self.session_skipped_quality,
                 "total_dataset_images": total_valid,
+                "review_totals": rev_rep["totals"],
+                "review_per_emotion": rev_rep["per_emotion"],
                 "class_counts": counts,
                 "class_progress": progress,
                 "sessions_count": len(self.metadata.get("sessions", [])),

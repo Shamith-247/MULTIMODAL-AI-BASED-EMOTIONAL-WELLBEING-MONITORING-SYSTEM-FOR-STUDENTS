@@ -22,11 +22,12 @@ SignalWell_Dataset/
   dataset_metadata.json
 ```
 
-### Best Practices While Collecting
+### Best Practices While Collecting & Reviewing
 1. Start webcam on **Tab 1 (`Live Webcam & Diagnostics`)**, then open **Tab 4 (`Dataset Collection & Validation`)**.
-2. Target **200–300 crops per class** across **3–5 separate sessions** (`Start Capture` → `Pause` / `Stop` across slight head turns, distance shifts, and indoor lighting angles) rather than one continuous burst. Separate `session_id`s allow strict session-wise splitting in Colab without frame leakage.
+2. Target **200–300 manually approved crops per class** across **at least 3 separate recording sessions per class** (`Start Capture` → `Stop` across slight head turns, distance shifts, and indoor lighting variations) so Train, Validation, and Independent Test have **zero overlapping sessions**.
 3. The collector enforces a minimum time interval and skips near-identical consecutive frames (`32x32` MAD + 64-bit `dHash`).
-4. Always review captured thumbnails in Tab 4 and click **Exclude** (unclear expression) or **Delete** (incorrect label), then run **Validate & Quarantine Invalid/Dupes** (or CLI `python SignalWell/dataset_validator.py --apply-exclusions`).
+4. **Mandatory Step 2 — Crop-by-Crop Manual Review:** Filter to **Unreviewed Only** in Tab 4, confirm or reassign `manually_reviewed_label`, and click **✓ Approve** for clear matching expressions — or click **Unclear**, **Transitional**, or **Delete** for poor/ambiguous frames (moved into `_excluded/`). Original `manual_attempted_label` stays preserved and `is_verified_ground_truth` always remains `false`. Only `review_status == "approved"` samples enter supervised Colab fine-tuning.
+5. Run **Validate & Quarantine Invalid/Dupes** (or CLI `python SignalWell/dataset_validator.py --apply-exclusions`) to verify Approved / Unreviewed / Excluded counts and confirm `>= 3` approved sessions per emotion before zipping for Colab.
 
 ---
 

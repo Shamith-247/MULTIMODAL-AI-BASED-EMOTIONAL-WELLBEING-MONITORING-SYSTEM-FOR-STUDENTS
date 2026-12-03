@@ -772,25 +772,36 @@
         <div id="dsCountdownBanner" style="display:none; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:10px 14px; font-family:'JetBrains Mono',monospace; font-size:0.84rem; color:#F59E0B;"></div>
 
         <div class="diag-mini-kpis">
-          <div class="diag-mini-box"><div class="lbl">Total Dataset Crops</div><div class="val" id="dsTotalCount">0</div></div>
-          <div class="diag-mini-box"><div class="lbl">Session Saved</div><div class="val" id="dsSessionSaved" style="color:#10B981">0</div></div>
-          <div class="diag-mini-box"><div class="lbl">Near-Duplicates Skipped</div><div class="val" id="dsSkippedSim" style="color:#06B6D4">0</div></div>
-          <div class="diag-mini-box"><div class="lbl">Low-Quality Skipped</div><div class="val" id="dsSkippedQual" style="color:#F59E0B">0</div></div>
+          <div class="diag-mini-box"><div class="lbl">Approved (Trainable)</div><div class="val" id="dsTotalApproved" style="color:#10B981">0</div></div>
+          <div class="diag-mini-box"><div class="lbl">Unreviewed (Blocked)</div><div class="val" id="dsTotalUnreviewed" style="color:#F59E0B">0</div></div>
+          <div class="diag-mini-box"><div class="lbl">Session Saved / Skipped</div><div class="val" id="dsSessionSaved" style="color:#06B6D4">0</div></div>
+          <div class="diag-mini-box"><div class="lbl">Excluded / Low-Quality</div><div class="val" id="dsSkippedQual" style="color:#94A3B8">0</div></div>
         </div>
+        <div id="dsTotalCount" style="display:none">0</div>
+        <div id="dsSkippedSim" style="display:none">0</div>
 
         <div>
-          <h3 style="font-size:0.90rem; font-weight:700; color:#fff; margin-bottom:10px;">Per-Class Sample Counter (Initial Target: 200&ndash;300 Usable Crops / Class)</h3>
-          <div id="dsClassProgressGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;"></div>
+          <h3 style="font-size:0.90rem; font-weight:700; color:#fff; margin-bottom:10px;">Per-Class Sample &amp; Review Counter (Target: 200&ndash;300 Manually Approved Crops Across &ge;3 Sessions)</h3>
+          <div id="dsClassProgressGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:10px;"></div>
         </div>
       </div>
 
       <div class="glass-section-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
-            <h3 style="font-size:1.0rem; font-weight:800;">Review Captured Samples (Exclude Unclear or Delete Incorrect)</h3>
-            <p style="font-size:0.78rem; color:var(--text-secondary);">Excluded crops move cleanly into <code>_excluded/</code> and remain logged in metadata.</p>
+            <h3 style="font-size:1.0rem; font-weight:800;">Step 2: Manual Crop-by-Crop Review &amp; Label Confirmation (Required Before Training)</h3>
+            <p style="font-size:0.78rem; color:var(--text-secondary);">
+              Confirm or reassign the displayed expression (<code>manually_reviewed_label</code>), or exclude <strong>unclear</strong>, <strong>transitional</strong>, or <strong>incorrect</strong> crops into <code>_excluded/</code>.
+              Original <code>manual_attempted_label</code> is always preserved and <code>is_verified_ground_truth</code> remains <code>false</code>.
+            </p>
           </div>
           <div class="btn-cluster">
+            <select id="dsReviewStatusFilter" class="ctrl-select" onchange="loadDatasetSamples()">
+              <option value="unreviewed" selected>Unreviewed Only</option>
+              <option value="approved">Approved Only</option>
+              <option value="excluded">Excluded (_excluded/)</option>
+              <option value="ALL">All Statuses</option>
+            </select>
             <select id="dsReviewFilterSelect" class="ctrl-select" onchange="loadDatasetSamples()">
               <option value="ALL">All Classes</option>
               <option value="Angry">Angry</option>
@@ -801,29 +812,29 @@
               <option value="Sad">Sad</option>
               <option value="Surprise">Surprise</option>
             </select>
-            <button class="action-btn btn-outline" onclick="loadDatasetSamples()">↻ Refresh Samples</button>
+            <button class="action-btn btn-outline" onclick="loadDatasetSamples()">↻ Refresh Review Queue</button>
           </div>
         </div>
-        <div id="dsSamplesGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(145px, 1fr)); gap:10px;">
-          <div style="font-size:0.80rem; color:var(--text-tertiary);">No dataset crops collected yet. Start Camera on Tab 1 and click Start Capture above.</div>
+        <div id="dsSamplesGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(195px, 1fr)); gap:12px;">
+          <div style="font-size:0.80rem; color:var(--text-tertiary);">No dataset crops found for this filter.</div>
         </div>
       </div>
 
       <div class="glass-section-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
-            <h3 style="font-size:1.0rem; font-weight:800;">Part B: Dataset Validation &amp; Quarantine Utility</h3>
-            <p style="font-size:0.78rem; color:var(--text-secondary);">Checks corruption, missing labels, folder structure, SHA-256 duplicates, consecutive similarity, dimensions, blur/exposure, and imbalance.</p>
+            <h3 style="font-size:1.0rem; font-weight:800;">Part B: Dataset Validation, Review Coverage &amp; Quarantine Utility</h3>
+            <p style="font-size:0.78rem; color:var(--text-secondary);">Reports approved vs unreviewed vs excluded per emotion, corruption, missing labels, duplicates, consecutive similarity, blur/exposure, and imbalance.</p>
           </div>
           <div class="btn-cluster">
-            <button class="action-btn btn-outline" onclick="runDatasetValidation(false)">🔍 Validate (Report Only)</button>
+            <button class="action-btn btn-outline" onclick="runDatasetValidation(false)">🔍 Validate &amp; Audit Review Coverage</button>
             <button class="action-btn btn-amber" onclick="runDatasetValidation(true)">🧹 Validate &amp; Quarantine Invalid/Dupes</button>
           </div>
         </div>
         <div id="dsValidationSummaryText" style="font-family:'JetBrains Mono',monospace; font-size:0.78rem; color:var(--text-secondary);">Click Validate above to audit SignalWell_Dataset/.</div>
         <div class="scroll-table-wrap">
           <table class="data-table">
-            <thead><tr><th>Class</th><th>Total</th><th>Valid</th><th>Removed/Flagged</th><th>Share (%)</th><th>Status (Target 200+)</th></tr></thead>
+            <thead><tr><th>Class</th><th>Total</th><th>Valid</th><th>Approved (Train)</th><th>Unreviewed (Blocked)</th><th>Excluded</th><th>Removed/Flagged</th><th>Sessions</th><th>Status</th></tr></thead>
             <tbody id="dsValidationTableBody"></tbody>
           </table>
         </div>
@@ -2019,10 +2030,13 @@ function renderDatasetStatusUI(st) {
     badge.textContent = st.state === 'RUNNING' ? `CAPTURING [${st.active_label}]` : (st.state === 'PAUSED' ? `PAUSED [${st.active_label}]` : 'IDLE');
     badge.style.color = st.state === 'RUNNING' ? '#10B981' : (st.state === 'PAUSED' ? '#F59E0B' : 'var(--text-secondary)');
   }
+  const revTot = st.review_totals || {};
+  document.getElementById('dsTotalApproved').textContent = revTot.approved_reviewed ?? 0;
+  document.getElementById('dsTotalUnreviewed').textContent = revTot.unreviewed ?? 0;
   document.getElementById('dsTotalCount').textContent = st.total_dataset_images ?? 0;
-  document.getElementById('dsSessionSaved').textContent = st.session_saved_count ?? 0;
+  document.getElementById('dsSessionSaved').textContent = `${st.session_saved_count ?? 0} / ${st.session_skipped_similar ?? 0} dup`;
   document.getElementById('dsSkippedSim').textContent = st.session_skipped_similar ?? 0;
-  document.getElementById('dsSkippedQual').textContent = st.session_skipped_quality ?? 0;
+  document.getElementById('dsSkippedQual').textContent = `${revTot.excluded ?? 0} excl / ${st.session_skipped_quality ?? 0} lowQ`;
 
   const isRunning = st.state === 'RUNNING' || st.state === 'PAUSED';
   document.getElementById('dsStartBtn').disabled = isRunning;
@@ -2034,14 +2048,18 @@ function renderDatasetStatusUI(st) {
   if (grid && st.class_progress) {
     grid.innerHTML = Object.entries(st.class_progress).map(([cls, info]) => {
       const theme = EMOTION_THEMES[cls] || EMOTION_THEMES['Neutral'];
+      const appN = info.approved_count ?? 0;
+      const unrN = info.unreviewed_count ?? 0;
+      const exclN = info.excluded_count ?? 0;
       return `
         <div class="diag-mini-box">
           <div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:700;">
             <span>${theme.emoji} ${cls}</span>
-            <span style="font-family:'JetBrains Mono',monospace;color:${info.count>=200?'#10B981':'#fff'}">${info.count} / 200</span>
+            <span style="font-family:'JetBrains Mono',monospace;color:${appN>=200?'#10B981':'#fff'}">${appN} / 200 ok</span>
           </div>
-          <div class="spectrum-channel-track" style="margin-top:6px;">
-            <div class="spectrum-channel-fill" style="width:${info.pct_of_min_target}%;background:${theme.color};"></div>
+          <div style="font-size:0.66rem;color:var(--text-tertiary);font-family:'JetBrains Mono',monospace;margin-top:2px;">Unrev:${unrN} | Excl:${exclN}</div>
+          <div class="spectrum-channel-track" style="margin-top:5px;">
+            <div class="spectrum-channel-fill" style="width:${info.pct_approved_target ?? info.pct_of_min_target}%;background:${theme.color};"></div>
           </div>
         </div>
       `;
@@ -2112,39 +2130,64 @@ async function stopDatasetCollection() {
 async function loadDatasetSamples() {
   try {
     const lbl = document.getElementById('dsReviewFilterSelect')?.value || 'ALL';
-    const res = await fetch(`/api/dataset/samples?label=${encodeURIComponent(lbl)}&limit=36`);
+    const revSt = document.getElementById('dsReviewStatusFilter')?.value || 'ALL';
+    const res = await fetch(`/api/dataset/samples?label=${encodeURIComponent(lbl)}&review_status=${encodeURIComponent(revSt)}&limit=48`);
     const data = await res.json();
     if (data.status) renderDatasetStatusUI(data.status);
     const grid = document.getElementById('dsSamplesGrid');
     const samples = data.samples || [];
     if (samples.length === 0) {
-      grid.innerHTML = '<div style="font-size:0.80rem; color:var(--text-tertiary);">No crops found for this filter yet.</div>';
+      grid.innerHTML = '<div style="font-size:0.80rem; color:var(--text-tertiary);">No crops found for this class/review filter.</div>';
       return;
     }
     grid.innerHTML = samples.map(s => {
-      const isExcl = s.status === 'excluded';
+      const rev = s.review_status || (s.status === 'excluded' ? 'excluded' : 'unreviewed');
+      const isExcl = rev === 'excluded';
+      const isApp = rev === 'approved';
+      const borderCol = isApp ? '#10B981' : (isExcl ? '#64748B' : '#F59E0B');
+      const badgeText = isApp ? 'APPROVED (REVIEWED)' : (isExcl ? 'EXCLUDED' : 'UNREVIEWED');
+      const attempted = s.manual_attempted_label || s.label;
+      const curReviewed = s.manually_reviewed_label || s.label;
+      const opts = EKMAN_CLASSES.map(c => `<option value="${c}" ${c===curReviewed?'selected':''}>${c}</option>`).join('');
       return `
-        <div style="background:#0A0E17;border:1px solid ${isExcl?'#64748B':'var(--border-glass)'};border-radius:8px;padding:8px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:0.68rem;">
-          ${s.thumb_b64 ? `<img src="${s.thumb_b64}" style="width:92px;height:92px;object-fit:cover;border-radius:6px;opacity:${isExcl?0.35:1}" />` : ''}
-          <div style="margin-top:4px;font-weight:700;color:${isExcl?'#64748B':'#fff'}">${s.label} (${s.roi_crop_dims})</div>
-          <div style="color:var(--text-tertiary);margin-bottom:5px;">L=${s.luma_mean} Sharp=${s.sharpness_laplacian}</div>
-          <div style="display:flex;gap:4px;justify-content:center;">
-            ${isExcl
-              ? `<button class="action-btn btn-outline" style="padding:3px 6px;font-size:0.64rem;" onclick="datasetSampleAction('${s.sample_id}','restore')">Restore</button>`
-              : `<button class="action-btn btn-outline" style="padding:3px 6px;font-size:0.64rem;" onclick="datasetSampleAction('${s.sample_id}','exclude')">Exclude</button>`
-            }
-            <button class="action-btn btn-danger" style="padding:3px 6px;font-size:0.64rem;" onclick="datasetSampleAction('${s.sample_id}','delete')">Delete</button>
-          </div>
+        <div style="background:#0A0E17;border:1px solid ${borderCol};border-radius:8px;padding:10px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:0.68rem;">
+          <div style="font-size:0.62rem;font-weight:700;color:${borderCol};margin-bottom:4px;">${badgeText}</div>
+          ${s.thumb_b64 ? `<img src="${s.thumb_b64}" style="width:112px;height:112px;object-fit:cover;border-radius:6px;opacity:${isExcl?0.35:1}" />` : ''}
+          <div style="margin-top:5px;color:#fff;">Attempted: <strong>${attempted}</strong></div>
+          <div style="color:var(--text-tertiary);margin-bottom:6px;">${s.roi_crop_dims} | ${s.session_id || ''}</div>
+          ${!isExcl ? `
+            <div style="display:flex;gap:4px;justify-content:center;margin-bottom:6px;">
+              <select id="revSel_${s.sample_id}" class="ctrl-select" style="padding:3px 6px;font-size:0.66rem;">${opts}</select>
+              <button class="action-btn btn-accent" style="padding:3px 8px;font-size:0.66rem;" onclick="approveDatasetSample('${s.sample_id}')">✓ Approve</button>
+            </div>
+            <div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;">
+              <button class="action-btn btn-outline" style="padding:3px 6px;font-size:0.62rem;" onclick="datasetSampleAction('${s.sample_id}','exclude','unclear_expression')">Unclear</button>
+              <button class="action-btn btn-outline" style="padding:3px 6px;font-size:0.62rem;" onclick="datasetSampleAction('${s.sample_id}','exclude','transitional_frame')">Transitional</button>
+              <button class="action-btn btn-danger" style="padding:3px 6px;font-size:0.62rem;" onclick="datasetSampleAction('${s.sample_id}','delete','incorrect_sample')">Delete</button>
+            </div>
+          ` : `
+            <div style="color:#F59E0B;margin-bottom:6px;">${s.excluded_reason || 'excluded'}</div>
+            <div style="display:flex;gap:4px;justify-content:center;">
+              <button class="action-btn btn-outline" style="padding:3px 6px;font-size:0.64rem;" onclick="datasetSampleAction('${s.sample_id}','restore','restored_for_review')">Restore</button>
+              <button class="action-btn btn-danger" style="padding:3px 6px;font-size:0.64rem;" onclick="datasetSampleAction('${s.sample_id}','delete','deleted_excluded')">Delete</button>
+            </div>
+          `}
         </div>
       `;
     }).join('');
   } catch (e) {}
 }
 
-async function datasetSampleAction(sampleId, action) {
+async function approveDatasetSample(sampleId) {
+  const sel = document.getElementById(`revSel_${sampleId}`);
+  const reviewedLabel = sel ? sel.value : null;
+  await datasetSampleAction(sampleId, 'approve', 'manual_review_confirmed', reviewedLabel);
+}
+
+async function datasetSampleAction(sampleId, action, reason = '', reviewedLabel = null) {
   const res = await fetch('/api/dataset/sample_action', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sample_id: sampleId, action, reason: action === 'exclude' ? 'unclear_expression_manual_review' : 'incorrect_manual_delete' })
+    body: JSON.stringify({ sample_id: sampleId, action, reviewed_label: reviewedLabel, reason })
   });
   await res.json();
   loadDatasetSamples();
@@ -2157,13 +2200,17 @@ async function runDatasetValidation(applyExclusions) {
   });
   const rep = await res.json();
   document.getElementById('dsValidationSummaryText').textContent =
-    `Mode: ${rep.mode} | Total: ${rep.total_images} | Valid: ${rep.valid_images} | Removed/Flagged: ${rep.removed_or_flagged_images} | Exact Dupes: ${rep.duplicate_count} | Similar Consec: ${rep.similar_consecutive_count} | Invalid/Blurry: ${rep.invalid_image_count} | Imbalance Ratio: ${rep.imbalance_max_to_min_ratio ?? 'N/A'}`;
+    `Mode: ${rep.mode} | Total: ${rep.total_images} | Valid: ${rep.valid_images} | Approved(Train): ${rep.approved_reviewed_total ?? 0} | Unreviewed(Blocked): ${rep.unreviewed_total ?? 0} | Excluded(_excluded/): ${rep.excluded_quarantined_total ?? 0} | Flagged/Removed: ${rep.removed_or_flagged_images}`;
   document.getElementById('dsValidationTableBody').innerHTML = (rep.summary_table || []).map(r => `
     <tr>
       <td><strong>${r.class}</strong></td><td>${r.total_images}</td>
-      <td style="color:#10B981;font-weight:700">${r.valid_images}</td>
+      <td>${r.valid_images}</td>
+      <td style="color:#10B981;font-weight:700">${r.approved_reviewed ?? 0}</td>
+      <td style="color:${(r.unreviewed||0)>0?'#F59E0B':'var(--text-tertiary)'}">${r.unreviewed ?? 0}</td>
+      <td style="color:var(--text-secondary)">${r.excluded_quarantined ?? 0}</td>
       <td style="color:${r.removed_images>0?'#F59E0B':'var(--text-tertiary)'}">${r.removed_images}</td>
-      <td>${r.valid_share_pct}%</td><td>${r.collection_status}</td>
+      <td>${r.distinct_approved_sessions ?? 0}</td>
+      <td>${r.collection_status}</td>
     </tr>
   `).join('');
   const logs = rep.removed_images_log || [];

@@ -122,8 +122,19 @@ class DatasetValidator:
         removed_items = []
         warnings = []
         valid_by_class = {c: 0 for c in DATASET_CLASSES}
+        approved_by_class = {c: 0 for c in DATASET_CLASSES}
+        unreviewed_by_class = {c: 0 for c in DATASET_CLASSES}
         total_by_class = {c: len(class_files[c]) for c in DATASET_CLASSES}
         removed_by_class = {c: 0 for c in DATASET_CLASSES}
+        sessions_approved_by_class = {c: set() for c in DATASET_CLASSES}
+
+        excluded_folder_counts = {}
+        for c in DATASET_CLASSES:
+            excl_dir = os.path.join(self.dataset_dir, EXCLUDED_DIRNAME, c)
+            if os.path.isdir(excl_dir):
+                excluded_folder_counts[c] = len([fn for fn in os.listdir(excl_dir) if fn.lower().endswith(VALID_EXTS)])
+            else:
+                excluded_folder_counts[c] = 0
 
         issue_counts = {
             "corrupt_images": 0,
@@ -228,8 +239,11 @@ class DatasetValidator:
                         excl_cls_dir = os.path.join(self.dataset_dir, EXCLUDED_DIRNAME, cls_name)
                         os.makedirs(excl_cls_dir, exist_ok=True)
                         shutil.move(full_path, os.path.join(excl_cls_dir, fn))
+                        excluded_folder_counts[cls_name] += 1
                         if meta_rec is not None:
                             meta_rec["status"] = "excluded"
+                            meta_rec["review_status"] = "excluded"
+                            meta_rec["manually_reviewed_label"] = None
                             meta_rec["excluded_reason"] = "; ".join(reasons)
                         metadata.setdefault("excluded_log", []).append({
                             "sample_id": meta_rec.get("sample_id", fn) if meta_rec else fn,
@@ -241,6 +255,13 @@ class DatasetValidator:
                         })
                 else:
                     valid_by_class[cls_name] += 1
+                    rev_st = meta_rec.get("review_status") if meta_rec else None
+                    if rev_st == "approved" and (meta_rec.get("manually_reviewed_label") in DATASET_CLASSES):
+                        approved_by_class[cls_name] += 1
+                        if meta_rec.get("session_id"):
+                            sessions_approved_by_class[cls_name].add(meta_rec["session_id"])
+                    else:
+                        unreviewed_by_class[cls_name] += 1
 
         if apply_exclusions and metadata and os.path.isdir(self.dataset_dir):
             tmp_m = meta_path + ".tmp"
@@ -260,17 +281,25 @@ class DatasetValidator:
             tot = total_by_class[c]
             val = valid_by_class[c]
             rem = removed_by_class[c]
+            app = approved_by_class[c]
+            unr = unreviewed_by_class[c]
+            excl_n = excluded_folder_counts.get(c, 0)
+            sess_n = len(sessions_approved_by_class[c])
             pct = round((val / valid_all) * 100.0, 2) if valid_all > 0 else 0.0
-            status = "EMPTY" if val == 0 else ("READY (200+)" if val >= 200 else f"NEEDS +{200 - val}")
+            status = "EMPTY" if val == 0 else ("READY (200+ & >=3 sess)" if (app >= 200 and sess_n >= 3) else f"Valid={val}, Approved={app} ({sess_n} sess)")
             summary_table.append({
                 "class": c,
                 "total_images": tot,
                 "valid_images": val,
                 "removed_images": rem,
+                "approved_reviewed": app,
+                "unreviewed": unr,
+                "excluded_quarantined": excl_n,
+                "distinct_approved_sessions": sess_n,
                 "valid_share_pct": pct,
                 "collection_status": status
             })
-            class_distribution[c] = {"valid_count": val, "share_pct": pct}
+            class_distribution[c] = {"valid_count": val, "approved_reviewed": app, "unreviewed": unr, "excluded": excl_n, "share_pct": pct}
 
         duplicate_total = issue_counts["exact_duplicates"] + issue_counts["similar_consecutive_frames"]
         report = {
@@ -279,6 +308,9 @@ class DatasetValidator:
             "mode": "apply_exclusions" if apply_exclusions else "audit_only",
             "total_images": total_all,
             "valid_images": valid_all,
+            "approved_reviewed_total": sum(approved_by_class.values()),
+            "unreviewed_total": sum(unreviewed_by_class.values()),
+            "excluded_quarantined_total": sum(excluded_folder_counts.values()),
             "removed_or_flagged_images": removed_all,
             "duplicate_count": issue_counts["exact_duplicates"],
             "similar_consecutive_count": issue_counts["similar_consecutive_frames"],
@@ -325,6 +357,7 @@ class DatasetValidator:
             f"- **Dataset Directory:** `{rep['dataset_dir']}`",
             f"- **Mode:** `{rep['mode']}`",
             f"- **Total Images:** {rep['total_images']} | **Valid:** {rep['valid_images']} | **Removed/Flagged:** {rep['removed_or_flagged_images']}",
+            f"- **Review Status Breakdown:** Approved (Training-Eligible)={rep.get('approved_reviewed_total', 0)} | Unreviewed (Blocked)={rep.get('unreviewed_total', 0)} | Excluded (`_excluded/`)={rep.get('excluded_quarantined_total', 0)}",
             f"- **Exact Duplicates:** {rep['duplicate_count']} | **Near-Identical Consecutive Frames:** {rep['similar_consecutive_count']} | **Corrupt/Invalid/Poor-Quality:** {rep['invalid_image_count']}",
             f"- **Empty Class Folders:** {', '.join(rep['empty_class_folders']) or 'None'}",
             f"- **Incorrect Folder Names:** {', '.join(rep['incorrect_folder_names']) or 'None'}",
@@ -332,13 +365,14 @@ class DatasetValidator:
             "",
             "## Class Summary",
             "",
-            "| Class | Total images | Valid images | Removed images | Share (%) | Status |",
-            "|---|---:|---:|---:|---:|---|",
+            "| Class | Total | Valid | Approved (Reviewed) | Unreviewed | Excluded (`_excluded/`) | Removed/Flagged | Sessions (Approved) | Status |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---|",
         ]
         for row in rep["summary_table"]:
             lines.append(
                 f"| {row['class']} | {row['total_images']} | {row['valid_images']} | "
-                f"{row['removed_images']} | {row['valid_share_pct']}% | {row['collection_status']} |"
+                f"{row.get('approved_reviewed', 0)} | {row.get('unreviewed', 0)} | {row.get('excluded_quarantined', 0)} | "
+                f"{row['removed_images']} | {row.get('distinct_approved_sessions', 0)} | {row['collection_status']} |"
             )
         lines += [
             "",
