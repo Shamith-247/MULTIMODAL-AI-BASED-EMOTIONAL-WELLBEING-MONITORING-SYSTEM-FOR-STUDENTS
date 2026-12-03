@@ -22,7 +22,12 @@ models/face_model_v6_best.pt
 models/face_model_v6_calibrated.pt
 models/face_model_v6_calibrated.onnx
 models/face_model_v7_best.pt
+models/face_model_v7_webcam_finetuned.pt
+models/face_model_v7_webcam_finetuned.onnx
 models/best_face_model_v8_large_dataset.pt
+
+# Personal webcam collection crops (privacy & size)
+SignalWell_Dataset/
 
 # Environments & IDEs
 .env

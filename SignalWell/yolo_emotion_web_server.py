@@ -43,6 +43,9 @@ from emotion_classifier import (
 )
 from session_evaluator import SessionEvaluator
 from diagnostic_logger import DiagnosticLogger, REPORTS_DIR
+from dataset_manager import DatasetCollector, DATASET_CLASSES
+from dataset_validator import DatasetValidator
+from model_ab_comparator import ModelABComparator
 from classifier_testing_utility import (
     CROPS_DIR,
     load_manifest,
@@ -73,6 +76,9 @@ classifier.debug_log = _prev_dbg
 
 evaluator = SessionEvaluator(selected_duration_sec=60)
 diag_logger = DiagnosticLogger()
+dataset_collector = DatasetCollector()
+dataset_validator = DatasetValidator()
+ab_comparator = ModelABComparator()
 face_ema_tracker = {}
 inference_lock = threading.Lock()
 
@@ -253,6 +259,51 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             self._send_json(evaluator.get_status_snapshot())
             return
 
+        # Part A & B: Dataset Collection & Validation
+        if url.path == "/api/dataset/status":
+            self._send_json(dataset_collector.get_status())
+            return
+
+        if url.path == "/api/dataset/samples":
+            lbl = qs.get("label", ["ALL"])[0]
+            limit = int(qs.get("limit", ["36"])[0])
+            samples = dataset_collector.list_samples(label=lbl, limit=limit, include_thumbs=True)
+            self._send_json({"samples": samples, "status": dataset_collector.get_status()})
+            return
+
+        if url.path == "/api/dataset/validation_report":
+            rep = dataset_validator.validate(apply_exclusions=False, save_reports=True)
+            self._send_json(rep)
+            return
+
+        if url.path == "/api/dataset/export_manifest":
+            self._send_file(
+                dataset_collector.meta_path,
+                content_type="application/json",
+                download_name="dataset_metadata.json"
+            )
+            return
+
+        # Part H: Controlled A/B/C Model Comparison
+        if url.path == "/api/model_compare/report":
+            ab_comparator.reload_inventory()
+            self._send_json(ab_comparator.get_summary_and_report())
+            return
+
+        if url.path == "/api/model_compare/export":
+            fmt = qs.get("format", ["json"])[0].lower()
+            fname = "model_abc_comparison_report.csv" if fmt == "csv" else "model_abc_comparison_report.json"
+            fpath = os.path.join(REPORTS_DIR, fname)
+            if not os.path.exists(fpath):
+                with ab_comparator._lock:
+                    ab_comparator._save_report_locked()
+            self._send_file(
+                fpath,
+                content_type="text/csv" if fmt == "csv" else "application/json",
+                download_name=fname
+            )
+            return
+
         # Fallback to standard static file server
         super().do_GET()
 
@@ -408,6 +459,64 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             self._send_json({"status": "reset"})
             return
 
+        # Part A & B: Dataset Collection & Validation POST Endpoints
+        if url.path == "/api/dataset/start":
+            lbl = payload.get("label", "Happy")
+            subj = payload.get("subject_id", "primary_user")
+            target_cnt = int(payload.get("target_count", 0))
+            min_iv = float(payload.get("min_interval_sec", 0.45))
+            try:
+                st = dataset_collector.start_capture(
+                    label=lbl,
+                    subject_id=subj,
+                    target_count=target_cnt,
+                    min_interval_sec=min_iv,
+                    trim_w_frac=classifier.trim_w_frac,
+                    trim_h_frac=classifier.trim_h_frac,
+                )
+                self._send_json(st)
+            except ValueError as e:
+                self._send_json({"error": str(e)}, status=400)
+            return
+
+        if url.path == "/api/dataset/pause":
+            self._send_json(dataset_collector.pause_capture())
+            return
+
+        if url.path == "/api/dataset/stop":
+            self._send_json(dataset_collector.stop_capture())
+            return
+
+        if url.path == "/api/dataset/sample_action":
+            sid = payload.get("sample_id", "")
+            action = payload.get("action", "exclude")
+            reason = payload.get("reason", "")
+            try:
+                rec = dataset_collector.update_sample_status(sid, action, reason=reason)
+                if rec is None:
+                    self._send_json({"error": "Sample not found"}, status=404)
+                    return
+                self._send_json({"updated": rec, "status": dataset_collector.get_status()})
+            except ValueError as e:
+                self._send_json({"error": str(e)}, status=400)
+            return
+
+        if url.path == "/api/dataset/validate":
+            apply_excl = bool(payload.get("apply_exclusions", False))
+            rep = dataset_validator.validate(apply_exclusions=apply_excl, save_reports=True)
+            self._send_json(rep)
+            return
+
+        # Part H: Controlled A/B/C Model Comparison POST Endpoints
+        if url.path == "/api/model_compare/capture":
+            self._handle_model_compare_capture(payload)
+            return
+
+        if url.path == "/api/model_compare/reset":
+            ab_comparator.reset_trials()
+            self._send_json(ab_comparator.get_summary_and_report())
+            return
+
         self.send_error(404, "Endpoint not found")
 
     def _handle_save_crop(self, payload):
@@ -553,6 +662,10 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                                 model_input_thumb=model_input_b64
                             )
 
+                        dataset_capture_res = None
+                        if idx == 0 and dataset_collector.state == "RUNNING":
+                            dataset_capture_res = dataset_collector.maybe_capture_crop(crop, det_conf=f["conf"])
+
                         if idx == 0 and evaluator.state == "RUNNING":
                             evaluator.record_frame(
                                 has_face=True,
@@ -608,6 +721,10 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                                 crop_dimensions="0x0",
                                 profile=classifier.profile_name
                             )
+                        dataset_capture_res = None
+                        if idx == 0 and dataset_collector.state == "RUNNING":
+                            dataset_capture_res = dataset_collector.maybe_capture_crop(crop, det_conf=f["conf"])
+
                         if idx == 0 and evaluator.state == "RUNNING":
                             evaluator.record_frame(has_face=True, cls_error=True)
 
@@ -668,6 +785,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             "recent_diag": live_snap["recent"],
             "performance": live_snap["performance"],
             "controlled_test": live_snap["controlled_test"],
+            "dataset_collection": dataset_collector.get_status() if dataset_collector.state in ("RUNNING", "PAUSED") else None,
             "session": {
                 "state": sess_snap["state"],
                 "session_id": sess_snap["sessionId"],
@@ -768,10 +886,11 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
         }
         self._send_json(resp)
 
-    def _handle_compare_preprocessing(self, payload):
-        """Runs controlled A/B/C/D/E preprocessing comparison on the exact same YOLO crop."""
+    def _decode_payload_frame(self, payload):
+        """Shared decoder for base64 webcam frames or local sample filenames."""
         img_b64 = payload.get("image", "")
         sample_filename = payload.get("filename", "")
+        source_tag = "webcam"
         frame = None
         if img_b64:
             if "," in img_b64:
@@ -779,6 +898,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             nparr = np.frombuffer(base64.b64decode(img_b64), np.uint8)
             frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
         elif sample_filename:
+            source_tag = os.path.basename(sample_filename)
             for c in [
                 os.path.join(APP_DIR, sample_filename),
                 os.path.join(APP_DIR, "test_photos", os.path.basename(sample_filename)),
@@ -787,7 +907,11 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                 if os.path.exists(c):
                     frame = cv2.imread(c)
                     break
+        return frame, source_tag
 
+    def _handle_compare_preprocessing(self, payload):
+        """Runs controlled A/B/C/D/E preprocessing comparison on the exact same YOLO crop."""
+        frame, _ = self._decode_payload_frame(payload)
         if frame is None:
             self._send_json({"error": "No valid image or sample filename provided"}, status=400)
             return
@@ -800,6 +924,29 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             crop, _ = detector.extract_face_crop(frame, faces[0]["xyxy"], padding=0.15, make_square=True)
             comp = classifier.compare_preprocessing_variants(crop)
         self._send_json({"det_latency_ms": round(det_ms, 1), **(comp or {})})
+
+    def _handle_model_compare_capture(self, payload):
+        """Runs stateless A/B/C model comparison (v6_best vs calibrated vs v7) on identical ROI crop."""
+        frame, source_tag = self._decode_payload_frame(payload)
+        if frame is None:
+            self._send_json({"error": "No valid image or sample filename provided"}, status=400)
+            return
+
+        manual_label = payload.get("manual_attempted_label", "Unlabeled")
+        with inference_lock:
+            faces, det_ms = detector.detect(frame)
+            if not faces:
+                self._send_json({"error": "No face detected in frame"}, status=400)
+                return
+            crop, _ = detector.extract_face_crop(frame, faces[0]["xyxy"], padding=0.15, make_square=True)
+
+        ab_comparator.reload_inventory()
+        trial = ab_comparator.compare_crop(crop, manual_label=manual_label, source=source_tag)
+        self._send_json({
+            "det_latency_ms": round(det_ms, 1),
+            "trial": trial,
+            "report": ab_comparator.get_summary_and_report()
+        })
 
     def _send_file(self, filepath, content_type="application/octet-stream", download_name=None):
         if not os.path.exists(filepath):

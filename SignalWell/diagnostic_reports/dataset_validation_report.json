@@ -1,0 +1,145 @@
+{
+  "generated_at": "2026-12-03T22:00:50",
+  "dataset_dir": "C:\\Users\\shamith\\OneDrive\\Desktop\\projects\\SignalWell_project\\SignalWell_Dataset",
+  "mode": "audit_only",
+  "total_images": 0,
+  "valid_images": 0,
+  "removed_or_flagged_images": 0,
+  "duplicate_count": 0,
+  "similar_consecutive_count": 0,
+  "total_redundancy_count": 0,
+  "invalid_image_count": 0,
+  "issue_breakdown": {
+    "corrupt_images": 0,
+    "missing_label_or_metadata": 0,
+    "incorrect_dimensions": 0,
+    "poor_quality_crops": 0,
+    "exact_duplicates": 0,
+    "similar_consecutive_frames": 0
+  },
+  "summary_table": [
+    {
+      "class": "Angry",
+      "total_images": 0,
+      "valid_images": 0,
+      "removed_images": 0,
+      "valid_share_pct": 0.0,
+      "collection_status": "EMPTY"
+    },
+    {
+      "class": "Disgust",
+      "total_images": 0,
+      "valid_images": 0,
+      "removed_images": 0,
+      "valid_share_pct": 0.0,
+      "collection_status": "EMPTY"
+    },
+    {
+      "class": "Fear",
+      "total_images": 0,
+      "valid_images": 0,
+      "removed_images": 0,
+      "valid_share_pct": 0.0,
+      "collection_status": "EMPTY"
+    },
+    {
+      "class": "Happy",
+      "total_images": 0,
+      "valid_images": 0,
+      "removed_images": 0,
+      "valid_share_pct": 0.0,
+      "collection_status": "EMPTY"
+    },
+    {
+      "class": "Neutral",
+      "total_images": 0,
+      "valid_images": 0,
+      "removed_images": 0,
+      "valid_share_pct": 0.0,
+      "collection_status": "EMPTY"
+    },
+    {
+      "class": "Sad",
+      "total_images": 0,
+      "valid_images": 0,
+      "removed_images": 0,
+      "valid_share_pct": 0.0,
+      "collection_status": "EMPTY"
+    },
+    {
+      "class": "Surprise",
+      "total_images": 0,
+      "valid_images": 0,
+      "removed_images": 0,
+      "valid_share_pct": 0.0,
+      "collection_status": "EMPTY"
+    }
+  ],
+  "class_distribution": {
+    "Angry": {
+      "valid_count": 0,
+      "share_pct": 0.0
+    },
+    "Disgust": {
+      "valid_count": 0,
+      "share_pct": 0.0
+    },
+    "Fear": {
+      "valid_count": 0,
+      "share_pct": 0.0
+    },
+    "Happy": {
+      "valid_count": 0,
+      "share_pct": 0.0
+    },
+    "Neutral": {
+      "valid_count": 0,
+      "share_pct": 0.0
+    },
+    "Sad": {
+      "valid_count": 0,
+      "share_pct": 0.0
+    },
+    "Surprise": {
+      "valid_count": 0,
+      "share_pct": 0.0
+    }
+  },
+  "imbalance_max_to_min_ratio": null,
+  "empty_class_folders": [
+    "Angry",
+    "Disgust",
+    "Fear",
+    "Happy",
+    "Neutral",
+    "Sad",
+    "Surprise"
+  ],
+  "incorrect_folder_names": [],
+  "unexpected_root_files": [],
+  "dataset_directory_structure": {
+    "root": "SignalWell_Dataset/",
+    "expected_class_folders": [
+      "Angry",
+      "Disgust",
+      "Fear",
+      "Happy",
+      "Neutral",
+      "Sad",
+      "Surprise"
+    ],
+    "counts_found": {
+      "Angry": 0,
+      "Disgust": 0,
+      "Fear": 0,
+      "Happy": 0,
+      "Neutral": 0,
+      "Sad": 0,
+      "Surprise": 0
+    },
+    "excluded_quarantine_folder": "_excluded",
+    "metadata_file": "dataset_metadata.json"
+  },
+  "removed_images_log": [],
+  "warnings": []
+}

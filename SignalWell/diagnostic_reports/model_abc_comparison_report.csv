@@ -1,0 +1,1 @@
+trial_id,timestamp,source,manual_attempted_label,roi_crop_dims,A_pred,A_conf,A_margin,B_pred,B_conf,B_margin,C_pred,C_conf,C_margin

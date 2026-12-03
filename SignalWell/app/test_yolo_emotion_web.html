@@ -375,6 +375,8 @@
   <!-- View Switcher Tabs -->
   <div class="view-nav">
     <button class="view-tab active" id="tabLiveBtn" onclick="switchMainTab('live')">Live Webcam &amp; Diagnostics</button>
+    <button class="view-tab" id="tabDatasetBtn" onclick="switchMainTab('dataset')">Dataset Collection &amp; Validation</button>
+    <button class="view-tab" id="tabAbcBtn" onclick="switchMainTab('abc')">Model A/B/C Comparison</button>
     <button class="view-tab" id="tabSampleBtn" onclick="switchMainTab('samples')">Sample Photos Benchmark</button>
     <button class="view-tab" id="tabBenchBtn" onclick="switchMainTab('benchmark')">Classifier Report &amp; Before/After Matrix</button>
     <a class="view-tab" href="/test_classifier_diagnostics.html">Saved Crops Testing Utility &rarr;</a>
@@ -717,6 +719,181 @@
       </div>
     </div>
   </div>
+
+  <!-- ============================================================ -->
+  <!-- TAB 4: WEBCAM DATASET COLLECTION & VALIDATION (PARTS A & B)  -->
+  <!-- ============================================================ -->
+  <div id="viewDatasetSection" style="display:none">
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <div class="glass-section-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h2 style="font-size:1.25rem; font-weight:800; color:#fff">Part A: Webcam Facial ROI Dataset Collection Mode</h2>
+            <p style="font-size:0.82rem; color:var(--text-secondary); margin-top:3px;">
+              Reuses existing YOLO detector + tight <code>0.73x0.73</code> ROI trim and saves <strong>face crops only</strong> into <code>SignalWell_Dataset/&lt;Class&gt;/</code>.
+              Manual labels are attempted targets &mdash; review and exclude unclear expressions below.
+            </p>
+          </div>
+          <div class="btn-cluster">
+            <span id="dsCaptureStateBadge" class="sys-badge" style="color:var(--text-secondary)">IDLE</span>
+            <a class="action-btn btn-outline" href="/api/dataset/export_manifest" download="dataset_metadata.json" style="text-decoration:none;">⬇ Export Metadata JSON</a>
+          </div>
+        </div>
+
+        <div class="btn-cluster">
+          <label for="dsLabelSelect" style="font-size:0.80rem; color:var(--text-secondary);">Label:</label>
+          <select id="dsLabelSelect" class="ctrl-select">
+            <option value="Angry">Angry</option>
+            <option value="Disgust">Disgust</option>
+            <option value="Fear">Fear</option>
+            <option value="Happy" selected>Happy</option>
+            <option value="Neutral">Neutral</option>
+            <option value="Sad">Sad</option>
+            <option value="Surprise">Surprise</option>
+          </select>
+          <label for="dsSubjectInput" style="font-size:0.80rem; color:var(--text-secondary);">Subject ID:</label>
+          <input id="dsSubjectInput" type="text" value="primary_user" style="background:#0A0F19;color:#fff;border:1px solid var(--border-glass-bright);border-radius:8px;padding:7px 10px;font-family:'JetBrains Mono',monospace;font-size:0.78rem;width:140px;" />
+          <select id="dsIntervalSelect" class="ctrl-select" title="Minimum time between saved crops + MAD/dHash deduplication">
+            <option value="0.35">Fast (0.35s min gap)</option>
+            <option value="0.45" selected>Balanced (0.45s min gap)</option>
+            <option value="0.75">Slow / Diverse (0.75s)</option>
+          </select>
+          <select id="dsTargetBurstSelect" class="ctrl-select" title="Optional burst limit per session">
+            <option value="0" selected>Continuous until Stop</option>
+            <option value="30">Stop after 30 crops</option>
+            <option value="60">Stop after 60 crops</option>
+            <option value="100">Stop after 100 crops</option>
+          </select>
+          <button class="action-btn btn-accent" id="dsStartBtn" onclick="startDatasetCollection()">▶ Start Capture (3s Prep)</button>
+          <button class="action-btn btn-amber" id="dsPauseBtn" onclick="pauseDatasetCollection()" disabled>⏸ Pause</button>
+          <button class="action-btn btn-danger" id="dsStopBtn" onclick="stopDatasetCollection()" disabled>⏹ Stop</button>
+        </div>
+
+        <div id="dsCountdownBanner" style="display:none; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:10px 14px; font-family:'JetBrains Mono',monospace; font-size:0.84rem; color:#F59E0B;"></div>
+
+        <div class="diag-mini-kpis">
+          <div class="diag-mini-box"><div class="lbl">Total Dataset Crops</div><div class="val" id="dsTotalCount">0</div></div>
+          <div class="diag-mini-box"><div class="lbl">Session Saved</div><div class="val" id="dsSessionSaved" style="color:#10B981">0</div></div>
+          <div class="diag-mini-box"><div class="lbl">Near-Duplicates Skipped</div><div class="val" id="dsSkippedSim" style="color:#06B6D4">0</div></div>
+          <div class="diag-mini-box"><div class="lbl">Low-Quality Skipped</div><div class="val" id="dsSkippedQual" style="color:#F59E0B">0</div></div>
+        </div>
+
+        <div>
+          <h3 style="font-size:0.90rem; font-weight:700; color:#fff; margin-bottom:10px;">Per-Class Sample Counter (Initial Target: 200&ndash;300 Usable Crops / Class)</h3>
+          <div id="dsClassProgressGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;"></div>
+        </div>
+      </div>
+
+      <div class="glass-section-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h3 style="font-size:1.0rem; font-weight:800;">Review Captured Samples (Exclude Unclear or Delete Incorrect)</h3>
+            <p style="font-size:0.78rem; color:var(--text-secondary);">Excluded crops move cleanly into <code>_excluded/</code> and remain logged in metadata.</p>
+          </div>
+          <div class="btn-cluster">
+            <select id="dsReviewFilterSelect" class="ctrl-select" onchange="loadDatasetSamples()">
+              <option value="ALL">All Classes</option>
+              <option value="Angry">Angry</option>
+              <option value="Disgust">Disgust</option>
+              <option value="Fear">Fear</option>
+              <option value="Happy">Happy</option>
+              <option value="Neutral">Neutral</option>
+              <option value="Sad">Sad</option>
+              <option value="Surprise">Surprise</option>
+            </select>
+            <button class="action-btn btn-outline" onclick="loadDatasetSamples()">↻ Refresh Samples</button>
+          </div>
+        </div>
+        <div id="dsSamplesGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(145px, 1fr)); gap:10px;">
+          <div style="font-size:0.80rem; color:var(--text-tertiary);">No dataset crops collected yet. Start Camera on Tab 1 and click Start Capture above.</div>
+        </div>
+      </div>
+
+      <div class="glass-section-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h3 style="font-size:1.0rem; font-weight:800;">Part B: Dataset Validation &amp; Quarantine Utility</h3>
+            <p style="font-size:0.78rem; color:var(--text-secondary);">Checks corruption, missing labels, folder structure, SHA-256 duplicates, consecutive similarity, dimensions, blur/exposure, and imbalance.</p>
+          </div>
+          <div class="btn-cluster">
+            <button class="action-btn btn-outline" onclick="runDatasetValidation(false)">🔍 Validate (Report Only)</button>
+            <button class="action-btn btn-amber" onclick="runDatasetValidation(true)">🧹 Validate &amp; Quarantine Invalid/Dupes</button>
+          </div>
+        </div>
+        <div id="dsValidationSummaryText" style="font-family:'JetBrains Mono',monospace; font-size:0.78rem; color:var(--text-secondary);">Click Validate above to audit SignalWell_Dataset/.</div>
+        <div class="scroll-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Class</th><th>Total</th><th>Valid</th><th>Removed/Flagged</th><th>Share (%)</th><th>Status (Target 200+)</th></tr></thead>
+            <tbody id="dsValidationTableBody"></tbody>
+          </table>
+        </div>
+        <div class="scroll-table-wrap" style="max-height:200px;">
+          <table class="data-table">
+            <thead><tr><th>Flagged/Removed File</th><th>Class</th><th>Action</th><th>Exact Reason(s)</th></tr></thead>
+            <tbody id="dsValidationLogBody"><tr><td colspan="4" style="color:var(--text-tertiary);">No flagged items yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- TAB 5: CONTROLLED MODEL A / B / C COMPARISON (PART H)        -->
+  <!-- ============================================================ -->
+  <div id="viewAbcSection" style="display:none">
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <div class="glass-section-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h2 style="font-size:1.25rem; font-weight:800; color:#fff">Part H: Controlled A/B/C Model Comparison (Identical Crop &amp; Preprocessing)</h2>
+            <p style="font-size:0.82rem; color:var(--text-secondary); margin-top:3px;">
+              Evaluates <strong>A. Original <code>face_model_v6_best.pt</code></strong>, <strong>B. Current Calibrated</strong>, and <strong>C. Colab Fine-Tuned <code>v7</code></strong> on the <strong>exact same YOLO ROI crop</strong> with temporal smoothing disabled.
+            </p>
+          </div>
+          <div class="btn-cluster">
+            <a class="action-btn btn-outline" href="/api/model_compare/export?format=json" download="model_abc_comparison_report.json" style="text-decoration:none;">⬇ Export JSON</a>
+            <a class="action-btn btn-outline" href="/api/model_compare/export?format=csv" download="model_abc_comparison_report.csv" style="text-decoration:none;">⬇ Export CSV</a>
+            <button class="action-btn btn-outline" onclick="resetAbcComparison()">↺ Reset Trials</button>
+          </div>
+        </div>
+
+        <div id="abcInventoryCards" class="kpi-deck" style="grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));"></div>
+
+        <div class="btn-cluster">
+          <label for="abcManualLabel" style="font-size:0.80rem; color:var(--text-secondary);">Attempted Label (Optional):</label>
+          <select id="abcManualLabel" class="ctrl-select">
+            <option value="Unlabeled">Unlabeled</option>
+            <option value="Angry">Angry</option>
+            <option value="Disgust">Disgust</option>
+            <option value="Fear">Fear</option>
+            <option value="Happy">Happy</option>
+            <option value="Neutral">Neutral</option>
+            <option value="Sad">Sad</option>
+            <option value="Surprise">Surprise</option>
+          </select>
+          <button class="action-btn btn-accent" onclick="captureAbcWebcam()">📷 Compare Current Webcam Frame</button>
+          <button class="action-btn btn-outline" onclick="runAbcSamplePhoto('test_photos/WIN_20260901_17_11_36_Pro.jpg', 'Angry')">Test Photo #1 (Angry)</button>
+          <button class="action-btn btn-outline" onclick="runAbcSamplePhoto('test_photos/WIN_20260901_17_11_43_Pro.jpg', 'Neutral')">Test Photo #2 (Neutral)</button>
+          <button class="action-btn btn-outline" onclick="runAbcSamplePhoto('test_photos/WIN_20260901_17_11_49_Pro.jpg', 'Disgust')">Test Photo #3 (Disgust)</button>
+          <button class="action-btn btn-outline" onclick="runAbcSamplePhoto('test_photos/WIN_20260901_17_11_52_Pro.jpg', 'Surprise')">Test Photo #4 (Surprise)</button>
+        </div>
+
+        <div id="abcLatestTrialBox" style="display:none; background:#080D16; border:1px solid var(--border-glass-bright); border-radius:12px; padding:16px;"></div>
+
+        <div class="scroll-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Trial</th><th>Source / Label</th><th>ROI Crop</th>
+                <th>A: Original v6_best.pt</th><th>B: Calibrated v6</th><th>C: Fine-Tuned v7</th>
+              </tr>
+            </thead>
+            <tbody id="abcTrialsTableBody"><tr><td colspan="6" style="color:var(--text-tertiary);">Run a webcam capture or sample photo comparison above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Session Evaluation Modal -->
@@ -868,13 +1045,19 @@ buildSpectrumUI();
 
 function switchMainTab(tab) {
   document.getElementById('tabLiveBtn').classList.toggle('active', tab === 'live');
+  document.getElementById('tabDatasetBtn').classList.toggle('active', tab === 'dataset');
+  document.getElementById('tabAbcBtn').classList.toggle('active', tab === 'abc');
   document.getElementById('tabSampleBtn').classList.toggle('active', tab === 'samples');
   document.getElementById('tabBenchBtn').classList.toggle('active', tab === 'benchmark');
 
   document.getElementById('viewLiveSection').style.display = (tab === 'live') ? 'block' : 'none';
+  document.getElementById('viewDatasetSection').style.display = (tab === 'dataset') ? 'block' : 'none';
+  document.getElementById('viewAbcSection').style.display = (tab === 'abc') ? 'block' : 'none';
   document.getElementById('viewSamplesSection').style.display = (tab === 'samples') ? 'block' : 'none';
   document.getElementById('viewBenchmarkSection').style.display = (tab === 'benchmark') ? 'block' : 'none';
 
+  if (tab === 'dataset') { refreshDatasetStatus(); loadDatasetSamples(); }
+  if (tab === 'abc') { loadAbcReport(); }
   if (tab === 'samples') renderSamplesGallery();
   if (tab === 'benchmark') fetchClassifierReport();
 }
@@ -1358,6 +1541,9 @@ function updateTelemetryMeters(data, roundtrip) {
       document.getElementById('ctrlLiveBadge').style.color = '#F59E0B';
     }
   }
+  if (data.dataset_collection) {
+    renderDatasetStatusUI(data.dataset_collection);
+  }
 }
 
 function renderLiveDiagnosticsData(d) {
@@ -1819,6 +2005,287 @@ function exportReportCSV() {
 
 refreshLiveDiagnosticsPanel();
 loadControlledReport();
+refreshDatasetStatus();
+
+/* ============================================================ */
+/* PART A & B: DATASET COLLECTION & VALIDATION UI               */
+/* ============================================================ */
+let dsCountdownTimer = null;
+
+function renderDatasetStatusUI(st) {
+  if (!st) return;
+  const badge = document.getElementById('dsCaptureStateBadge');
+  if (badge) {
+    badge.textContent = st.state === 'RUNNING' ? `CAPTURING [${st.active_label}]` : (st.state === 'PAUSED' ? `PAUSED [${st.active_label}]` : 'IDLE');
+    badge.style.color = st.state === 'RUNNING' ? '#10B981' : (st.state === 'PAUSED' ? '#F59E0B' : 'var(--text-secondary)');
+  }
+  document.getElementById('dsTotalCount').textContent = st.total_dataset_images ?? 0;
+  document.getElementById('dsSessionSaved').textContent = st.session_saved_count ?? 0;
+  document.getElementById('dsSkippedSim').textContent = st.session_skipped_similar ?? 0;
+  document.getElementById('dsSkippedQual').textContent = st.session_skipped_quality ?? 0;
+
+  const isRunning = st.state === 'RUNNING' || st.state === 'PAUSED';
+  document.getElementById('dsStartBtn').disabled = isRunning;
+  document.getElementById('dsPauseBtn').disabled = !isRunning;
+  document.getElementById('dsPauseBtn').textContent = st.state === 'PAUSED' ? '▶ Resume' : '⏸ Pause';
+  document.getElementById('dsStopBtn').disabled = !isRunning;
+
+  const grid = document.getElementById('dsClassProgressGrid');
+  if (grid && st.class_progress) {
+    grid.innerHTML = Object.entries(st.class_progress).map(([cls, info]) => {
+      const theme = EMOTION_THEMES[cls] || EMOTION_THEMES['Neutral'];
+      return `
+        <div class="diag-mini-box">
+          <div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:700;">
+            <span>${theme.emoji} ${cls}</span>
+            <span style="font-family:'JetBrains Mono',monospace;color:${info.count>=200?'#10B981':'#fff'}">${info.count} / 200</span>
+          </div>
+          <div class="spectrum-channel-track" style="margin-top:6px;">
+            <div class="spectrum-channel-fill" style="width:${info.pct_of_min_target}%;background:${theme.color};"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+async function refreshDatasetStatus() {
+  try {
+    const res = await fetch('/api/dataset/status');
+    const st = await res.json();
+    renderDatasetStatusUI(st);
+  } catch (e) {}
+}
+
+async function startDatasetCollection() {
+  if (!isCamActive) {
+    alert('Please go to Live Webcam tab and click Start Camera first.');
+    return;
+  }
+  const label = document.getElementById('dsLabelSelect').value;
+  const subjectId = document.getElementById('dsSubjectInput').value || 'primary_user';
+  const minInterval = parseFloat(document.getElementById('dsIntervalSelect').value || '0.45');
+  const targetCount = parseInt(document.getElementById('dsTargetBurstSelect').value || '0', 10);
+  const banner = document.getElementById('dsCountdownBanner');
+
+  if (dsCountdownTimer) clearInterval(dsCountdownTimer);
+  document.getElementById('dsStartBtn').disabled = true;
+  let prep = 3;
+  banner.style.display = 'block';
+  banner.style.color = '#F59E0B';
+  banner.textContent = `Prepare [${label}] expression... facial ROI capture begins in ${prep}s`;
+
+  dsCountdownTimer = setInterval(async () => {
+    prep -= 1;
+    if (prep > 0) {
+      banner.textContent = `Prepare [${label}] expression... facial ROI capture begins in ${prep}s`;
+      return;
+    }
+    clearInterval(dsCountdownTimer);
+    dsCountdownTimer = null;
+    const res = await fetch('/api/dataset/start', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label, subject_id: subjectId, min_interval_sec: minInterval, target_count: targetCount })
+    });
+    const st = await res.json();
+    banner.style.background = 'rgba(16,185,129,0.14)';
+    banner.style.borderColor = 'rgba(16,185,129,0.45)';
+    banner.style.color = '#10B981';
+    banner.textContent = `● CAPTURING [${label}] facial ROIs into SignalWell_Dataset/${label}/ (vary slight head angle/intensity while holding)`;
+    renderDatasetStatusUI(st);
+  }, 1000);
+}
+
+async function pauseDatasetCollection() {
+  const res = await fetch('/api/dataset/pause', { method: 'POST', body: '{}' });
+  renderDatasetStatusUI(await res.json());
+}
+
+async function stopDatasetCollection() {
+  if (dsCountdownTimer) { clearInterval(dsCountdownTimer); dsCountdownTimer = null; }
+  document.getElementById('dsCountdownBanner').style.display = 'none';
+  const res = await fetch('/api/dataset/stop', { method: 'POST', body: '{}' });
+  renderDatasetStatusUI(await res.json());
+  loadDatasetSamples();
+}
+
+async function loadDatasetSamples() {
+  try {
+    const lbl = document.getElementById('dsReviewFilterSelect')?.value || 'ALL';
+    const res = await fetch(`/api/dataset/samples?label=${encodeURIComponent(lbl)}&limit=36`);
+    const data = await res.json();
+    if (data.status) renderDatasetStatusUI(data.status);
+    const grid = document.getElementById('dsSamplesGrid');
+    const samples = data.samples || [];
+    if (samples.length === 0) {
+      grid.innerHTML = '<div style="font-size:0.80rem; color:var(--text-tertiary);">No crops found for this filter yet.</div>';
+      return;
+    }
+    grid.innerHTML = samples.map(s => {
+      const isExcl = s.status === 'excluded';
+      return `
+        <div style="background:#0A0E17;border:1px solid ${isExcl?'#64748B':'var(--border-glass)'};border-radius:8px;padding:8px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:0.68rem;">
+          ${s.thumb_b64 ? `<img src="${s.thumb_b64}" style="width:92px;height:92px;object-fit:cover;border-radius:6px;opacity:${isExcl?0.35:1}" />` : ''}
+          <div style="margin-top:4px;font-weight:700;color:${isExcl?'#64748B':'#fff'}">${s.label} (${s.roi_crop_dims})</div>
+          <div style="color:var(--text-tertiary);margin-bottom:5px;">L=${s.luma_mean} Sharp=${s.sharpness_laplacian}</div>
+          <div style="display:flex;gap:4px;justify-content:center;">
+            ${isExcl
+              ? `<button class="action-btn btn-outline" style="padding:3px 6px;font-size:0.64rem;" onclick="datasetSampleAction('${s.sample_id}','restore')">Restore</button>`
+              : `<button class="action-btn btn-outline" style="padding:3px 6px;font-size:0.64rem;" onclick="datasetSampleAction('${s.sample_id}','exclude')">Exclude</button>`
+            }
+            <button class="action-btn btn-danger" style="padding:3px 6px;font-size:0.64rem;" onclick="datasetSampleAction('${s.sample_id}','delete')">Delete</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {}
+}
+
+async function datasetSampleAction(sampleId, action) {
+  const res = await fetch('/api/dataset/sample_action', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sample_id: sampleId, action, reason: action === 'exclude' ? 'unclear_expression_manual_review' : 'incorrect_manual_delete' })
+  });
+  await res.json();
+  loadDatasetSamples();
+}
+
+async function runDatasetValidation(applyExclusions) {
+  const res = await fetch('/api/dataset/validate', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ apply_exclusions: Boolean(applyExclusions) })
+  });
+  const rep = await res.json();
+  document.getElementById('dsValidationSummaryText').textContent =
+    `Mode: ${rep.mode} | Total: ${rep.total_images} | Valid: ${rep.valid_images} | Removed/Flagged: ${rep.removed_or_flagged_images} | Exact Dupes: ${rep.duplicate_count} | Similar Consec: ${rep.similar_consecutive_count} | Invalid/Blurry: ${rep.invalid_image_count} | Imbalance Ratio: ${rep.imbalance_max_to_min_ratio ?? 'N/A'}`;
+  document.getElementById('dsValidationTableBody').innerHTML = (rep.summary_table || []).map(r => `
+    <tr>
+      <td><strong>${r.class}</strong></td><td>${r.total_images}</td>
+      <td style="color:#10B981;font-weight:700">${r.valid_images}</td>
+      <td style="color:${r.removed_images>0?'#F59E0B':'var(--text-tertiary)'}">${r.removed_images}</td>
+      <td>${r.valid_share_pct}%</td><td>${r.collection_status}</td>
+    </tr>
+  `).join('');
+  const logs = rep.removed_images_log || [];
+  document.getElementById('dsValidationLogBody').innerHTML = logs.length
+    ? logs.map(x => `<tr><td>${x.rel_path}</td><td>${x.class}</td><td>${x.action}</td><td>${x.reasons.join('; ')}</td></tr>`).join('')
+    : '<tr><td colspan="4" style="color:#10B981;">All inspected crops passed quality, duplication, and folder checks.</td></tr>';
+  refreshDatasetStatus();
+}
+
+/* ============================================================ */
+/* PART H: CONTROLLED A/B/C MODEL COMPARISON UI                 */
+/* ============================================================ */
+function renderAbcReport(rep) {
+  if (!rep) return;
+  const inv = rep.inventory || {};
+  const sum = rep.summary || {};
+  const invEl = document.getElementById('abcInventoryCards');
+  if (invEl) {
+    invEl.innerHTML = ['A_original_v6_best', 'B_calibrated_v6', 'C_v7_webcam_finetuned'].map(k => {
+      const info = inv[k] || {};
+      const st = sum[k] || {};
+      const col = info.available ? '#10B981' : '#F59E0B';
+      return `
+        <div class="kpi-card">
+          <div class="kpi-header"><span>${info.title || k}</span><span style="color:${col}">${info.available ? info.backend.toUpperCase() : 'NOT LOADED'}</span></div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:0.84rem;color:#fff;margin-top:6px;">${info.model_file || '--'}</div>
+          <div class="kpi-meta" style="margin-top:4px;">${info.available ? `Trials: ${st.trial_count || 0} | Mean Conf: ${st.mean_confidence_pct ?? '--'}% | Mean Δ: ${st.mean_top2_margin_pct ?? '--'}%` : (info.note || 'Train in Colab and place under models/')}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const trials = rep.trials || [];
+  const latestBox = document.getElementById('abcLatestTrialBox');
+  if (trials.length > 0 && latestBox) {
+    const t = trials[0];
+    latestBox.style.display = 'block';
+    const cards = ['A_original_v6_best', 'B_calibrated_v6', 'C_v7_webcam_finetuned'].map(k => {
+      const m = t.models?.[k] || {};
+      if (!m.available) {
+        return `<div class="diag-mini-box"><div class="lbl">${m.title || k}</div><div style="color:#F59E0B;margin-top:6px;">${m.note || 'Unavailable'}</div></div>`;
+      }
+      const pList = Object.entries(m.raw_probabilities_pct || {}).map(([c, v]) => `${c.slice(0,3)}:${v}%`).join(' ');
+      return `
+        <div class="diag-mini-box">
+          <div class="lbl">${m.title} (${m.model_file})</div>
+          <div class="val" style="color:${EMOTION_THEMES[m.predicted_emotion]?.color || '#fff'}">${m.predicted_emotion} (${m.confidence_pct}%)</div>
+          <div style="font-size:0.72rem;color:#06B6D4;margin-top:2px;">2nd: ${m.top2_emotion} | Δ=${m.top2_margin_pct}% | ${m.latency_ms}ms</div>
+          <div style="font-size:0.68rem;color:var(--text-secondary);margin-top:4px;font-family:'JetBrains Mono',monospace;">${pList}</div>
+        </div>
+      `;
+    }).join('');
+    latestBox.innerHTML = `
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+        ${t.crop_thumb ? `<img src="${t.crop_thumb}" style="width:74px;height:74px;border-radius:8px;border:1px solid var(--border-glass-bright);" />` : ''}
+        <div style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;">
+          <div><strong>Latest Trial ${t.trial_id}</strong> | Source: ${t.source} | Attempted Label: ${t.manual_attempted_label}</div>
+          <div style="color:var(--text-secondary);margin-top:3px;">Shared ROI Crop: ${t.roi_crop_dims} (from ${t.raw_crop_dims}) | Preprocessing: 160x160 RGB [-1,1] | Smoothing: OFF</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;">${cards}</div>
+    `;
+  } else if (latestBox) {
+    latestBox.style.display = 'none';
+  }
+
+  const fmtCell = m => (!m || !m.available) ? '<span style="color:#64748B">N/A</span>' : `<strong>${m.predicted_emotion}</strong> (${m.confidence_pct}%)<br><span style="color:#06B6D4">Δ=${m.top2_margin_pct}%</span>`;
+  document.getElementById('abcTrialsTableBody').innerHTML = trials.length
+    ? trials.map(t => `
+        <tr>
+          <td>${t.trial_id}</td>
+          <td>${t.source}<div style="color:var(--text-tertiary)">${t.manual_attempted_label}</div></td>
+          <td>${t.roi_crop_dims}</td>
+          <td>${fmtCell(t.models?.A_original_v6_best)}</td>
+          <td>${fmtCell(t.models?.B_calibrated_v6)}</td>
+          <td>${fmtCell(t.models?.C_v7_webcam_finetuned)}</td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="6" style="color:var(--text-tertiary);">Run a webcam capture or sample photo comparison above.</td></tr>';
+}
+
+async function loadAbcReport() {
+  try {
+    const res = await fetch('/api/model_compare/report');
+    renderAbcReport(await res.json());
+  } catch (e) {}
+}
+
+async function captureAbcWebcam() {
+  if (!isCamActive || !videoEl || videoEl.readyState < 2) {
+    alert('Please start the camera on Tab 1 first (or click one of the Test Photo buttons).');
+    return;
+  }
+  const c = document.createElement('canvas');
+  c.width = 640;
+  c.height = Math.round(640 * ((videoEl.videoHeight || 480) / (videoEl.videoWidth || 640)));
+  c.getContext('2d').drawImage(videoEl, 0, 0, c.width, c.height);
+  const manualLabel = document.getElementById('abcManualLabel').value || 'Unlabeled';
+  const res = await fetch('/api/model_compare/capture', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image: c.toDataURL('image/jpeg', 0.90), manual_attempted_label: manualLabel })
+  });
+  const data = await res.json();
+  if (data.error) { alert(data.error); return; }
+  renderAbcReport(data.report);
+}
+
+async function runAbcSamplePhoto(filename, label) {
+  document.getElementById('abcManualLabel').value = label;
+  const res = await fetch('/api/model_compare/capture', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filename, manual_attempted_label: label })
+  });
+  const data = await res.json();
+  if (data.error) { alert(data.error); return; }
+  renderAbcReport(data.report);
+}
+
+async function resetAbcComparison() {
+  const res = await fetch('/api/model_compare/reset', { method: 'POST', body: '{}' });
+  renderAbcReport(await res.json());
+}
 </script>
 </body>
 </html>
