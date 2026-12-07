@@ -49,19 +49,56 @@ print("Environment verified on:", device)
 
 
 # === 2. MOUNT GOOGLE DRIVE & CONFIGURE PATHS ===
-from google.colab import drive
+import glob, shutil
+from google.colab import drive, files
 drive.mount("/content/drive")
 
 DRIVE_PROJECT_DIR = "/content/drive/MyDrive/SignalWell_Colab"
-BASE_CKPT_PATH = f"{DRIVE_PROJECT_DIR}/models/face_model_v6_best.pt"
+MODELS_DIR = f"{DRIVE_PROJECT_DIR}/models"
+BASE_CKPT_PATH = f"{MODELS_DIR}/face_model_v6_best.pt"
 WEBCAM_ZIP_PATH = f"{DRIVE_PROJECT_DIR}/SignalWell_Dataset.zip"
 WEBCAM_DRIVE_DIR = f"{DRIVE_PROJECT_DIR}/SignalWell_Dataset"
 WEBCAM_LOCAL_DIR = "/content/SignalWell_Dataset"
 OUT_DIR = f"{DRIVE_PROJECT_DIR}/models_output"
+os.makedirs(MODELS_DIR, exist_ok=True)
 os.makedirs(OUT_DIR, exist_ok=True)
 
-assert os.path.exists(BASE_CKPT_PATH), f"Original checkpoint not found: {BASE_CKPT_PATH}"
+# Auto-locate face_model_v6_best.pt on Google Drive (incl. legacy signalwell-models/) or prompt upload
+if not os.path.exists(BASE_CKPT_PATH):
+    ckpt_candidates = [
+        "/content/drive/MyDrive/signalwell-models/face_model_v6_best.pt",
+        "/content/drive/MyDrive/SignalWell_Colab/SignalWell_project/models/face_model_v6_best.pt",
+        "/content/drive/MyDrive/face_model_v6_best.pt",
+    ] + sorted(glob.glob("/content/drive/MyDrive/**/face_model_v6_best.pt", recursive=True))
+    found_ckpt = next((p for p in ckpt_candidates if os.path.exists(p)), None)
+    if found_ckpt:
+        BASE_CKPT_PATH = found_ckpt
+    else:
+        print(f"Checkpoint not found in Drive. Please select models/face_model_v6_best.pt to upload:")
+        uploaded = files.upload()
+        for fname in uploaded:
+            if fname.endswith(".pt"):
+                shutil.move(fname, BASE_CKPT_PATH)
+                break
+
+assert os.path.exists(BASE_CKPT_PATH), f"Original checkpoint still missing: {BASE_CKPT_PATH}"
 print("Original checkpoint verified (read-only):", BASE_CKPT_PATH)
+
+# Auto-locate SignalWell_Dataset.zip or unzipped SignalWell_Dataset/ on Drive or prompt upload
+if not os.path.exists(WEBCAM_ZIP_PATH) and not os.path.exists(WEBCAM_DRIVE_DIR):
+    zip_hits = sorted(glob.glob("/content/drive/MyDrive/**/SignalWell_Dataset.zip", recursive=True))
+    dir_hits = sorted(glob.glob("/content/drive/MyDrive/**/SignalWell_Dataset", recursive=True))
+    if zip_hits:
+        WEBCAM_ZIP_PATH = zip_hits[0]
+    elif dir_hits:
+        WEBCAM_DRIVE_DIR = dir_hits[0]
+    else:
+        print("SignalWell_Dataset not found in Drive. Please select SignalWell_Dataset.zip from your PC to upload:")
+        uploaded = files.upload()
+        for fname in uploaded:
+            if fname.endswith(".zip"):
+                shutil.move(fname, WEBCAM_ZIP_PATH)
+                break
 
 if os.path.exists(WEBCAM_ZIP_PATH):
     print("Extracting SignalWell_Dataset.zip ->", WEBCAM_LOCAL_DIR)
