@@ -59,8 +59,10 @@ class ModelABComparator:
         {
             "key": "C_v7_webcam_finetuned",
             "title": "C. Fine-Tuned v7 Candidate",
-            "onnx": os.path.join(MODELS_DIR, "face_model_v7_webcam_finetuned.onnx"),
-            "pt": os.path.join(MODELS_DIR, "face_model_v7_webcam_finetuned.pt"),
+            "candidates": [
+                ("face_model_v7_webcam_finetuned.onnx", "face_model_v7_webcam_finetuned.pt", "C. Fine-Tuned v7 (Webcam)"),
+                ("face_model_v7_crossdomain_benchmark.onnx", "face_model_v7_crossdomain_benchmark.pt", "C. Cross-Domain v7 (FERPlus+RAF)"),
+            ],
         },
     ]
 
@@ -76,8 +78,45 @@ class ModelABComparator:
         """Inspects disk for Model A, B, and C without mutating active server classifier."""
         with self._lock:
             self._runners = {}
+            downloads_dir = os.path.join(os.path.expanduser("~"), "Downloads")
             for spec in self.MODEL_SPECS:
                 key = spec["key"]
+                if "candidates" in spec:
+                    resolved = None
+                    for onnx_name, pt_name, cand_title in spec["candidates"]:
+                        for base_dir in (MODELS_DIR, downloads_dir):
+                            op = os.path.join(base_dir, onnx_name)
+                            pp = os.path.join(base_dir, pt_name)
+                            if os.path.exists(op) and os.path.getsize(op) > 1024 * 100:
+                                resolved = ("onnx", op, cand_title, f"Loaded from {base_dir}")
+                                break
+                            if os.path.exists(pp) and os.path.getsize(pp) > 1024 * 100:
+                                resolved = ("pytorch", pp, cand_title, f"Loaded from {base_dir}")
+                                break
+                        if resolved:
+                            break
+                    if resolved:
+                        btype, rpath, rtitle, rnote = resolved
+                        entry = {
+                            "available": True,
+                            "backend": btype,
+                            "path": rpath,
+                            "title": rtitle,
+                            "note": rnote,
+                            "labels": [CKPT_INDEX_TO_NAME[i] for i in range(7)],
+                        }
+                        entry["session" if btype == "onnx" else "model"] = None
+                        self._runners[key] = entry
+                    else:
+                        self._runners[key] = {
+                            "available": False,
+                            "backend": "unavailable",
+                            "path": os.path.join(MODELS_DIR, spec["candidates"][0][0]),
+                            "title": spec["title"],
+                            "note": "Place face_model_v7_*.onnx/.pt in models/ or Downloads/ to compare live.",
+                        }
+                    continue
+
                 onnx_p = spec["onnx"]
                 pt_p = spec["pt"]
                 if onnx_p and os.path.exists(onnx_p) and os.path.getsize(onnx_p) > 1024 * 100:
@@ -121,7 +160,10 @@ class ModelABComparator:
             info["session"] = sess
             info["input_name"] = sess.get_inputs()[0].name
         elif info["backend"] == "pytorch" and info.get("model") is None:
-            ckpt = torch.load(info["path"], map_location="cpu")
+            try:
+                ckpt = torch.load(info["path"], map_location="cpu", weights_only=False)
+            except TypeError:
+                ckpt = torch.load(info["path"], map_location="cpu")
             labels = ckpt.get("labels", info["labels"]) if isinstance(ckpt, dict) else info["labels"]
             model = FaceEmotionModelV6(num_classes=len(labels), dropout=0.4)
             state_dict = ckpt.get("state_dict", ckpt) if isinstance(ckpt, dict) else ckpt
@@ -281,7 +323,7 @@ class ModelABComparator:
 
                 summary[key] = {
                     "available": True,
-                    "title": spec["title"],
+                    "title": inventory[key]["title"],
                     "model_file": inventory[key]["model_file"],
                     "trial_count": n,
                     "mean_confidence_pct": round(float(np.mean(confs)), 2),

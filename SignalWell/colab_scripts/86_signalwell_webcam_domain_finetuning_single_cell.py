@@ -264,9 +264,10 @@ class MixedDomainDataset(Dataset):
     def __len__(self): return self.n_raf + len(self.dom_ds)
     def __getitem__(self, i): return self.raf_ds[i] if i < self.n_raf else self.dom_ds[i - self.n_raf]
 
-def make_sqrt_sampler(targets, is_dom=None, domain_boost=1.0):
+def make_sqrt_sampler(targets, is_dom=None, domain_boost=1.0, power=0.68):
     cnts = Counter(targets)
-    w = [(1.0/np.sqrt(max(1, cnts[int(t)]))) * (domain_boost if (is_dom and is_dom[i]) else 1.0) for i, t in enumerate(targets)]
+    max_c = max(cnts.values())
+    w = [(min(12.0, (max_c / max(1, cnts[int(t)])) ** power)) * (domain_boost if (is_dom and is_dom[i]) else 1.0) for i, t in enumerate(targets)]
     return WeightedRandomSampler(torch.DoubleTensor(w), num_samples=len(targets), replacement=True)
 
 raf_train_ds, raf_val_ds, raf_test_ds = HFDatasetWrap(raf_train_split, train_tf), HFDatasetWrap(raf_val_split, eval_tf), HFDatasetWrap(raf_indep_test_split, eval_tf)
@@ -348,10 +349,30 @@ def evaluate_loader(model, loader, loss_fn=None):
 _, base_ckpt_meta = load_original_v6_model()
 print("Loaded face_model_v6_best.pt cleanly | strict=True verified | reported val_acc:", base_ckpt_meta.get("test_acc"))
 
-# === 6. EXPERIMENTS A, B, AND C (STAGED FINE-TUNING + BN-EMA) ===
-def run_staged_finetune(exp_name, train_loader, val_loader, head_epochs=3, ft_epochs=12, patience=4):
+# === 6. EXPERIMENTS A, B, AND C (STAGED FINE-TUNING + FOCAL-MIXUP + BN-EMA) ===
+class FocalSmoothCE(nn.Module):
+    def __init__(self, gamma=1.0, smoothing=0.05, num_classes=7):
+        super().__init__()
+        self.gamma, self.smoothing, self.nc = gamma, smoothing, num_classes
+    def forward(self, logits, target_or_soft):
+        logp = torch.log_softmax(logits, dim=-1)
+        p = logp.exp()
+        onehot = torch.zeros_like(logp).scatter_(1, target_or_soft.unsqueeze(1), 1.0) if target_or_soft.dim() == 1 else target_or_soft
+        soft_t = onehot * (1.0 - self.smoothing) + self.smoothing / self.nc
+        pt = (p * onehot).sum(dim=-1).clamp(1e-6, 1.0)
+        return (-((1.0 - pt) ** self.gamma) * (soft_t * logp).sum(dim=-1)).mean()
+
+def apply_mixup_batch(x, y, num_classes=7, alpha=0.2, p=0.25):
+    oh = torch.zeros(x.size(0), num_classes, device=x.device).scatter_(1, y.unsqueeze(1), 1.0)
+    if np.random.rand() >= p or x.size(0) < 2:
+        return x, oh, y
+    lam = float(np.random.beta(alpha, alpha))
+    perm = torch.randperm(x.size(0), device=x.device)
+    return lam * x + (1.0 - lam) * x[perm], lam * oh + (1.0 - lam) * oh[perm], y
+
+def run_staged_finetune(exp_name, train_loader, val_loader, head_epochs=3, ft_epochs=14, patience=5):
     model, _ = load_original_v6_model()
-    crit = nn.CrossEntropyLoss(label_smoothing=0.05)
+    crit = FocalSmoothCE(gamma=1.0, smoothing=0.05, num_classes=7)
     hist = {"train_loss": [], "val_loss": [], "train_acc": [], "val_macro_f1": [], "val_acc": []}
     for p in model[0].parameters(): p.requires_grad = False
     for p in model[2].parameters(): p.requires_grad = True
@@ -369,17 +390,18 @@ def run_staged_finetune(exp_name, train_loader, val_loader, head_epochs=3, ft_ep
         print(f"  [S1 E{ep}] train_loss={hist['train_loss'][-1]:.4f} val_loss={vm['loss']:.4f} val_acc={vm['accuracy']:.4f} val_macroF1={vm['macro_f1']:.4f}")
     for p in model.parameters(): p.requires_grad = True
     ema_m = copy.deepcopy(model).to(device)
-    opt2 = torch.optim.AdamW([{"params": model[0].parameters(), "lr": 2.0e-5, "weight_decay": 1e-4}, {"params": model[2].parameters(), "lr": 1.5e-4, "weight_decay": 5e-4}])
+    opt2 = torch.optim.AdamW([{"params": model[0].parameters(), "lr": 2.0e-5, "weight_decay": 3e-4}, {"params": model[2].parameters(), "lr": 1.5e-4, "weight_decay": 5e-4}])
     sched2 = torch.optim.lr_scheduler.CosineAnnealingLR(opt2, T_max=ft_epochs, eta_min=1e-6)
     best_f1, best_st, no_imp = -1.0, copy.deepcopy(ema_m.state_dict()), 0
-    print(f"=== {exp_name}: Stage 2 (Unfrozen Differential LR + BN-EMA, up to {ft_epochs} epochs) ===")
+    print(f"=== {exp_name}: Stage 2 (Unfrozen Differential LR + MixUp + FocalCE + BN-EMA, up to {ft_epochs} epochs) ===")
     for ep in range(1, ft_epochs + 1):
         model.train(); tl, h, c = 0.0, 0, 0
         for x, y in train_loader:
             x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
-            opt2.zero_grad(set_to_none=True); lg = model(x); ls = crit(lg, y); ls.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0); opt2.step(); update_ema_full(ema_m, model, 0.995)
-            tl += float(ls.item())*x.size(0); h += int((lg.argmax(1)==y).sum().item()); c += x.size(0)
+            xm, ys, y_raw = apply_mixup_batch(x, y, 7, alpha=0.2, p=0.25)
+            opt2.zero_grad(set_to_none=True); lg = model(xm); ls = crit(lg, ys); ls.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0); opt2.step(); update_ema_full(ema_m, model, 0.996)
+            tl += float(ls.item())*x.size(0); h += int((lg.argmax(1)==y_raw).sum().item()); c += x.size(0)
         sched2.step(); vm = evaluate_loader(ema_m, val_loader, crit)
         hist["train_loss"].append(round(tl/max(1, c), 4)); hist["val_loss"].append(vm["loss"]); hist["train_acc"].append(round(h/max(1, c), 4)); hist["val_macro_f1"].append(vm["macro_f1"]); hist["val_acc"].append(vm["accuracy"])
         print(f"  [S2 E{ep}] train_loss={hist['train_loss'][-1]:.4f} val_loss={vm['loss']:.4f} val_acc={vm['accuracy']:.4f} val_macroF1={vm['macro_f1']:.4f}")
