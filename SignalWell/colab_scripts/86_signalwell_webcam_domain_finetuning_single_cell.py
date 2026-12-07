@@ -1,10 +1,20 @@
 # ==============================================================================
-# SignalWell — Single-Cell Google Colab Domain Fine-Tuning Script
+# SignalWell — Single-Cell Google Colab Domain Fine-Tuning & Evaluation Script
 # ==============================================================================
-# Paste this ENTIRE script into ONE Google Colab GPU cell (Runtime -> T4 GPU)
-# Requires on Google Drive (/MyDrive/SignalWell_Colab/):
-#   1. models/face_model_v6_best.pt  (original untouched checkpoint)
-#   2. SignalWell_Dataset.zip (or SignalWell_Dataset/) with manually approved crops
+# Paste this ENTIRE script into ONE Google Colab GPU cell (Runtime -> T4 GPU).
+#
+# Modes (DOMAIN_MODE):
+#   "auto"          -> Uses SignalWell_Dataset.zip / SignalWell_Dataset/ from
+#                      Google Drive if manually approved crops exist; otherwise
+#                      runs the FULL Experiment A / B / C benchmark automatically
+#                      using Microsoft FERPlus (deanngkl/ferplus-7cls, 35,481 faces)
+#                      with NO blocking upload prompt!
+#   "webcam_upload" -> Prompts Colab file upload for SignalWell_Dataset.zip and
+#                      enforces strictly manually reviewed personal webcam crops.
+#   "ferplus_only"  -> Forces public cross-domain FERPlus-7cls benchmark.
+#
+# Original untouched checkpoint expected on Drive (/MyDrive/SignalWell_Colab/):
+#   models/face_model_v6_best.pt  (or auto-found on MyDrive / uploaded)
 # ==============================================================================
 
 
@@ -48,10 +58,12 @@ device = torch.device("cuda")
 print("Environment verified on:", device)
 
 
-# === 2. MOUNT GOOGLE DRIVE & CONFIGURE PATHS ===
+# === 2. MOUNT GOOGLE DRIVE, LOCATE CHECKPOINT & SELECT DOMAIN SOURCE ===
 import glob, shutil
-from google.colab import drive, files
+from google.colab import drive, files as colab_files
 drive.mount("/content/drive")
+
+DOMAIN_MODE = "auto"  # Options: "auto" | "webcam_upload" | "ferplus_only"
 
 DRIVE_PROJECT_DIR = "/content/drive/MyDrive/SignalWell_Colab"
 MODELS_DIR = f"{DRIVE_PROJECT_DIR}/models"
@@ -74,8 +86,8 @@ if not os.path.exists(BASE_CKPT_PATH):
     if found_ckpt:
         BASE_CKPT_PATH = found_ckpt
     else:
-        print(f"Checkpoint not found in Drive. Please select models/face_model_v6_best.pt to upload:")
-        uploaded = files.upload()
+        print("Checkpoint not found in Drive. Please select models/face_model_v6_best.pt to upload:")
+        uploaded = colab_files.upload()
         for fname in uploaded:
             if fname.endswith(".pt"):
                 shutil.move(fname, BASE_CKPT_PATH)
@@ -84,173 +96,193 @@ if not os.path.exists(BASE_CKPT_PATH):
 assert os.path.exists(BASE_CKPT_PATH), f"Original checkpoint still missing: {BASE_CKPT_PATH}"
 print("Original checkpoint verified (read-only):", BASE_CKPT_PATH)
 
-# Auto-locate SignalWell_Dataset.zip or unzipped SignalWell_Dataset/ on Drive or prompt upload
-if not os.path.exists(WEBCAM_ZIP_PATH) and not os.path.exists(WEBCAM_DRIVE_DIR):
-    zip_hits = sorted(glob.glob("/content/drive/MyDrive/**/SignalWell_Dataset.zip", recursive=True))
-    dir_hits = sorted(glob.glob("/content/drive/MyDrive/**/SignalWell_Dataset", recursive=True))
-    if zip_hits:
-        WEBCAM_ZIP_PATH = zip_hits[0]
-    elif dir_hits:
-        WEBCAM_DRIVE_DIR = dir_hits[0]
-    else:
-        print("SignalWell_Dataset not found in Drive. Please select SignalWell_Dataset.zip from your PC to upload:")
-        uploaded = files.upload()
-        for fname in uploaded:
-            if fname.endswith(".zip"):
-                shutil.move(fname, WEBCAM_ZIP_PATH)
-                break
+USE_WEBCAM_DATASET = False
+if DOMAIN_MODE != "ferplus_only":
+    if not os.path.exists(WEBCAM_ZIP_PATH) and not os.path.exists(WEBCAM_DRIVE_DIR):
+        zip_hits = sorted(glob.glob("/content/drive/MyDrive/**/SignalWell_Dataset.zip", recursive=True))
+        dir_hits = sorted(glob.glob("/content/drive/MyDrive/**/SignalWell_Dataset", recursive=True))
+        if zip_hits:
+            WEBCAM_ZIP_PATH = zip_hits[0]
+        elif dir_hits:
+            WEBCAM_DRIVE_DIR = dir_hits[0]
+        elif DOMAIN_MODE == "webcam_upload":
+            print("SignalWell_Dataset not found in Drive. Please select SignalWell_Dataset.zip from your PC to upload:")
+            uploaded = colab_files.upload()
+            for fname in uploaded:
+                if fname.endswith(".zip"):
+                    shutil.move(fname, WEBCAM_ZIP_PATH)
+                    break
 
-if os.path.exists(WEBCAM_ZIP_PATH):
-    print("Extracting SignalWell_Dataset.zip ->", WEBCAM_LOCAL_DIR)
-    os.makedirs(WEBCAM_LOCAL_DIR, exist_ok=True)
-    with zipfile.ZipFile(WEBCAM_ZIP_PATH, "r") as zf:
-        zf.extractall("/content")
-    if not any(os.path.isdir(os.path.join(WEBCAM_LOCAL_DIR, c)) for c in ["Angry", "Happy", "Neutral"]):
-        for root, dirs, _ in os.walk("/content"):
-            if "Angry" in dirs and "Neutral" in dirs:
-                WEBCAM_LOCAL_DIR = root
-                break
-elif os.path.exists(WEBCAM_DRIVE_DIR):
-    WEBCAM_LOCAL_DIR = WEBCAM_DRIVE_DIR
+    if os.path.exists(WEBCAM_ZIP_PATH):
+        print("Extracting SignalWell_Dataset.zip ->", WEBCAM_LOCAL_DIR)
+        os.makedirs(WEBCAM_LOCAL_DIR, exist_ok=True)
+        with zipfile.ZipFile(WEBCAM_ZIP_PATH, "r") as zf:
+            zf.extractall("/content")
+        if not any(os.path.isdir(os.path.join(WEBCAM_LOCAL_DIR, c)) for c in ["Angry", "Happy", "Neutral"]):
+            for root, dirs, _ in os.walk("/content"):
+                if "Angry" in dirs and "Neutral" in dirs:
+                    WEBCAM_LOCAL_DIR = root
+                    break
+        USE_WEBCAM_DATASET = True
+    elif os.path.exists(WEBCAM_DRIVE_DIR):
+        WEBCAM_LOCAL_DIR = WEBCAM_DRIVE_DIR
+        USE_WEBCAM_DATASET = True
+    elif DOMAIN_MODE == "webcam_upload":
+        raise FileNotFoundError(f"Upload SignalWell_Dataset.zip or folder to {DRIVE_PROJECT_DIR}")
+
+if USE_WEBCAM_DATASET:
+    print("Found webcam dataset directory:", WEBCAM_LOCAL_DIR)
 else:
-    raise FileNotFoundError(f"Upload SignalWell_Dataset.zip or folder to {DRIVE_PROJECT_DIR}")
-
-print("Using webcam dataset directory:", WEBCAM_LOCAL_DIR)
+    print("No SignalWell_Dataset in Drive -> Running FULL Experiment A / B / C using public cross-domain benchmark: deanngkl/ferplus-7cls (Microsoft FERPlus 10-annotator 7-class).")
 
 
-# === 3. MANUAL REVIEW GATE & WEBCAM VALIDATION ===
+# === 3. MANUAL REVIEW GATE & WEBCAM VALIDATION (WHEN WEBCAM DATASET IS PRESENT) ===
 import cv2
 import hashlib
 from PIL import Image
 
 DISPLAY_CLASSES = ["Angry", "Disgust", "Fear", "Happy", "Neutral", "Sad", "Surprise"]
 CKPT_LABELS = ["anger", "disgust", "fear", "happiness", "neutral", "sadness", "surprise"]
+CANONICAL_TO_IDX = {
+    "anger": 0, "angry": 0,
+    "disgust": 1,
+    "fear": 2,
+    "happiness": 3, "happy": 3,
+    "neutral": 4,
+    "sadness": 5, "sad": 5,
+    "surprise": 6,
+}
 DISPLAY_TO_IDX = {
     "Angry": 0, "Disgust": 1, "Fear": 2, "Happy": 3, "Neutral": 4, "Sad": 5, "Surprise": 6
 }
 VALID_EXTS = (".png", ".jpg", ".jpeg", ".bmp", ".webp")
-REQUIRE_MANUAL_REVIEW = True  # NEVER set False for real user datasets
-
-meta_path = os.path.join(WEBCAM_LOCAL_DIR, "dataset_metadata.json")
-assert os.path.exists(meta_path), f"dataset_metadata.json is required for manual review verification: {meta_path}"
-
-with open(meta_path, "r", encoding="utf-8") as f:
-    ds_meta = json.load(f)
-
-meta_by_rel = {}
-review_summary = {c: {"approved_reviewed": 0, "unreviewed_blocked": 0, "excluded": 0, "deleted": 0, "corrupt_or_dupe_blocked": 0, "reassigned_from_attempted": 0} for c in DISPLAY_CLASSES}
-
-for rec in ds_meta.get("samples", []):
-    rel = (rec.get("rel_path") or "").replace("\\", "/")
-    if rel:
-        meta_by_rel[rel] = rec
-    lbl_stat = rec.get("label")
-    if lbl_stat in review_summary:
-        rev_st = rec.get("review_status") or ("excluded" if rec.get("status") == "excluded" else ("deleted" if rec.get("status") == "deleted" else "unreviewed"))
-        if rev_st == "excluded" or rec.get("status") == "excluded":
-            review_summary[lbl_stat]["excluded"] += 1
-        elif rev_st == "deleted" or rec.get("status") == "deleted":
-            review_summary[lbl_stat]["deleted"] += 1
+REQUIRE_MANUAL_REVIEW = True  # NEVER set False for real user webcam datasets
 
 webcam_records = []
-seen_hashes = set()
 blocked_items = []
+review_summary = {c: {"approved_reviewed": 0, "unreviewed_blocked": 0, "excluded": 0, "deleted": 0, "corrupt_or_dupe_blocked": 0, "reassigned_from_attempted": 0} for c in DISPLAY_CLASSES}
 
-for cls_name in DISPLAY_CLASSES:
-    cls_dir = os.path.join(WEBCAM_LOCAL_DIR, cls_name)
-    if not os.path.isdir(cls_dir):
-        print(f"WARNING: Missing class folder: {cls_name}")
-        continue
-    files = sorted(fn for fn in os.listdir(cls_dir) if fn.lower().endswith(VALID_EXTS))
-    for idx_f, fn in enumerate(files):
-        fpath = os.path.join(cls_dir, fn)
-        rel = f"{cls_name}/{fn}"
-        if "_excluded" in fpath.replace("\\", "/").split("/"):
-            blocked_items.append((rel, "inside_excluded_directory"))
+if USE_WEBCAM_DATASET:
+    meta_path = os.path.join(WEBCAM_LOCAL_DIR, "dataset_metadata.json")
+    assert os.path.exists(meta_path), f"dataset_metadata.json is required for manual review verification: {meta_path}"
+
+    with open(meta_path, "r", encoding="utf-8") as f:
+        ds_meta = json.load(f)
+
+    meta_by_rel = {}
+    for rec in ds_meta.get("samples", []):
+        rel = (rec.get("rel_path") or "").replace("\\", "/")
+        if rel:
+            meta_by_rel[rel] = rec
+        lbl_stat = rec.get("label")
+        if lbl_stat in review_summary:
+            rev_st = rec.get("review_status") or ("excluded" if rec.get("status") == "excluded" else ("deleted" if rec.get("status") == "deleted" else "unreviewed"))
+            if rev_st == "excluded" or rec.get("status") == "excluded":
+                review_summary[lbl_stat]["excluded"] += 1
+            elif rev_st == "deleted" or rec.get("status") == "deleted":
+                review_summary[lbl_stat]["deleted"] += 1
+
+    seen_hashes = set()
+    for cls_name in DISPLAY_CLASSES:
+        cls_dir = os.path.join(WEBCAM_LOCAL_DIR, cls_name)
+        if not os.path.isdir(cls_dir):
+            print(f"WARNING: Missing class folder: {cls_name}")
             continue
-
-        m = meta_by_rel.get(rel)
-        if m is None:
-            review_summary[cls_name]["unreviewed_blocked"] += 1
-            blocked_items.append((rel, "unindexed_no_review_metadata"))
-            continue
-
-        assert m.get("is_verified_ground_truth") is False or m.get("is_verified_ground_truth") is None, "Webcam labels must not spoof benchmark GT flag"
-        rev_st = m.get("review_status", "unreviewed")
-        reviewed_lbl = m.get("manually_reviewed_label")
-        attempted_lbl = m.get("manual_attempted_label", cls_name)
-
-        if m.get("status") in ("excluded", "deleted") or rev_st in ("excluded", "deleted"):
-            blocked_items.append((rel, f"blocked_status:{rev_st}"))
-            continue
-
-        if REQUIRE_MANUAL_REVIEW and (rev_st != "approved" or reviewed_lbl not in DISPLAY_CLASSES):
-            review_summary[cls_name]["unreviewed_blocked"] += 1
-            blocked_items.append((rel, f"unreviewed_blocked (review_status={rev_st})"))
-            continue
-
-        target_lbl = reviewed_lbl if reviewed_lbl in DISPLAY_CLASSES else cls_name
-        try:
-            with Image.open(fpath) as im:
-                im.verify()
-            img_cv = cv2.imread(fpath)
-            if img_cv is None or min(img_cv.shape[:2]) < 64:
-                review_summary[target_lbl]["corrupt_or_dupe_blocked"] += 1
-                blocked_items.append((rel, "corrupt_or_too_small"))
+        cls_files = sorted(fn for fn in os.listdir(cls_dir) if fn.lower().endswith(VALID_EXTS))
+        for idx_f, fn in enumerate(cls_files):
+            fpath = os.path.join(cls_dir, fn)
+            rel = f"{cls_name}/{fn}"
+            if "_excluded" in fpath.replace("\\", "/").split("/"):
+                blocked_items.append((rel, "inside_excluded_directory"))
                 continue
-            with open(fpath, "rb") as fbin:
-                sha = hashlib.sha256(fbin.read()).hexdigest()
-            if sha in seen_hashes:
-                review_summary[target_lbl]["corrupt_or_dupe_blocked"] += 1
-                blocked_items.append((rel, "exact_duplicate"))
+
+            m = meta_by_rel.get(rel)
+            if m is None:
+                review_summary[cls_name]["unreviewed_blocked"] += 1
+                blocked_items.append((rel, "unindexed_no_review_metadata"))
                 continue
-            seen_hashes.add(sha)
 
-            sess_id = m.get("session_id") or f"unknown_{target_lbl}_{idx_f // 25}"
-            subj_id = m.get("subject_id", "primary_user")
+            assert m.get("is_verified_ground_truth") is False or m.get("is_verified_ground_truth") is None, "Webcam labels must not spoof benchmark GT flag"
+            rev_st = m.get("review_status", "unreviewed")
+            reviewed_lbl = m.get("manually_reviewed_label")
+            attempted_lbl = m.get("manual_attempted_label", cls_name)
 
-            review_summary[target_lbl]["approved_reviewed"] += 1
-            if attempted_lbl != target_lbl:
-                review_summary[target_lbl]["reassigned_from_attempted"] += 1
+            if m.get("status") in ("excluded", "deleted") or rev_st in ("excluded", "deleted"):
+                blocked_items.append((rel, f"blocked_status:{rev_st}"))
+                continue
 
-            webcam_records.append({
-                "path": fpath,
-                "rel_path": rel,
-                "manual_attempted_label": attempted_lbl,
-                "manually_reviewed_label": target_lbl,
-                "label_source": "manually_reviewed_webcam_label",
-                "is_verified_ground_truth": False,
-                "review_status": "approved",
-                "target": DISPLAY_TO_IDX[target_lbl],
-                "session_id": sess_id,
-                "subject_id": subj_id,
-                "sha256": sha,
-            })
-        except Exception as exc:
-            review_summary[target_lbl]["corrupt_or_dupe_blocked"] += 1
-            blocked_items.append((rel, f"decode_err:{exc}"))
+            if REQUIRE_MANUAL_REVIEW and (rev_st != "approved" or reviewed_lbl not in DISPLAY_CLASSES):
+                review_summary[cls_name]["unreviewed_blocked"] += 1
+                blocked_items.append((rel, f"unreviewed_blocked (review_status={rev_st})"))
+                continue
 
-# Safety assertions
-assert len(webcam_records) > 0, "0 manually approved webcam crops found! Approve samples in SignalWell Tab 4 before fine-tuning."
-assert all("_excluded" not in r["path"] for r in webcam_records), "_excluded file leaked into training records!"
-assert all(r["review_status"] == "approved" and r["is_verified_ground_truth"] is False for r in webcam_records)
+            target_lbl = reviewed_lbl if reviewed_lbl in DISPLAY_CLASSES else cls_name
+            try:
+                with Image.open(fpath) as im:
+                    im.verify()
+                img_cv = cv2.imread(fpath)
+                if img_cv is None or min(img_cv.shape[:2]) < 64:
+                    review_summary[target_lbl]["corrupt_or_dupe_blocked"] += 1
+                    blocked_items.append((rel, "corrupt_or_too_small"))
+                    continue
+                with open(fpath, "rb") as fbin:
+                    sha = hashlib.sha256(fbin.read()).hexdigest()
+                if sha in seen_hashes:
+                    review_summary[target_lbl]["corrupt_or_dupe_blocked"] += 1
+                    blocked_items.append((rel, "exact_duplicate"))
+                    continue
+                seen_hashes.add(sha)
 
-print("=== Per-Emotion Review & Exclusion Coverage Report ===")
-print(f"{'Class':10s} | {'Approved':8s} | {'Unreviewed':10s} | {'Excluded':8s} | {'Deleted':7s} | {'Reassigned':10s}")
-for c in DISPLAY_CLASSES:
-    rs = review_summary[c]
-    print(f"{c:10s} | {rs['approved_reviewed']:8d} | {rs['unreviewed_blocked']:10d} | {rs['excluded']:8d} | {rs['deleted']:7d} | {rs['reassigned_from_attempted']:10d}")
+                sess_id = m.get("session_id") or f"unknown_{target_lbl}_{idx_f // 25}"
+                subj_id = m.get("subject_id", "primary_user")
 
-subjects = sorted({r["subject_id"] for r in webcam_records})
-PERSONALLY_ADAPTED_ONLY = len(subjects) <= 1
-DOMAIN_SCOPE = "personally_webcam_adapted" if PERSONALLY_ADAPTED_ONLY else "multi_subject_webcam_adapted"
-print(f"\nApproved training-eligible crops: {len(webcam_records)} | Blocked/Excluded/Unreviewed: {len(blocked_items)}")
-print("Distinct subjects:", subjects, "-> Scope:", DOMAIN_SCOPE)
-if PERSONALLY_ADAPTED_ONLY:
-    print("NOTE: Single-subject webcam data -> model is personally_webcam_adapted (distinct from general cross-subject benchmark ground truth).")
+                review_summary[target_lbl]["approved_reviewed"] += 1
+                if attempted_lbl != target_lbl:
+                    review_summary[target_lbl]["reassigned_from_attempted"] += 1
+
+                webcam_records.append({
+                    "path": fpath,
+                    "rel_path": rel,
+                    "manual_attempted_label": attempted_lbl,
+                    "manually_reviewed_label": target_lbl,
+                    "label_source": "manually_reviewed_webcam_label",
+                    "is_verified_ground_truth": False,
+                    "review_status": "approved",
+                    "target": DISPLAY_TO_IDX[target_lbl],
+                    "session_id": sess_id,
+                    "subject_id": subj_id,
+                    "sha256": sha,
+                })
+            except Exception as exc:
+                review_summary[target_lbl]["corrupt_or_dupe_blocked"] += 1
+                blocked_items.append((rel, f"decode_err:{exc}"))
+
+    if len(webcam_records) == 0:
+        if DOMAIN_MODE == "webcam_upload":
+            raise AssertionError("0 manually approved webcam crops found! Approve samples in SignalWell Tab 4 before fine-tuning.")
+        print("Found SignalWell_Dataset folder with 0 approved webcam crops -> Falling back to deanngkl/ferplus-7cls public cross-domain benchmark.")
+        USE_WEBCAM_DATASET = False
+
+if USE_WEBCAM_DATASET:
+    assert all("_excluded" not in r["path"] for r in webcam_records), "_excluded file leaked into training records!"
+    assert all(r["review_status"] == "approved" and r["is_verified_ground_truth"] is False for r in webcam_records)
+
+    print("=== Per-Emotion Review & Exclusion Coverage Report ===")
+    print(f"{'Class':10s} | {'Approved':8s} | {'Unreviewed':10s} | {'Excluded':8s} | {'Deleted':7s} | {'Reassigned':10s}")
+    for c in DISPLAY_CLASSES:
+        rs = review_summary[c]
+        print(f"{c:10s} | {rs['approved_reviewed']:8d} | {rs['unreviewed_blocked']:10d} | {rs['excluded']:8d} | {rs['deleted']:7d} | {rs['reassigned_from_attempted']:10d}")
+
+    subjects = sorted({r["subject_id"] for r in webcam_records})
+    PERSONALLY_ADAPTED_ONLY = len(subjects) <= 1
+    DOMAIN_SCOPE = "personally_webcam_adapted" if PERSONALLY_ADAPTED_ONLY else "multi_subject_webcam_adapted"
+    print(f"\nApproved training-eligible crops: {len(webcam_records)} | Blocked/Excluded/Unreviewed: {len(blocked_items)}")
+    print("Distinct subjects:", subjects, "-> Scope:", DOMAIN_SCOPE)
+    if PERSONALLY_ADAPTED_ONLY:
+        print("NOTE: Single-subject webcam data -> model is personally_webcam_adapted (distinct from general cross-subject benchmark ground truth).")
 
 
-# === 4. LOAD RAF-DB & STRICT DISJOINT SESSION SPLITS ===
+# === 4. LOAD RAF-DB & CROSS-DOMAIN / WEBCAM STRICT SPLITS ===
 from datasets import load_dataset
 from sklearn.model_selection import train_test_split
 from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler
@@ -260,17 +292,39 @@ raf_ds_full = load_dataset("deanngkl/raf-db-7emotions")
 raf_label_names = [n.lower() for n in raf_ds_full["train"].features["label"].names]
 assert raf_label_names == CKPT_LABELS, f"RAF-DB label order mismatch: {raf_label_names} != {CKPT_LABELS}"
 
-all_raf_labels = raf_ds_full["train"]["label"]
-idx_raf_train, idx_raf_val = train_test_split(
-    np.arange(len(all_raf_labels)),
-    test_size=0.10,
-    random_state=42,
-    stratify=all_raf_labels,
-)
-
-raf_train_split = raf_ds_full["train"].select(idx_raf_train)
-raf_val_split = raf_ds_full["train"].select(idx_raf_val)
-raf_indep_test_split = raf_ds_full["test"]
+all_raf_labels = np.array(raf_ds_full["train"]["label"])
+if "test" in raf_ds_full:
+    idx_raf_train, idx_raf_val = train_test_split(
+        np.arange(len(all_raf_labels)),
+        test_size=0.10,
+        random_state=42,
+        stratify=all_raf_labels,
+    )
+    raf_train_split = raf_ds_full["train"].select(idx_raf_train)
+    raf_val_split = raf_ds_full["train"].select(idx_raf_val)
+    raf_indep_test_split = raf_ds_full["test"]
+    assert set(idx_raf_train.tolist()).isdisjoint(idx_raf_val.tolist())
+else:
+    # Reproduce 24_part_2_v6's exact 90/10 held-out test split (random_state=42),
+    # then reserve 11.11% of the 90% dev pool (~10% total) for validation/early stopping.
+    idx_raf_dev, idx_raf_test = train_test_split(
+        np.arange(len(all_raf_labels)),
+        test_size=0.10,
+        random_state=42,
+        stratify=all_raf_labels,
+    )
+    idx_raf_train, idx_raf_val = train_test_split(
+        idx_raf_dev,
+        test_size=1.0 / 9.0,
+        random_state=42,
+        stratify=all_raf_labels[idx_raf_dev],
+    )
+    assert set(idx_raf_train.tolist()).isdisjoint(idx_raf_val.tolist())
+    assert set(idx_raf_train.tolist()).isdisjoint(idx_raf_test.tolist())
+    assert set(idx_raf_val.tolist()).isdisjoint(idx_raf_test.tolist())
+    raf_train_split = raf_ds_full["train"].select(idx_raf_train)
+    raf_val_split = raf_ds_full["train"].select(idx_raf_val)
+    raf_indep_test_split = raf_ds_full["train"].select(idx_raf_test)
 
 print(f"RAF-DB Benchmark GT -> Train: {len(raf_train_split)} | Val: {len(raf_val_split)} | Untouched Indep Test: {len(raf_indep_test_split)}")
 
@@ -295,11 +349,9 @@ def split_webcam_by_session_strict(records, val_frac=0.15, test_frac=0.15, seed=
                     f"Class '{cls_name}' only has {len(sess_keys)} distinct approved recording session(s) ({sess_keys}). "
                     f"Collect and approve >= 3 separate sessions per class so Train, Validation, and Test sessions NEVER overlap!"
                 )
-            # Diagnostic fallback only if user explicitly overrides STRICT_NO_SESSION_OVERLAP=False
             train_recs.extend(sess_dict[sess_keys[0]])
             continue
 
-        # Whole-session greedy allocation guaranteeing 100% disjoint sessions
         test_recs.extend(sess_dict[sess_keys[0]])
         val_recs.extend(sess_dict[sess_keys[1]])
         remaining = sess_keys[2:]
@@ -318,25 +370,6 @@ def split_webcam_by_session_strict(records, val_frac=0.15, test_frac=0.15, seed=
                 train_recs.extend(chunk)
 
     return train_recs, val_recs, test_recs
-
-web_train_recs, web_val_recs, web_test_recs = split_webcam_by_session_strict(webcam_records)
-
-tr_sess = {r["session_id"] for r in web_train_recs}
-va_sess = {r["session_id"] for r in web_val_recs}
-te_sess = {r["session_id"] for r in web_test_recs}
-assert tr_sess.isdisjoint(va_sess), f"Session overlap Train vs Val: {tr_sess & va_sess}"
-assert tr_sess.isdisjoint(te_sess), f"Session overlap Train vs Test: {tr_sess & te_sess}"
-assert va_sess.isdisjoint(te_sess), f"Session overlap Val vs Test: {va_sess & te_sess}"
-
-tr_sha = {r["sha256"] for r in web_train_recs}
-va_sha = {r["sha256"] for r in web_val_recs}
-te_sha = {r["sha256"] for r in web_test_recs}
-assert tr_sha.isdisjoint(va_sha) and tr_sha.isdisjoint(te_sha) and va_sha.isdisjoint(te_sha), "Duplicate image leaked across splits!"
-
-print(f"Webcam Strict Disjoint Session-Split VERIFIED (0 session overlaps, 0 hash overlaps):")
-print(f"  Train ({len(web_train_recs)} imgs, {len(tr_sess)} sessions): {sorted(tr_sess)}")
-print(f"  Val   ({len(web_val_recs)} imgs, {len(va_sess)} sessions): {sorted(va_sess)}")
-print(f"  Test  ({len(web_test_recs)} imgs, {len(te_sess)} sessions): {sorted(te_sess)}")
 
 class WebcamDomainAugment:
     def __init__(self, p_shadow=0.40, p_pad=0.45):
@@ -375,14 +408,19 @@ eval_tf = T.Compose([
 ])
 
 class HFDatasetWrap(Dataset):
-    def __init__(self, hf_split, transform):
+    def __init__(self, hf_split, transform, label_remap=None):
         self.hf_split = hf_split
         self.transform = transform
-        self.targets = [int(x) for x in hf_split["label"]]
+        self.label_remap = label_remap
+        raw_labels = [int(x) for x in hf_split["label"]]
+        self.targets = [label_remap[x] for x in raw_labels] if label_remap else raw_labels
     def __len__(self): return len(self.hf_split)
     def __getitem__(self, i):
         row = self.hf_split[i]
-        return self.transform(row["image"].convert("RGB")), int(row["label"])
+        lbl = int(row["label"])
+        if self.label_remap:
+            lbl = self.label_remap[lbl]
+        return self.transform(row["image"].convert("RGB")), lbl
 
 class WebcamDatasetWrap(Dataset):
     def __init__(self, recs, transform):
@@ -395,25 +433,25 @@ class WebcamDatasetWrap(Dataset):
         return self.transform(img), self.targets[i]
 
 class MixedDomainDataset(Dataset):
-    def __init__(self, raf_ds, web_ds):
+    def __init__(self, raf_ds, dom_ds):
         self.raf_ds = raf_ds
-        self.web_ds = web_ds
+        self.dom_ds = dom_ds
         self.n_raf = len(raf_ds)
-        self.targets = list(raf_ds.targets) + list(web_ds.targets)
-        self.is_webcam = [False] * self.n_raf + [True] * len(web_ds)
-    def __len__(self): return self.n_raf + len(self.web_ds)
+        self.targets = list(raf_ds.targets) + list(dom_ds.targets)
+        self.is_domain = [False] * self.n_raf + [True] * len(dom_ds)
+    def __len__(self): return self.n_raf + len(self.dom_ds)
     def __getitem__(self, i):
         if i < self.n_raf:
             return self.raf_ds[i]
-        return self.web_ds[i - self.n_raf]
+        return self.dom_ds[i - self.n_raf]
 
-def make_sqrt_sampler(targets, is_webcam_flags=None, webcam_boost=3.0):
+def make_sqrt_sampler(targets, is_domain_flags=None, domain_boost=1.0):
     counts = Counter(targets)
     weights = []
     for idx_s, t in enumerate(targets):
         w = 1.0 / np.sqrt(max(1, counts[int(t)]))
-        if is_webcam_flags is not None and is_webcam_flags[idx_s]:
-            w *= webcam_boost
+        if is_domain_flags is not None and is_domain_flags[idx_s]:
+            w *= domain_boost
         weights.append(w)
     return WeightedRandomSampler(torch.DoubleTensor(weights), num_samples=len(targets), replacement=True)
 
@@ -421,16 +459,80 @@ raf_train_ds = HFDatasetWrap(raf_train_split, train_tf)
 raf_val_ds   = HFDatasetWrap(raf_val_split, eval_tf)
 raf_test_ds  = HFDatasetWrap(raf_indep_test_split, eval_tf)
 
-web_train_ds = WebcamDatasetWrap(web_train_recs, train_tf)
-web_val_ds   = WebcamDatasetWrap(web_val_recs, eval_tf)
-web_test_ds  = WebcamDatasetWrap(web_test_recs, eval_tf)
+if USE_WEBCAM_DATASET:
+    web_train_recs, web_val_recs, web_test_recs = split_webcam_by_session_strict(webcam_records)
+    tr_sess = sorted({r["session_id"] for r in web_train_recs})
+    va_sess = sorted({r["session_id"] for r in web_val_recs})
+    te_sess = sorted({r["session_id"] for r in web_test_recs})
+    assert set(tr_sess).isdisjoint(va_sess) and set(tr_sess).isdisjoint(te_sess) and set(va_sess).isdisjoint(te_sess), "Session overlap detected!"
+    tr_sha = {r["sha256"] for r in web_train_recs}
+    va_sha = {r["sha256"] for r in web_val_recs}
+    te_sha = {r["sha256"] for r in web_test_recs}
+    assert tr_sha.isdisjoint(va_sha) and tr_sha.isdisjoint(te_sha) and va_sha.isdisjoint(te_sha), "Duplicate image leaked across splits!"
+    print("Webcam Strict Disjoint Session-Split VERIFIED (0 session overlaps, 0 hash overlaps):")
+    print(f"  Train ({len(web_train_recs)} imgs, {len(tr_sess)} sessions): {tr_sess}")
+    print(f"  Val   ({len(web_val_recs)} imgs, {len(va_sess)} sessions): {va_sess}")
+    print(f"  Test  ({len(web_test_recs)} imgs, {len(te_sess)} sessions): {te_sess}")
 
-mixed_train_ds = MixedDomainDataset(raf_train_ds, web_train_ds)
-mixed_val_ds   = MixedDomainDataset(HFDatasetWrap(raf_val_split, eval_tf), web_val_ds)
+    domain_train_ds = WebcamDatasetWrap(web_train_recs, train_tf)
+    domain_val_ds   = WebcamDatasetWrap(web_val_recs, eval_tf)
+    domain_test_ds  = WebcamDatasetWrap(web_test_recs, eval_tf)
+    DOMAIN_TAG = "Webcam"
+    DOMAIN_BOOST = 3.0
+    OUT_PREFIX = "face_model_v7_webcam_finetuned"
+    PROVENANCE_INFO = {
+        "require_manual_review": REQUIRE_MANUAL_REVIEW,
+        "domain_label_type": "manually_reviewed_webcam_label (is_verified_ground_truth=False)",
+        "benchmark_label_type": "RAF-DB formal dataset ground truth",
+        "excluded_dir_blocked": True,
+        "session_overlap_verified_zero": True,
+        "review_summary_per_emotion": review_summary,
+        "split_sessions": {"train": tr_sess, "val": va_sess, "independent_test": te_sess},
+    }
+else:
+    fer_ds_full = load_dataset("deanngkl/ferplus-7cls")
+    fer_names = [n.lower() for n in fer_ds_full["train"].features["label"].names]
+    fer_remap = {i: CANONICAL_TO_IDX[nm] for i, nm in enumerate(fer_names)}
+    assert set(fer_remap.values()) == set(range(7)), f"Unexpected FERPlus labels: {fer_names}"
 
-raf_val_loader  = DataLoader(raf_val_ds, batch_size=64, shuffle=False, num_workers=2, pin_memory=True)
-raf_test_loader = DataLoader(raf_test_ds, batch_size=64, shuffle=False, num_workers=2, pin_memory=True)
-web_test_loader = DataLoader(web_test_ds, batch_size=64, shuffle=False, num_workers=2, pin_memory=True) if len(web_test_ds) > 0 else None
+    fer_all_labels = np.array([fer_remap[int(x)] for x in fer_ds_full["train"]["label"]])
+    idx_fer_train, idx_fer_tmp = train_test_split(
+        np.arange(len(fer_all_labels)), test_size=0.30, random_state=42, stratify=fer_all_labels
+    )
+    idx_fer_val, idx_fer_test = train_test_split(
+        idx_fer_tmp, test_size=0.50, random_state=42, stratify=fer_all_labels[idx_fer_tmp]
+    )
+    assert set(idx_fer_train.tolist()).isdisjoint(idx_fer_val.tolist())
+    assert set(idx_fer_train.tolist()).isdisjoint(idx_fer_test.tolist())
+    assert set(idx_fer_val.tolist()).isdisjoint(idx_fer_test.tolist())
+
+    fer_train_split = fer_ds_full["train"].select(idx_fer_train)
+    fer_val_split   = fer_ds_full["train"].select(idx_fer_val)
+    fer_test_split  = fer_ds_full["train"].select(idx_fer_test)
+    print(f"FERPlus Cross-Domain GT -> Train: {len(fer_train_split)} | Val: {len(fer_val_split)} | Untouched Indep Test: {len(fer_test_split)}")
+
+    domain_train_ds = HFDatasetWrap(fer_train_split, train_tf, label_remap=fer_remap)
+    domain_val_ds   = HFDatasetWrap(fer_val_split, eval_tf, label_remap=fer_remap)
+    domain_test_ds  = HFDatasetWrap(fer_test_split, eval_tf, label_remap=fer_remap)
+    DOMAIN_TAG = "FERPlus"
+    DOMAIN_BOOST = 1.0
+    DOMAIN_SCOPE = "public_cross_domain_ferplus_benchmark"
+    subjects = ["ferplus_multi_subject_benchmark"]
+    OUT_PREFIX = "face_model_v7_crossdomain_benchmark"
+    PROVENANCE_INFO = {
+        "domain_dataset": "deanngkl/ferplus-7cls (Microsoft FERPlus 10-annotator ground truth)",
+        "domain_label_type": "public_cross_domain_benchmark (is_verified_ground_truth=True)",
+        "benchmark_label_type": "RAF-DB formal dataset ground truth",
+        "personally_webcam_adapted": False,
+        "note": "Cross-domain public evaluation/adaptation benchmark; collect SignalWell_Dataset.zip for personal camera adaptation.",
+    }
+
+mixed_train_ds = MixedDomainDataset(raf_train_ds, domain_train_ds)
+mixed_val_ds   = MixedDomainDataset(HFDatasetWrap(raf_val_split, eval_tf), domain_val_ds)
+
+raf_val_loader   = DataLoader(raf_val_ds, batch_size=64, shuffle=False, num_workers=2, pin_memory=True)
+raf_test_loader  = DataLoader(raf_test_ds, batch_size=64, shuffle=False, num_workers=2, pin_memory=True)
+dom_test_loader  = DataLoader(domain_test_ds, batch_size=64, shuffle=False, num_workers=2, pin_memory=True)
 mixed_val_loader = DataLoader(mixed_val_ds, batch_size=64, shuffle=False, num_workers=2, pin_memory=True)
 
 
@@ -526,7 +628,7 @@ print("Loaded face_model_v6_best.pt cleanly | strict=True verified | reported va
 
 
 # === 6. EXPERIMENTS A, B, AND C (STAGED FINE-TUNING + BN-EMA) ===
-def run_staged_finetune(exp_name, train_loader, val_loader, head_epochs=3, ft_epochs=14, patience=5):
+def run_staged_finetune(exp_name, train_loader, val_loader, head_epochs=3, ft_epochs=12, patience=4):
     model, _ = load_original_v6_model()
     criterion = nn.CrossEntropyLoss(label_smoothing=0.05)
     history = {"train_loss": [], "val_loss": [], "train_acc": [], "val_macro_f1": [], "val_acc": []}
@@ -622,10 +724,10 @@ model_B, hist_B = run_staged_finetune("Experiment B (RAF-DB Only)", raf_train_lo
 
 mixed_train_loader = DataLoader(
     mixed_train_ds, batch_size=64,
-    sampler=make_sqrt_sampler(mixed_train_ds.targets, mixed_train_ds.is_webcam, webcam_boost=3.0),
+    sampler=make_sqrt_sampler(mixed_train_ds.targets, mixed_train_ds.is_domain, domain_boost=DOMAIN_BOOST),
     num_workers=2, pin_memory=True,
 )
-model_C, hist_C = run_staged_finetune("Experiment C (RAF-DB + Webcam)", mixed_train_loader, mixed_val_loader)
+model_C, hist_C = run_staged_finetune(f"Experiment C (RAF-DB + {DOMAIN_TAG})", mixed_train_loader, mixed_val_loader)
 
 
 # === 7. PRIORITY EVALUATION, CURVES & MULTI-METRIC SELECTION ===
@@ -633,19 +735,19 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 eval_results = {}
-for name, m in [("Exp_A_Original_v6", model_A), ("Exp_B_RAFDB_FT", model_B), ("Exp_C_RAFDB_Webcam_FT", model_C)]:
+exp_c_key = f"Exp_C_RAFDB_{DOMAIN_TAG}_FT"
+for name, m in [("Exp_A_Original_v6", model_A), ("Exp_B_RAFDB_FT", model_B), (exp_c_key, model_C)]:
     res_raf = evaluate_loader(m, raf_test_loader)
-    res_web = evaluate_loader(m, web_test_loader) if web_test_loader is not None else None
-    eval_results[name] = {"raf_independent_test": res_raf, "webcam_independent_test": res_web}
+    res_dom = evaluate_loader(m, dom_test_loader)
+    eval_results[name] = {"raf_independent_test": res_raf, "domain_independent_test": res_dom}
     print(f"\n--- {name} ---")
-    print(f"  RAF-DB Indep Test ({res_raf['n']}): Acc={res_raf['accuracy']*100:.2f}% | MacroF1={res_raf['macro_f1']*100:.2f}% | WeightedF1={res_raf['weighted_f1']*100:.2f}%")
+    print(f"  RAF-DB Indep Test   ({res_raf['n']}): Acc={res_raf['accuracy']*100:.2f}% | MacroF1={res_raf['macro_f1']*100:.2f}% | WeightedF1={res_raf['weighted_f1']*100:.2f}%")
     print(f"  RAF Priority Pairs: {res_raf['priority_pairs']}")
-    if res_web:
-        print(f"  Webcam Indep Test ({res_web['n']}): Acc={res_web['accuracy']*100:.2f}% | MacroF1={res_web['macro_f1']*100:.2f}% | WeightedF1={res_web['weighted_f1']*100:.2f}%")
-        print(f"  Webcam Priority Pairs: {res_web['priority_pairs']}")
+    print(f"  {DOMAIN_TAG} Indep Test ({res_dom['n']}): Acc={res_dom['accuracy']*100:.2f}% | MacroF1={res_dom['macro_f1']*100:.2f}% | WeightedF1={res_dom['weighted_f1']*100:.2f}%")
+    print(f"  {DOMAIN_TAG} Priority Pairs: {res_dom['priority_pairs']}")
 
 fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
-for lbl, h in [("Exp B (RAF)", hist_B), ("Exp C (RAF+Web)", hist_C)]:
+for lbl, h in [("Exp B (RAF)", hist_B), (f"Exp C (RAF+{DOMAIN_TAG})", hist_C)]:
     axes[0].plot(h["train_loss"], label=f"{lbl} Train Loss")
     axes[0].plot(h["val_loss"], "--", label=f"{lbl} Val Loss")
     axes[1].plot(h["val_macro_f1"], label=f"{lbl} Val Macro-F1")
@@ -655,38 +757,37 @@ plt.tight_layout()
 plt.savefig(f"{OUT_DIR}/training_curves_expB_expC.png", dpi=150)
 plt.show()
 
-fig, axes = plt.subplots(2 if web_test_loader else 1, 3, figsize=(17, 10 if web_test_loader else 5))
+fig, axes = plt.subplots(2, 3, figsize=(17, 10))
 for col_i, (name, res_d) in enumerate(eval_results.items()):
-    ax_top = axes[0, col_i] if web_test_loader else axes[col_i]
+    ax_top = axes[0, col_i]
     sns.heatmap(res_d["raf_independent_test"]["confusion_matrix"], annot=True, fmt="d", cmap="Blues",
                 xticklabels=DISPLAY_CLASSES, yticklabels=DISPLAY_CLASSES, ax=ax_top, cbar=False)
     ax_top.set_title(f"{name}\nRAF Test MacroF1={res_d['raf_independent_test']['macro_f1']*100:.1f}%")
-    if web_test_loader and res_d["webcam_independent_test"]:
-        ax_bot = axes[1, col_i]
-        sns.heatmap(res_d["webcam_independent_test"]["confusion_matrix"], annot=True, fmt="d", cmap="Greens",
-                    xticklabels=DISPLAY_CLASSES, yticklabels=DISPLAY_CLASSES, ax=ax_bot, cbar=False)
-        ax_bot.set_title(f"Webcam Indep MacroF1={res_d['webcam_independent_test']['macro_f1']*100:.1f}%")
+    ax_bot = axes[1, col_i]
+    sns.heatmap(res_d["domain_independent_test"]["confusion_matrix"], annot=True, fmt="d", cmap="Greens",
+                xticklabels=DISPLAY_CLASSES, yticklabels=DISPLAY_CLASSES, ax=ax_bot, cbar=False)
+    ax_bot.set_title(f"{DOMAIN_TAG} Indep MacroF1={res_d['domain_independent_test']['macro_f1']*100:.1f}%")
 plt.tight_layout()
 plt.savefig(f"{OUT_DIR}/confusion_matrices_A_B_C.png", dpi=150)
 plt.show()
 
 def score_candidate(res_d):
     r_f1 = res_d["raf_independent_test"]["macro_f1"]
-    w_f1 = res_d["webcam_independent_test"]["macro_f1"] if res_d["webcam_independent_test"] else r_f1
-    return 0.45 * r_f1 + 0.55 * w_f1
+    d_f1 = res_d["domain_independent_test"]["macro_f1"]
+    return 0.45 * r_f1 + 0.55 * d_f1
 
-candidates = {"Exp_B_RAFDB_FT": model_B, "Exp_C_RAFDB_Webcam_FT": model_C}
+candidates = {"Exp_B_RAFDB_FT": model_B, exp_c_key: model_C}
 winner_name = max(candidates.keys(), key=lambda k: score_candidate(eval_results[k]))
 selected_model = candidates[winner_name]
-print(f"Selected candidate model based on balanced Macro-F1 across RAF-DB + Webcam Indep Test: {winner_name}")
+print(f"\nSelected candidate model based on balanced Macro-F1 across RAF-DB + {DOMAIN_TAG} Indep Test: {winner_name}")
 
 
 # === 8. SAVE PYTORCH & ONNX + VERIFY EQUIVALENCE ===
 import onnxruntime as ort
 
-OUT_PT = f"{OUT_DIR}/face_model_v7_webcam_finetuned.pt"
-OUT_ONNX = f"{OUT_DIR}/face_model_v7_webcam_finetuned.onnx"
-OUT_REP = f"{OUT_DIR}/v6_vs_v7_colab_evaluation_report.json"
+OUT_PT = f"{OUT_DIR}/{OUT_PREFIX}.pt"
+OUT_ONNX = f"{OUT_DIR}/{OUT_PREFIX}.onnx"
+OUT_REP = f"{OUT_DIR}/v6_vs_v7_{DOMAIN_TAG.lower()}_evaluation_report.json"
 
 selected_cpu = copy.deepcopy(selected_model).cpu().eval()
 winner_eval = eval_results[winner_name]
@@ -698,9 +799,9 @@ torch.save({
     "base_checkpoint": "face_model_v6_best.pt",
     "selected_experiment": winner_name,
     "domain_adaptation_scope": DOMAIN_SCOPE,
-    "distinct_webcam_subjects": subjects,
+    "distinct_domain_subjects": subjects,
     "raf_independent_test": winner_eval["raf_independent_test"],
-    "webcam_independent_test": winner_eval["webcam_independent_test"],
+    "domain_independent_test": winner_eval["domain_independent_test"],
     "preprocessing": {"color": "RGB", "size": [160, 160], "mean": [0.5, 0.5, 0.5], "std": [0.5, 0.5, 0.5]},
 }, OUT_PT)
 
@@ -738,20 +839,8 @@ assert max_logit_diff < 1e-4, f"ONNX divergence too high: {max_logit_diff}"
 
 full_report = {
     "domain_adaptation_scope": DOMAIN_SCOPE,
-    "distinct_webcam_subjects": subjects,
-    "webcam_label_integrity": {
-        "require_manual_review": REQUIRE_MANUAL_REVIEW,
-        "webcam_label_type": "manually_reviewed_webcam_label (is_verified_ground_truth=False)",
-        "benchmark_label_type": "RAF-DB formal dataset ground truth",
-        "excluded_dir_blocked": True,
-        "session_overlap_verified_zero": True,
-        "review_summary_per_emotion": review_summary,
-        "split_sessions": {
-            "train": sorted(tr_sess),
-            "val": sorted(va_sess),
-            "independent_test": sorted(te_sess),
-        },
-    },
+    "distinct_domain_subjects": subjects,
+    "provenance": PROVENANCE_INFO,
     "selected_experiment": winner_name,
     "onnx_verification": {
         "output_shape": list(out_shape),
@@ -771,3 +860,41 @@ print(f"SAVED PyTorch: {OUT_PT}")
 print(f"SAVED ONNX:    {OUT_ONNX}")
 print(f"SAVED Report:  {OUT_REP}")
 print(f"PyTorch vs ONNX Verification PASSED -> shape={out_shape}, max_logit_diff={max_logit_diff:.2e}, max_prob_diff={max_prob_diff:.2e}")
+
+
+# === 9. DIAGNOSTIC COMPARISON & DATA-DRIVEN RECOMMENDATIONS ===
+print("\n" + "=" * 78)
+print(f"FINAL DIAGNOSTIC SUMMARY ({DOMAIN_SCOPE})")
+print("=" * 78)
+for name in ["Exp_A_Original_v6", "Exp_B_RAFDB_FT", exp_c_key]:
+    rr = eval_results[name]["raf_independent_test"]
+    rd = eval_results[name]["domain_independent_test"]
+    print(f"{name:24s} | RAF MacroF1={rr['macro_f1']*100:5.2f}% (Acc {rr['accuracy']*100:5.2f}%) | {DOMAIN_TAG} MacroF1={rd['macro_f1']*100:5.2f}% (Acc {rd['accuracy']*100:5.2f}%)")
+
+base_dom = eval_results["Exp_A_Original_v6"]["domain_independent_test"]
+win_dom  = winner_eval["domain_independent_test"]
+win_raf  = winner_eval["raf_independent_test"]
+base_raf = eval_results["Exp_A_Original_v6"]["raf_independent_test"]
+
+print(f"\nDelta ({winner_name} vs Exp A Original v6):")
+print(f"  RAF-DB Macro-F1:   {(win_raf['macro_f1'] - base_raf['macro_f1'])*100:+.2f} pp")
+print(f"  {DOMAIN_TAG} Macro-F1: {(win_dom['macro_f1'] - base_dom['macro_f1'])*100:+.2f} pp")
+
+print(f"\nPer-Class F1 on {DOMAIN_TAG} Indep Test ({winner_name} vs Exp A):")
+f1_rows = []
+for c in DISPLAY_CLASSES:
+    b_f1 = base_dom["per_class"][c]["f1"] * 100
+    w_f1 = win_dom["per_class"][c]["f1"] * 100
+    sup  = win_dom["per_class"][c]["support"]
+    f1_rows.append((w_f1, c, b_f1, sup))
+    print(f"  {c:9s} (n={sup:4d}): {b_f1:5.1f}% -> {w_f1:5.1f}% ({w_f1 - b_f1:+.1f} pp)")
+
+weakest = sorted(f1_rows)[:3]
+top_conf = sorted(win_dom["priority_pairs"].items(), key=lambda kv: -kv[1])[:4]
+print("\nRecommended Actions Based on Measured Results:")
+print("  1. Weakest classes on target domain:", ", ".join(f"{c} ({wf1:.1f}%)" for wf1, c, _, _ in weakest))
+print("  2. Top remaining priority confusions:", ", ".join(f"{k}={v}" for k, v in top_conf))
+if not USE_WEBCAM_DATASET:
+    print("  3. Next step for YOUR webcam: capture & manually approve >=3 sessions/class in SignalWell Tab 4, compress to SignalWell_Dataset.zip, and re-run with Drive/webcam_upload so personal lighting & ROI framing are adapted.")
+else:
+    print("  3. Next step: download the saved ONNX + evaluation report from Drive and benchmark A vs B vs C on identical crops in SignalWell Tab 5 before promoting to production.")
