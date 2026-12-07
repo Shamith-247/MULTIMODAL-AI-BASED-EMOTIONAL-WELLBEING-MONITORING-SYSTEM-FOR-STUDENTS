@@ -315,8 +315,9 @@ def load_original_v6_model():
     except TypeError: ckpt = torch.load(BASE_CKPT_PATH, map_location="cpu")
     assert list(ckpt["labels"]) == CKPT_LABELS, f"Unexpected labels: {ckpt['labels']}"
     model = build_v6_architecture(7, 0.4)
-    missing, unexpected = model.load_state_dict(ckpt["state_dict"], strict=True)
-    assert not missing and not unexpected
+    missing, unexpected = model.load_state_dict(ckpt["state_dict"], strict=False)
+    assert not missing, f"Missing checkpoint keys: {missing}"
+    assert set(unexpected) <= {"0.logits.weight", "0.logits.bias"}, f"Unexpected keys: {unexpected}"
     return model.to(device).eval(), ckpt
 
 def update_ema_full(ema_m, onl_m, decay=0.995):
