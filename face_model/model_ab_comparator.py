@@ -58,10 +58,18 @@ class ModelABComparator:
         },
         {
             "key": "C_v7_webcam_finetuned",
-            "title": "C. Fine-Tuned v7 Candidate",
+            "title": "C. Existing v7 Cross-Domain",
             "candidates": [
+                ("face_model_v7_crossdomain_benchmark.onnx", "face_model_v7_crossdomain_benchmark.pt", "C. Existing v7 Cross-Domain"),
                 ("face_model_v7_webcam_finetuned.onnx", "face_model_v7_webcam_finetuned.pt", "C. Fine-Tuned v7 (Webcam)"),
-                ("face_model_v7_crossdomain_benchmark.onnx", "face_model_v7_crossdomain_benchmark.pt", "C. Cross-Domain v7 (FERPlus+RAF)"),
+            ],
+        },
+        {
+            "key": "D_v7_crossdomain_finetuned",
+            "title": "D. New v7 Cross-Domain FT",
+            "candidates": [
+                ("face_model_v7_crossdomain_finetuned.onnx", "face_model_v7_crossdomain_finetuned.pt", "D. New v7 Cross-Domain FT"),
+                ("face_model_v7_webcam_finetuned.onnx", "face_model_v7_webcam_finetuned.pt", "D. New v7 Webcam FT"),
             ],
         },
     ]
@@ -365,7 +373,8 @@ class ModelABComparator:
 
         headers = [
             "trial_id", "timestamp", "source", "manual_attempted_label", "roi_crop_dims",
-            "A_pred", "A_conf", "A_margin", "B_pred", "B_conf", "B_margin", "C_pred", "C_conf", "C_margin"
+            "A_pred", "A_conf", "A_margin", "B_pred", "B_conf", "B_margin",
+            "C_pred", "C_conf", "C_margin", "D_pred", "D_conf", "D_margin",
         ]
         with open(csv_path, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
@@ -374,10 +383,12 @@ class ModelABComparator:
                 ma = t["models"].get("A_original_v6_best", {})
                 mb = t["models"].get("B_calibrated_v6", {})
                 mc = t["models"].get("C_v7_webcam_finetuned", {})
+                md = t["models"].get("D_v7_crossdomain_finetuned", {})
                 w.writerow([
                     t["trial_id"], t["timestamp"], t["source"], t["manual_attempted_label"], t["roi_crop_dims"],
                     ma.get("predicted_emotion", "N/A"), ma.get("confidence_pct", 0.0), ma.get("top2_margin_pct", 0.0),
                     mb.get("predicted_emotion", "N/A"), mb.get("confidence_pct", 0.0), mb.get("top2_margin_pct", 0.0),
                     mc.get("predicted_emotion", "N/A"), mc.get("confidence_pct", 0.0), mc.get("top2_margin_pct", 0.0),
+                    md.get("predicted_emotion", "N/A"), md.get("confidence_pct", 0.0), md.get("top2_margin_pct", 0.0),
                 ])
         return json_path, csv_path

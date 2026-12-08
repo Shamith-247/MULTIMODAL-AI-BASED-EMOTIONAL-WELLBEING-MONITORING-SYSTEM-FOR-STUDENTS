@@ -904,10 +904,10 @@
             <thead>
               <tr>
                 <th>Trial</th><th>Source / Label</th><th>ROI Crop</th>
-                <th>A: Original v6_best.pt</th><th>B: Calibrated v6</th><th>C: Fine-Tuned v7</th>
+                <th>A: Original v6_best.pt</th><th>B: Calibrated v6</th><th>C: Existing v7</th><th>D: New v7 FT</th>
               </tr>
             </thead>
-            <tbody id="abcTrialsTableBody"><tr><td colspan="6" style="color:var(--text-tertiary);">Run a webcam capture or sample photo comparison above.</td></tr></tbody>
+            <tbody id="abcTrialsTableBody"><tr><td colspan="7" style="color:var(--text-tertiary);">Run a webcam capture or sample photo comparison above.</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -2270,7 +2270,7 @@ function renderAbcReport(rep) {
   const sum = rep.summary || {};
   const invEl = document.getElementById('abcInventoryCards');
   if (invEl) {
-    invEl.innerHTML = ['A_original_v6_best', 'B_calibrated_v6', 'C_v7_webcam_finetuned'].map(k => {
+    invEl.innerHTML = ['A_original_v6_best', 'B_calibrated_v6', 'C_v7_webcam_finetuned', 'D_v7_crossdomain_finetuned'].map(k => {
       const info = inv[k] || {};
       const st = sum[k] || {};
       const col = info.available ? '#10B981' : '#F59E0B';
@@ -2289,7 +2289,7 @@ function renderAbcReport(rep) {
   if (trials.length > 0 && latestBox) {
     const t = trials[0];
     latestBox.style.display = 'block';
-    const cards = ['A_original_v6_best', 'B_calibrated_v6', 'C_v7_webcam_finetuned'].map(k => {
+    const cards = ['A_original_v6_best', 'B_calibrated_v6', 'C_v7_webcam_finetuned', 'D_v7_crossdomain_finetuned'].map(k => {
       const m = t.models?.[k] || {};
       if (!m.available) {
         return `<div class="diag-mini-box"><div class="lbl">${m.title || k}</div><div style="color:#F59E0B;margin-top:6px;">${m.note || 'Unavailable'}</div></div>`;
@@ -2328,9 +2328,10 @@ function renderAbcReport(rep) {
           <td>${fmtCell(t.models?.A_original_v6_best)}</td>
           <td>${fmtCell(t.models?.B_calibrated_v6)}</td>
           <td>${fmtCell(t.models?.C_v7_webcam_finetuned)}</td>
+          <td>${fmtCell(t.models?.D_v7_crossdomain_finetuned)}</td>
         </tr>
       `).join('')
-    : '<tr><td colspan="6" style="color:var(--text-tertiary);">Run a webcam capture or sample photo comparison above.</td></tr>';
+    : '<tr><td colspan="7" style="color:var(--text-tertiary);">Run a webcam capture or sample photo comparison above.</td></tr>';
 }
 
 async function loadAbcReport() {
