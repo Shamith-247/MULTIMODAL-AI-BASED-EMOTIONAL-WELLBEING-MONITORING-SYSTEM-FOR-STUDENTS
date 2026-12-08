@@ -32,9 +32,22 @@ PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
 DEFAULT_DATASET_DIR = os.path.join(PROJECT_ROOT, "SignalWell_Dataset")
 
 DATASET_CLASSES = ["Angry", "Disgust", "Fear", "Happy", "Neutral", "Sad", "Surprise"]
+TARGET_IMPROVEMENT_CLASSES = ["Sad", "Fear", "Neutral", "Angry"]
+PRESERVATION_CLASSES = ["Happy", "Disgust", "Surprise"]
 EXCLUDED_DIRNAME = "_excluded"
-DEFAULT_TARGET_MIN = 200
-DEFAULT_TARGET_MAX = 300
+DEFAULT_TARGET_MIN = 50
+DEFAULT_TARGET_MAX = 75
+MIN_TARGET_SESSIONS = 3
+
+COLLECTION_GUIDANCE = {
+    "Sad": "TARGET: Capture both subtle downcast brow/lip droop and clearer sad expressions across >=3 sessions.",
+    "Fear": "TARGET: Raise upper eyelids with horizontal lip tension (distinguishable from wide-mouth Surprise) across >=3 sessions.",
+    "Neutral": "TARGET: Capture genuinely relaxed blank faces under different lighting angles and head positions (reduces Angry bias).",
+    "Angry": "TARGET: Furrow eyebrows downward without nose-bridge scrunch so Angry stays distinct from Disgust across >=3 sessions.",
+    "Happy": "PRESERVE (Optional): Already working well. Leave empty to rely on RAF-DB replay, or add a small 20-30 sample preservation set.",
+    "Disgust": "PRESERVE (Optional): Already working well. Leave empty to rely on RAF-DB replay, or add a small 20-30 sample preservation set.",
+    "Surprise": "PRESERVE (Optional): Already working well. Leave empty to rely on RAF-DB replay, or add a small 20-30 sample preservation set.",
+}
 
 
 def compute_dhash(gray_img, hash_size=8) -> str:
@@ -80,7 +93,7 @@ class DatasetCollector:
 
         # Collection state machine: IDLE | COUNTDOWN | RUNNING | PAUSED | STOPPED
         self.state = "IDLE"
-        self.active_label = "Happy"
+        self.active_label = "Sad"
         self.active_session_id = ""
         self.active_subject_id = "primary_user"
         self.trim_w_frac = 0.73
@@ -116,6 +129,9 @@ class DatasetCollector:
                 if isinstance(data, dict) and "samples" in data:
                     data.setdefault("excluded_log", [])
                     data.setdefault("sessions", [])
+                    data["target_classes"] = list(TARGET_IMPROVEMENT_CLASSES)
+                    data["preservation_classes"] = list(PRESERVATION_CLASSES)
+                    data["target_per_class"] = f"{DEFAULT_TARGET_MIN}-{DEFAULT_TARGET_MAX} (targeted classes across >={MIN_TARGET_SESSIONS} sessions)"
                     return data
             except Exception:
                 pass
@@ -127,7 +143,9 @@ class DatasetCollector:
                 "expression targets, not third-party verified ground truth."
             ),
             "classes": list(DATASET_CLASSES),
-            "target_per_class": f"{DEFAULT_TARGET_MIN}-{DEFAULT_TARGET_MAX}",
+            "target_classes": list(TARGET_IMPROVEMENT_CLASSES),
+            "preservation_classes": list(PRESERVATION_CLASSES),
+            "target_per_class": f"{DEFAULT_TARGET_MIN}-{DEFAULT_TARGET_MAX} (targeted classes across >={MIN_TARGET_SESSIONS} sessions)",
             "sessions": [],
             "samples": [],
             "excluded_log": []
@@ -536,20 +554,30 @@ class DatasetCollector:
             approved_map = {r["class"]: r["approved_reviewed"] for r in rev_rep["per_emotion"]}
             unreviewed_map = {r["class"]: r["unreviewed"] for r in rev_rep["per_emotion"]}
             excluded_map = {r["class"]: r["excluded"] for r in rev_rep["per_emotion"]}
+            sess_count_map = {r["class"]: r["distinct_approved_sessions"] for r in rev_rep["per_emotion"]}
             total_valid = sum(counts.values())
-            progress = {
-                c: {
+            progress = {}
+            for c in DATASET_CLASSES:
+                is_target = c in TARGET_IMPROVEMENT_CLASSES
+                t_min = DEFAULT_TARGET_MIN if is_target else 0
+                t_max = DEFAULT_TARGET_MAX if is_target else 30
+                app_n = approved_map.get(c, 0)
+                pct_app = round(min(100.0, (app_n / t_min) * 100.0), 1) if t_min > 0 else (100.0 if app_n > 0 else 0.0)
+                pct_raw = round(min(100.0, (counts[c] / t_min) * 100.0), 1) if t_min > 0 else (100.0 if counts[c] > 0 else 0.0)
+                progress[c] = {
+                    "role": "target_improve" if is_target else "preserve_optional",
                     "count": counts[c],
-                    "approved_count": approved_map.get(c, 0),
+                    "approved_count": app_n,
                     "unreviewed_count": unreviewed_map.get(c, 0),
                     "excluded_count": excluded_map.get(c, 0),
-                    "target_min": DEFAULT_TARGET_MIN,
-                    "target_max": DEFAULT_TARGET_MAX,
-                    "pct_of_min_target": round(min(100.0, (counts[c] / DEFAULT_TARGET_MIN) * 100.0), 1),
-                    "pct_approved_target": round(min(100.0, (approved_map.get(c, 0) / DEFAULT_TARGET_MIN) * 100.0), 1)
+                    "distinct_approved_sessions": sess_count_map.get(c, 0),
+                    "required_sessions": MIN_TARGET_SESSIONS if is_target else 0,
+                    "target_min": t_min,
+                    "target_max": t_max,
+                    "pct_of_min_target": pct_raw,
+                    "pct_approved_target": pct_app,
+                    "guidance": COLLECTION_GUIDANCE.get(c, ""),
                 }
-                for c in DATASET_CLASSES
-            }
             return {
                 "dataset_dir": self.dataset_dir,
                 "state": self.state,
@@ -558,6 +586,9 @@ class DatasetCollector:
                 "active_subject_id": self.active_subject_id,
                 "trim_fractions": [self.trim_w_frac, self.trim_h_frac],
                 "target_per_session": self.target_per_session,
+                "target_classes": list(TARGET_IMPROVEMENT_CLASSES),
+                "preservation_classes": list(PRESERVATION_CLASSES),
+                "collection_guidance": COLLECTION_GUIDANCE,
                 "session_saved_count": self.session_saved_count,
                 "session_skipped_similar": self.session_skipped_similar,
                 "session_skipped_quality": self.session_skipped_quality,

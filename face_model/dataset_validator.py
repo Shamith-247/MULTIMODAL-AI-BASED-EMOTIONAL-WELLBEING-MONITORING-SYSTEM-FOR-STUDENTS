@@ -29,7 +29,11 @@ import numpy as np
 
 from dataset_manager import (
     DATASET_CLASSES,
+    TARGET_IMPROVEMENT_CLASSES,
+    PRESERVATION_CLASSES,
     DEFAULT_DATASET_DIR,
+    DEFAULT_TARGET_MIN,
+    MIN_TARGET_SESSIONS,
     EXCLUDED_DIRNAME,
     compute_dhash,
     hamming_hex,
@@ -286,9 +290,22 @@ class DatasetValidator:
             excl_n = excluded_folder_counts.get(c, 0)
             sess_n = len(sessions_approved_by_class[c])
             pct = round((val / valid_all) * 100.0, 2) if valid_all > 0 else 0.0
-            status = "EMPTY" if val == 0 else ("READY (200+ & >=3 sess)" if (app >= 200 and sess_n >= 3) else f"Valid={val}, Approved={app} ({sess_n} sess)")
+            is_target = c in TARGET_IMPROVEMENT_CLASSES
+            if is_target:
+                if val == 0:
+                    status = "TARGET NEEDED (0 crops)"
+                elif app >= DEFAULT_TARGET_MIN and sess_n >= MIN_TARGET_SESSIONS:
+                    status = f"TARGET READY ({app} ok, {sess_n} sess)"
+                else:
+                    status = f"TARGET IN PROGRESS (App={app}/{DEFAULT_TARGET_MIN}, {sess_n}/{MIN_TARGET_SESSIONS} sess)"
+            else:
+                if val == 0:
+                    status = "OPTIONAL PRESERVE (RAF-DB Replay)"
+                else:
+                    status = f"PRESERVE ANCHOR (App={app}, {sess_n} sess)"
             summary_table.append({
                 "class": c,
+                "role": "target_improve" if is_target else "preserve_optional",
                 "total_images": tot,
                 "valid_images": val,
                 "removed_images": rem,
@@ -326,6 +343,16 @@ class DatasetValidator:
             "class_distribution": class_distribution,
             "imbalance_max_to_min_ratio": imbalance_ratio,
             "empty_class_folders": empty_folders,
+            "missing_target_classes": [
+                c for c in TARGET_IMPROVEMENT_CLASSES
+                if approved_by_class[c] < DEFAULT_TARGET_MIN or len(sessions_approved_by_class[c]) < MIN_TARGET_SESSIONS
+            ],
+            "targeted_mode_ready": all(
+                approved_by_class[c] >= DEFAULT_TARGET_MIN and len(sessions_approved_by_class[c]) >= MIN_TARGET_SESSIONS
+                for c in TARGET_IMPROVEMENT_CLASSES
+            ),
+            "target_improvement_classes": TARGET_IMPROVEMENT_CLASSES,
+            "preservation_classes": PRESERVATION_CLASSES,
             "incorrect_folder_names": unexpected_folders,
             "unexpected_root_files": root_loose_files,
             "dataset_directory_structure": {

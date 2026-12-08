@@ -742,14 +742,18 @@
 
         <div class="btn-cluster">
           <label for="dsLabelSelect" style="font-size:0.80rem; color:var(--text-secondary);">Label:</label>
-          <select id="dsLabelSelect" class="ctrl-select">
-            <option value="Angry">Angry</option>
-            <option value="Disgust">Disgust</option>
-            <option value="Fear">Fear</option>
-            <option value="Happy" selected>Happy</option>
-            <option value="Neutral">Neutral</option>
-            <option value="Sad">Sad</option>
-            <option value="Surprise">Surprise</option>
+          <select id="dsLabelSelect" class="ctrl-select" onchange="updateDatasetGuidance()">
+            <optgroup label="Priority Targets (50-75 approved, >=3 sessions)">
+              <option value="Sad" selected>Sad (Target)</option>
+              <option value="Fear">Fear (Target)</option>
+              <option value="Neutral">Neutral (Target)</option>
+              <option value="Angry">Angry (Target)</option>
+            </optgroup>
+            <optgroup label="Working Preservation (Optional - RAF-DB Replay)">
+              <option value="Happy">Happy (Preserve - Optional)</option>
+              <option value="Disgust">Disgust (Preserve - Optional)</option>
+              <option value="Surprise">Surprise (Preserve - Optional)</option>
+            </optgroup>
           </select>
           <label for="dsSubjectInput" style="font-size:0.80rem; color:var(--text-secondary);">Subject ID:</label>
           <input id="dsSubjectInput" type="text" value="primary_user" style="background:#0A0F19;color:#fff;border:1px solid var(--border-glass-bright);border-radius:8px;padding:7px 10px;font-family:'JetBrains Mono',monospace;font-size:0.78rem;width:140px;" />
@@ -760,13 +764,17 @@
           </select>
           <select id="dsTargetBurstSelect" class="ctrl-select" title="Optional burst limit per session">
             <option value="0" selected>Continuous until Stop</option>
+            <option value="20">Stop after 20 crops (1 session)</option>
             <option value="30">Stop after 30 crops</option>
             <option value="60">Stop after 60 crops</option>
-            <option value="100">Stop after 100 crops</option>
           </select>
           <button class="action-btn btn-accent" id="dsStartBtn" onclick="startDatasetCollection()">▶ Start Capture (3s Prep)</button>
           <button class="action-btn btn-amber" id="dsPauseBtn" onclick="pauseDatasetCollection()" disabled>⏸ Pause</button>
           <button class="action-btn btn-danger" id="dsStopBtn" onclick="stopDatasetCollection()" disabled>⏹ Stop</button>
+        </div>
+
+        <div id="dsLabelGuidanceBanner" style="background:rgba(6,182,212,0.10); border:1px solid rgba(6,182,212,0.35); border-radius:8px; padding:8px 12px; font-size:0.78rem; color:#CBD5E1;">
+          <strong>Sad (Target):</strong> Capture both subtle downcast brow/lip droop and clearer sad expressions across &ge;3 separate sessions (50&ndash;75 approved total).
         </div>
 
         <div id="dsCountdownBanner" style="display:none; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:10px 14px; font-family:'JetBrains Mono',monospace; font-size:0.84rem; color:#F59E0B;"></div>
@@ -781,8 +789,8 @@
         <div id="dsSkippedSim" style="display:none">0</div>
 
         <div>
-          <h3 style="font-size:0.90rem; font-weight:700; color:#fff; margin-bottom:10px;">Per-Class Sample &amp; Review Counter (Target: 200&ndash;300 Manually Approved Crops Across &ge;3 Sessions)</h3>
-          <div id="dsClassProgressGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:10px;"></div>
+          <h3 style="font-size:0.90rem; font-weight:700; color:#fff; margin-bottom:10px;">Targeted Collection &amp; Preservation Status (Targets: Sad, Fear, Neutral, Angry = 50&ndash;75 Approved Across &ge;3 Sessions | Happy, Disgust, Surprise = Optional RAF-DB Replay)</h3>
+          <div id="dsClassProgressGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(195px, 1fr)); gap:10px;"></div>
         </div>
       </div>
 
@@ -2023,8 +2031,31 @@ refreshDatasetStatus();
 /* ============================================================ */
 let dsCountdownTimer = null;
 
+let dsGuidanceMap = {
+  Sad: "TARGET: Capture both subtle downcast brow/lip droop and clearer sad expressions across >=3 sessions.",
+  Fear: "TARGET: Raise upper eyelids with horizontal lip tension (distinguishable from wide-mouth Surprise) across >=3 sessions.",
+  Neutral: "TARGET: Capture genuinely relaxed blank faces under different lighting angles and head positions (reduces Angry bias).",
+  Angry: "TARGET: Furrow eyebrows downward without nose-bridge scrunch so Angry stays distinct from Disgust across >=3 sessions.",
+  Happy: "PRESERVE (Optional): Already working well. Leave empty to rely on RAF-DB replay, or add a small 20-30 sample preservation set.",
+  Disgust: "PRESERVE (Optional): Already working well. Leave empty to rely on RAF-DB replay, or add a small 20-30 sample preservation set.",
+  Surprise: "PRESERVE (Optional): Already working well. Leave empty to rely on RAF-DB replay, or add a small 20-30 sample preservation set."
+};
+
+function updateDatasetGuidance() {
+  const lbl = document.getElementById('dsLabelSelect')?.value || 'Sad';
+  const el = document.getElementById('dsLabelGuidanceBanner');
+  if (el) {
+    const isTgt = ['Sad', 'Fear', 'Neutral', 'Angry'].includes(lbl);
+    el.style.borderColor = isTgt ? 'rgba(245,158,11,0.45)' : 'rgba(16,185,129,0.35)';
+    el.style.background = isTgt ? 'rgba(245,158,11,0.10)' : 'rgba(16,185,129,0.08)';
+    el.innerHTML = `<strong>${lbl}:</strong> ${dsGuidanceMap[lbl] || ''}`;
+  }
+}
+
 function renderDatasetStatusUI(st) {
   if (!st) return;
+  if (st.collection_guidance) dsGuidanceMap = st.collection_guidance;
+  updateDatasetGuidance();
   const badge = document.getElementById('dsCaptureStateBadge');
   if (badge) {
     badge.textContent = st.state === 'RUNNING' ? `CAPTURING [${st.active_label}]` : (st.state === 'PAUSED' ? `PAUSED [${st.active_label}]` : 'IDLE');
@@ -2044,22 +2075,32 @@ function renderDatasetStatusUI(st) {
   document.getElementById('dsPauseBtn').textContent = st.state === 'PAUSED' ? '▶ Resume' : '⏸ Pause';
   document.getElementById('dsStopBtn').disabled = !isRunning;
 
+  const orderedClasses = ['Sad', 'Fear', 'Neutral', 'Angry', 'Happy', 'Disgust', 'Surprise'];
   const grid = document.getElementById('dsClassProgressGrid');
   if (grid && st.class_progress) {
-    grid.innerHTML = Object.entries(st.class_progress).map(([cls, info]) => {
+    grid.innerHTML = orderedClasses.filter(c => st.class_progress[c]).map(cls => {
+      const info = st.class_progress[cls];
       const theme = EMOTION_THEMES[cls] || EMOTION_THEMES['Neutral'];
+      const isTgt = info.role === 'target_improve';
       const appN = info.approved_count ?? 0;
       const unrN = info.unreviewed_count ?? 0;
       const exclN = info.excluded_count ?? 0;
+      const sessN = info.distinct_approved_sessions ?? 0;
+      const tMin = info.target_min ?? (isTgt ? 50 : 0);
+      const ready = isTgt ? (appN >= tMin && sessN >= 3) : true;
+      const rightLabel = isTgt
+        ? `<span style="font-family:'JetBrains Mono',monospace;color:${ready?'#10B981':'#F59E0B'}">${appN}/${tMin} (${sessN}/3s)</span>`
+        : `<span style="font-family:'JetBrains Mono',monospace;color:#10B981">${appN > 0 ? `${appN} opt` : 'RAF-DB'}</span>`;
+      const roleTag = isTgt ? '<span style="color:#F59E0B">[TARGET]</span>' : '<span style="color:#10B981">[PRESERVE]</span>';
       return `
-        <div class="diag-mini-box">
+        <div class="diag-mini-box" style="border-color:${isTgt ? (ready ? 'rgba(16,185,129,0.5)' : 'rgba(245,158,11,0.35)') : 'var(--border-glass)'};">
           <div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:700;">
             <span>${theme.emoji} ${cls}</span>
-            <span style="font-family:'JetBrains Mono',monospace;color:${appN>=200?'#10B981':'#fff'}">${appN} / 200 ok</span>
+            ${rightLabel}
           </div>
-          <div style="font-size:0.66rem;color:var(--text-tertiary);font-family:'JetBrains Mono',monospace;margin-top:2px;">Unrev:${unrN} | Excl:${exclN}</div>
+          <div style="font-size:0.65rem;color:var(--text-tertiary);font-family:'JetBrains Mono',monospace;margin-top:2px;">${roleTag} Unrev:${unrN} | Excl:${exclN}</div>
           <div class="spectrum-channel-track" style="margin-top:5px;">
-            <div class="spectrum-channel-fill" style="width:${info.pct_approved_target ?? info.pct_of_min_target}%;background:${theme.color};"></div>
+            <div class="spectrum-channel-fill" style="width:${isTgt ? (info.pct_approved_target ?? 0) : 100}%;background:${isTgt ? theme.color : 'rgba(16,185,129,0.45)'};"></div>
           </div>
         </div>
       `;

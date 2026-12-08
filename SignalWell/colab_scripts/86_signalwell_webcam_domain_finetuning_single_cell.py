@@ -176,7 +176,8 @@ if USE_WEBCAM_DATASET:
     assert all("_excluded" not in r["path"] and r["review_status"] == "approved" and r["is_verified_ground_truth"] is False for r in webcam_records)
     subjects = sorted({r["subject_id"] for r in webcam_records})
     DOMAIN_SCOPE = "personally_webcam_adapted" if len(subjects) <= 1 else "multi_subject_webcam_adapted"
-    print(f"Approved webcam crops: {len(webcam_records)} | Blocked: {len(blocked_items)} | Scope: {DOMAIN_SCOPE}")
+    cls_counts_w = Counter(r["manually_reviewed_label"] for r in webcam_records)
+    print(f"Approved webcam crops: {len(webcam_records)} | Per-class: {dict(cls_counts_w)} | Blocked: {len(blocked_items)} | Scope: {DOMAIN_SCOPE}")
 
 # === 4. LOAD RAF-DB & CROSS-DOMAIN / WEBCAM STRICT SPLITS ===
 from datasets import load_dataset
@@ -200,16 +201,26 @@ else:
 
 print(f"RAF-DB GT -> Train: {len(raf_train_split)} | Val: {len(raf_val_split)} | Indep Test: {len(raf_indep_test_split)}")
 STRICT_NO_SESSION_OVERLAP = True
+TARGET_IMPROVE_CLASSES = ["Sad", "Fear", "Neutral", "Angry"]
+PRESERVATION_CLASSES = ["Happy", "Disgust", "Surprise"]
 
-def split_webcam_by_session_strict(records, val_frac=0.15, test_frac=0.15, seed=42):
+def split_webcam_by_session_strict(records, val_frac=0.18, test_frac=0.22, seed=42):
     rng = random.Random(seed)
     by_cs = defaultdict(lambda: defaultdict(list))
     for r in records: by_cs[r["target"]][r["session_id"]].append(r)
+    missing_tgts = [c for c in TARGET_IMPROVE_CLASSES if DISPLAY_TO_IDX[c] not in by_cs]
+    if missing_tgts:
+        print(f"NOTE: Targeted classes missing webcam crops (will use RAF-DB only for them): {missing_tgts}")
     tr, va, te = [], [], []
     for c_idx in sorted(by_cs):
+        cls_name = DISPLAY_CLASSES[c_idx]
         sd = by_cs[c_idx]; sks = list(sd.keys()); rng.shuffle(sks)
         if len(sks) < 3:
-            if STRICT_NO_SESSION_OVERLAP: raise ValueError(f"Class '{DISPLAY_CLASSES[c_idx]}' needs >=3 sessions (has {len(sks)}).")
+            if cls_name in PRESERVATION_CLASSES:
+                for sk in sks: tr.extend(sd[sk])
+                print(f"Preservation class '{cls_name}' has {len(sks)} session(s) -> keeping all in Train (no val/test split leak).")
+                continue
+            if STRICT_NO_SESSION_OVERLAP: raise ValueError(f"Target class '{cls_name}' needs >=3 approved sessions (has {len(sks)}).")
             tr.extend(sd[sks[0]]); continue
         te.extend(sd[sks[0]]); va.extend(sd[sks[1]])
         tot = sum(len(sd[k]) for k in sks); te_c, va_c = len(sd[sks[0]]), len(sd[sks[1]])
@@ -277,8 +288,10 @@ if USE_WEBCAM_DATASET:
     tr_s, va_s, te_s = sorted({r["session_id"] for r in web_tr}), sorted({r["session_id"] for r in web_va}), sorted({r["session_id"] for r in web_te})
     assert set(tr_s).isdisjoint(va_s) and set(tr_s).isdisjoint(te_s) and set(va_s).isdisjoint(te_s)
     domain_train_ds, domain_val_ds, domain_test_ds = WebcamDatasetWrap(web_tr, train_tf), WebcamDatasetWrap(web_va, eval_tf), WebcamDatasetWrap(web_te, eval_tf)
-    DOMAIN_TAG, DOMAIN_BOOST, OUT_PREFIX = "Webcam", 3.0, "face_model_v7_webcam_finetuned"
-    PROVENANCE_INFO = {"require_manual_review": True, "domain_label_type": "manually_reviewed_webcam_label (is_verified_ground_truth=False)", "review_summary": review_summary, "split_sessions": {"train": tr_s, "val": va_s, "test": te_s}}
+    DOMAIN_TAG = "Webcam"
+    DOMAIN_BOOST = 6.0 if len(web_tr) < 600 else 3.0
+    OUT_PREFIX = "face_model_v7_webcam_finetuned"
+    PROVENANCE_INFO = {"require_manual_review": True, "targeted_classes": TARGET_IMPROVE_CLASSES, "preservation_classes": PRESERVATION_CLASSES, "domain_boost": DOMAIN_BOOST, "domain_label_type": "manually_reviewed_webcam_label (is_verified_ground_truth=False)", "review_summary": review_summary, "split_sessions": {"train": tr_s, "val": va_s, "test": te_s}}
 else:
     fer_ds = load_dataset("deanngkl/ferplus-7cls")
     fer_names = [n.lower() for n in fer_ds["train"].features["label"].names]
@@ -300,7 +313,7 @@ mixed_train_ds = MixedDomainDataset(raf_train_ds, domain_train_ds)
 mixed_val_ds   = MixedDomainDataset(HFDatasetWrap(raf_val_split, eval_tf), domain_val_ds)
 raf_val_loader   = DataLoader(raf_val_ds, batch_size=64, shuffle=False, num_workers=2, pin_memory=True)
 raf_test_loader  = DataLoader(raf_test_ds, batch_size=64, shuffle=False, num_workers=2, pin_memory=True)
-dom_test_loader  = DataLoader(domain_test_ds, batch_size=64, shuffle=False, num_workers=2, pin_memory=True)
+dom_test_loader  = DataLoader(domain_test_ds, batch_size=64, shuffle=False, num_workers=2, pin_memory=True) if len(domain_test_ds) > 0 else None
 mixed_val_loader = DataLoader(mixed_val_ds, batch_size=64, shuffle=False, num_workers=2, pin_memory=True)
 
 # === 5. VERIFY ORIGINAL ARCHITECTURE, CHECKPOINT & EVAL HELPERS ===
@@ -339,12 +352,15 @@ def evaluate_loader(model, loader, loss_fn=None):
         preds.extend(lg.argmax(1).cpu().numpy().tolist()); targets.extend(y.numpy().tolist()); n_tot += x.size(0)
     yt, yp = np.array(targets), np.array(preds)
     acc = float(accuracy_score(yt, yp))
+    present_ids = sorted(set(yt.tolist()))
+    _, _, present_f1s, _ = precision_recall_fscore_support(yt, yp, labels=present_ids, average=None, zero_division=0)
+    macro_f1_present = float(np.mean(present_f1s)) if len(present_f1s) else 0.0
     mp, mr, mf1, _ = precision_recall_fscore_support(yt, yp, average="macro", zero_division=0)
     _, _, wf1, _ = precision_recall_fscore_support(yt, yp, average="weighted", zero_division=0)
     pp, pr, pf1, psup = precision_recall_fscore_support(yt, yp, labels=list(range(7)), average=None, zero_division=0)
     cm = confusion_matrix(yt, yp, labels=list(range(7))).tolist()
-    pairs = {"Angry->Disgust": int(cm[0][1]), "Disgust->Angry": int(cm[1][0]), "Angry->Neutral": int(cm[0][4]), "Neutral->Angry": int(cm[4][0]), "Sad->Angry": int(cm[5][0]), "Angry->Sad": int(cm[0][5]), "Happy->Neutral": int(cm[3][4]), "Neutral->Happy": int(cm[4][3]), "Fear->Surprise": int(cm[2][6]), "Surprise->Fear": int(cm[6][2])}
-    return {"n": int(n_tot), "loss": round(tot_l/max(1, n_tot), 4) if loss_fn else None, "accuracy": round(acc, 4), "macro_precision": round(float(mp), 4), "macro_recall": round(float(mr), 4), "macro_f1": round(float(mf1), 4), "weighted_f1": round(float(wf1), 4), "per_class": {DISPLAY_CLASSES[i]: {"precision": round(float(pp[i]), 4), "recall": round(float(pr[i]), 4), "f1": round(float(pf1[i]), 4), "support": int(psup[i])} for i in range(7)}, "priority_pairs": pairs, "confusion_matrix": cm}
+    pairs = {"Sad->Angry": int(cm[5][0]), "Sad->Neutral": int(cm[5][4]), "Fear->Surprise": int(cm[2][6]), "Surprise->Fear": int(cm[6][2]), "Fear->Angry": int(cm[2][0]), "Neutral->Angry": int(cm[4][0]), "Angry->Neutral": int(cm[0][4]), "Angry->Disgust": int(cm[0][1]), "Disgust->Angry": int(cm[1][0]), "Happy->Neutral": int(cm[3][4])}
+    return {"n": int(n_tot), "loss": round(tot_l/max(1, n_tot), 4) if loss_fn else None, "accuracy": round(acc, 4), "macro_precision": round(float(mp), 4), "macro_recall": round(float(mr), 4), "macro_f1": round(macro_f1_present, 4), "weighted_f1": round(float(wf1), 4), "per_class": {DISPLAY_CLASSES[i]: {"precision": round(float(pp[i]), 4), "recall": round(float(pr[i]), 4), "f1": round(float(pf1[i]), 4), "support": int(psup[i])} for i in range(7)}, "priority_pairs": pairs, "confusion_matrix": cm}
 
 _, base_ckpt_meta = load_original_v6_model()
 print("Loaded face_model_v6_best.pt cleanly | strict=True verified | reported val_acc:", base_ckpt_meta.get("test_acc"))
@@ -421,11 +437,13 @@ import matplotlib.pyplot as plt, seaborn as sns
 
 eval_results, exp_c_key = {}, f"Exp_C_RAFDB_{DOMAIN_TAG}_FT"
 for name, m in [("Exp_A_Original_v6", model_A), ("Exp_B_RAFDB_FT", model_B), (exp_c_key, model_C)]:
-    r_raf, r_dom = evaluate_loader(m, raf_test_loader), evaluate_loader(m, dom_test_loader)
+    r_raf = evaluate_loader(m, raf_test_loader)
+    r_dom = evaluate_loader(m, dom_test_loader) if dom_test_loader is not None else None
     eval_results[name] = {"raf_independent_test": r_raf, "domain_independent_test": r_dom}
     print(f"\n--- {name} ---")
-    print(f"  RAF-DB ({r_raf['n']}): Acc={r_raf['accuracy']*100:.2f}% | MacroF1={r_raf['macro_f1']*100:.2f}% | Pairs={r_raf['priority_pairs']}")
-    print(f"  {DOMAIN_TAG:7s} ({r_dom['n']}): Acc={r_dom['accuracy']*100:.2f}% | MacroF1={r_dom['macro_f1']*100:.2f}% | Pairs={r_dom['priority_pairs']}")
+    print(f"  RAF-DB ({r_raf['n']}): Acc={r_raf['accuracy']*100:.2f}% | MacroF1={r_raf['macro_f1']*100:.2f}% | WeightedF1={r_raf['weighted_f1']*100:.2f}%")
+    if r_dom:
+        print(f"  {DOMAIN_TAG:7s} ({r_dom['n']}): Acc={r_dom['accuracy']*100:.2f}% | MacroF1={r_dom['macro_f1']*100:.2f}% | Pairs={r_dom['priority_pairs']}")
 
 fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
 for lbl, h in [("Exp B (RAF)", hist_B), (f"Exp C (RAF+{DOMAIN_TAG})", hist_C)]:
@@ -435,18 +453,29 @@ axes[0].set_title("Loss"); axes[0].legend(); axes[0].grid(True, alpha=0.3)
 axes[1].set_title("Validation Macro-F1"); axes[1].legend(); axes[1].grid(True, alpha=0.3)
 plt.tight_layout(); plt.savefig(f"{OUT_DIR}/training_curves_expB_expC.png", dpi=150); plt.show()
 
-fig, axes = plt.subplots(2, 3, figsize=(17, 10))
+fig, axes = plt.subplots(2 if dom_test_loader else 1, 3, figsize=(17, 10 if dom_test_loader else 5))
 for col_i, (name, rd) in enumerate(eval_results.items()):
-    sns.heatmap(rd["raf_independent_test"]["confusion_matrix"], annot=True, fmt="d", cmap="Blues", xticklabels=DISPLAY_CLASSES, yticklabels=DISPLAY_CLASSES, ax=axes[0, col_i], cbar=False)
-    axes[0, col_i].set_title(f"{name}\nRAF MacroF1={rd['raf_independent_test']['macro_f1']*100:.1f}%")
-    sns.heatmap(rd["domain_independent_test"]["confusion_matrix"], annot=True, fmt="d", cmap="Greens", xticklabels=DISPLAY_CLASSES, yticklabels=DISPLAY_CLASSES, ax=axes[1, col_i], cbar=False)
-    axes[1, col_i].set_title(f"{DOMAIN_TAG} MacroF1={rd['domain_independent_test']['macro_f1']*100:.1f}%")
+    ax_top = axes[0, col_i] if dom_test_loader else axes[col_i]
+    sns.heatmap(rd["raf_independent_test"]["confusion_matrix"], annot=True, fmt="d", cmap="Blues", xticklabels=DISPLAY_CLASSES, yticklabels=DISPLAY_CLASSES, ax=ax_top, cbar=False)
+    ax_top.set_title(f"{name}\nRAF MacroF1={rd['raf_independent_test']['macro_f1']*100:.1f}%")
+    if dom_test_loader and rd["domain_independent_test"]:
+        sns.heatmap(rd["domain_independent_test"]["confusion_matrix"], annot=True, fmt="d", cmap="Greens", xticklabels=DISPLAY_CLASSES, yticklabels=DISPLAY_CLASSES, ax=axes[1, col_i], cbar=False)
+        axes[1, col_i].set_title(f"{DOMAIN_TAG} MacroF1={rd['domain_independent_test']['macro_f1']*100:.1f}%")
 plt.tight_layout(); plt.savefig(f"{OUT_DIR}/confusion_matrices_A_B_C.png", dpi=150); plt.show()
 
+base_raf = eval_results["Exp_A_Original_v6"]["raf_independent_test"]
+def score_preservation_aware(k):
+    rr = eval_results[k]["raf_independent_test"]
+    rd = eval_results[k]["domain_independent_test"] or rr
+    min_pres_delta = min(rr["per_class"][c]["f1"] - base_raf["per_class"][c]["f1"] for c in PRESERVATION_CLASSES)
+    preserve_penalty = -1.0 if min_pres_delta < -0.025 else 0.0
+    tgt_raf_f1 = np.mean([rr["per_class"][c]["f1"] for c in TARGET_IMPROVE_CLASSES])
+    return preserve_penalty + 0.35 * rr["macro_f1"] + 0.25 * tgt_raf_f1 + 0.40 * rd["macro_f1"]
+
 candidates = {"Exp_B_RAFDB_FT": model_B, exp_c_key: model_C}
-winner_name = max(candidates, key=lambda k: 0.45*eval_results[k]["raf_independent_test"]["macro_f1"] + 0.55*eval_results[k]["domain_independent_test"]["macro_f1"])
+winner_name = max(candidates, key=score_preservation_aware)
 selected_model = candidates[winner_name]
-print("\nSelected winner:", winner_name)
+print("\nSelected winner (preservation-gated across Happy/Disgust/Surprise + 4 targets):", winner_name)
 
 # === 8. SAVE PYTORCH & ONNX + VERIFY EQUIVALENCE ===
 import onnxruntime as ort
@@ -483,18 +512,33 @@ with open(OUT_REP, "w", encoding="utf-8") as f:
     json.dump({"domain_adaptation_scope": DOMAIN_SCOPE, "distinct_domain_subjects": subjects, "provenance": PROVENANCE_INFO, "selected_experiment": winner_name, "onnx_verification": {"output_shape": list(out_shape), "max_abs_logit_diff": round(max_ld, 8), "max_abs_prob_diff": round(max_pd, 8)}, "experiments": eval_results, "training_histories": {"Exp_B": hist_B, "Exp_C": hist_C}}, f, indent=2)
 print(f"SAVED: {OUT_PT} | {OUT_ONNX} | {OUT_REP} (ONNX max_logit_diff={max_ld:.2e})")
 
-# === 9. DIAGNOSTIC COMPARISON & DATA-DRIVEN RECOMMENDATIONS ===
-print("\n" + "="*74 + f"\nFINAL DIAGNOSTIC SUMMARY ({DOMAIN_SCOPE})\n" + "="*74)
+# === 9. DIAGNOSTIC COMPARISON, PRESERVATION AUDIT & ACCEPTANCE CRITERIA ===
+print("\n" + "="*76 + f"\nFINAL DIAGNOSTIC & PRESERVATION SUMMARY ({DOMAIN_SCOPE})\n" + "="*76)
 for name in ["Exp_A_Original_v6", "Exp_B_RAFDB_FT", exp_c_key]:
     rr, rd = eval_results[name]["raf_independent_test"], eval_results[name]["domain_independent_test"]
-    print(f"{name:24s} | RAF MacroF1={rr['macro_f1']*100:5.2f}% (Acc {rr['accuracy']*100:5.2f}%) | {DOMAIN_TAG} MacroF1={rd['macro_f1']*100:5.2f}% (Acc {rd['accuracy']*100:5.2f}%)")
-base_dom, win_dom = eval_results["Exp_A_Original_v6"]["domain_independent_test"], winner_eval["domain_independent_test"]
+    dom_str = f"{DOMAIN_TAG} MacroF1={rd['macro_f1']*100:5.2f}% (Acc {rd['accuracy']*100:5.2f}%)" if rd else f"{DOMAIN_TAG}: N/A"
+    print(f"{name:24s} | RAF MacroF1={rr['macro_f1']*100:5.2f}% (Acc {rr['accuracy']*100:5.2f}%) | {dom_str}")
+
 base_raf, win_raf = eval_results["Exp_A_Original_v6"]["raf_independent_test"], winner_eval["raf_independent_test"]
-print(f"\nDelta ({winner_name} vs Exp A): RAF={(win_raf['macro_f1']-base_raf['macro_f1'])*100:+.2f} pp | {DOMAIN_TAG}={(win_dom['macro_f1']-base_dom['macro_f1'])*100:+.2f} pp")
-f1_rows = []
+base_dom = eval_results["Exp_A_Original_v6"]["domain_independent_test"] or base_raf
+win_dom  = winner_eval["domain_independent_test"] or win_raf
+print(f"\n7-Class Per-Class F1 on RAF-DB (Preservation & Target Audit: {winner_name} vs Exp A):")
 for c in DISPLAY_CLASSES:
-    bf, wf, sup = base_dom["per_class"][c]["f1"]*100, win_dom["per_class"][c]["f1"]*100, win_dom["per_class"][c]["support"]
-    f1_rows.append((wf, c)); print(f"  {c:9s} (n={sup:4d}): {bf:5.1f}% -> {wf:5.1f}% ({wf-bf:+.1f} pp)")
-print("\nWeakest 3 classes:", ", ".join(f"{c} ({wf:.1f}%)" for wf, c in sorted(f1_rows)[:3]))
-print("Top remaining confusions:", ", ".join(f"{k}={v}" for k, v in sorted(win_dom["priority_pairs"].items(), key=lambda kv: -kv[1])[:4]))
-print("Next:", "Collect >=3 sessions/class in SignalWell Tab 4 -> zip -> re-run for personal webcam adaptation." if not USE_WEBCAM_DATASET else "Benchmark A vs B vs C in SignalWell Tab 5 before promoting.")
+    role = "PRESERVE" if c in PRESERVATION_CLASSES else "TARGET  "
+    bf, wf = base_raf["per_class"][c]["f1"]*100, win_raf["per_class"][c]["f1"]*100
+    print(f"  [{role}] {c:9s} (n={win_raf['per_class'][c]['support']:4d}): {bf:5.1f}% -> {wf:5.1f}% ({wf-bf:+.1f} pp)")
+
+if winner_eval["domain_independent_test"]:
+    print(f"\n7-Class Per-Class F1 on {DOMAIN_TAG} Independent Test ({winner_name} vs Exp A):")
+    for c in DISPLAY_CLASSES:
+        sup = win_dom["per_class"][c]["support"]
+        if sup == 0: continue
+        role = "PRESERVE" if c in PRESERVATION_CLASSES else "TARGET  "
+        bf, wf = base_dom["per_class"][c]["f1"]*100, win_dom["per_class"][c]["f1"]*100
+        print(f"  [{role}] {c:9s} (n={sup:4d}): {bf:5.1f}% -> {wf:5.1f}% ({wf-bf:+.1f} pp)")
+
+pres_ok = all((win_raf["per_class"][c]["f1"] - base_raf["per_class"][c]["f1"]) >= -0.025 for c in PRESERVATION_CLASSES)
+print("\nAcceptance Check:")
+print(f"  Preservation Classes (Happy/Disgust/Surprise >= -2.5 pp on RAF-DB): {'PASS' if pres_ok else 'WARNING - REVIEW'}")
+print("  Priority Boundary Confusions on Indep Target Test:", ", ".join(f"{k}={v}" for k, v in sorted(win_dom["priority_pairs"].items(), key=lambda kv: -kv[1])[:5]))
+print("  Next:", "Collect >=3 sessions each of Sad/Fear/Neutral/Angry in SignalWell Tab 4 -> zip -> re-run." if not USE_WEBCAM_DATASET else "Download face_model_v7_webcam_finetuned.onnx -> models/ -> compare A vs B vs C in Tab 5 before activating.")
