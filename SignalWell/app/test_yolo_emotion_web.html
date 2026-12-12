@@ -365,6 +365,7 @@
         <span style="color:var(--text-tertiary)">PROFILE:</span>
         <select id="profileSelect" class="profile-select" onchange="switchClassifierProfile(this.value)">
           <option value="improved_v6" selected>After: Improved (Tight ROI + Fear Debias)</option>
+          <option value="v7_crossdomain_finetuned">V7 Candidate: RAF+FERPlus ONNX (T=0.8962)</option>
           <option value="baseline_v6">Before: Legacy Baseline (CLAHE + Pen=1.35)</option>
           <option value="pure_raw_v6">Raw v6 (Untouched v6_best + Full Crop)</option>
         </select>
@@ -567,6 +568,13 @@
             <a class="action-btn btn-outline" href="/api/diagnostics/export_logs?format=json" download="live_prediction_log.json" style="text-decoration:none;">⬇ Export JSON</a>
             <a class="action-btn btn-outline" href="/api/diagnostics/export_logs?format=csv" download="live_prediction_log.csv" style="text-decoration:none;">⬇ Export CSV</a>
           </div>
+        </div>
+
+        <div id="diagActiveModelBar" style="padding:8px 12px; border-radius:10px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.25); font-size:0.75rem; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <span><strong>Active Model:</strong> <code id="diagModelName">--</code></span>
+          <span><strong>Profile:</strong> <code id="diagModelProfile">--</code></span>
+          <span><strong>Backend:</strong> <code id="diagModelBackend">--</code></span>
+          <span style="word-break:break-all;"><strong>Checkpoint Path:</strong> <code id="diagCheckpointPath">--</code></span>
         </div>
 
         <div class="diag-mini-kpis">
@@ -778,6 +786,13 @@
         </div>
 
         <div id="dsCountdownBanner" style="display:none; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:10px 14px; font-family:'JetBrains Mono',monospace; font-size:0.84rem; color:#F59E0B;"></div>
+
+        <div id="diagActiveModelBar" style="padding:8px 12px; border-radius:10px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.25); font-size:0.75rem; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <span><strong>Active Model:</strong> <code id="diagModelName">--</code></span>
+          <span><strong>Profile:</strong> <code id="diagModelProfile">--</code></span>
+          <span><strong>Backend:</strong> <code id="diagModelBackend">--</code></span>
+          <span style="word-break:break-all;"><strong>Checkpoint Path:</strong> <code id="diagCheckpointPath">--</code></span>
+        </div>
 
         <div class="diag-mini-kpis">
           <div class="diag-mini-box"><div class="lbl">Approved (Trainable)</div><div class="val" id="dsTotalApproved" style="color:#10B981">0</div></div>
@@ -1090,6 +1105,10 @@ async function syncBackendStatus() {
     document.getElementById('activeModelBadge').textContent = `${data.face_detector} + ${data.emotion_classifier}`;
     document.getElementById('sideProfileTag').textContent = data.active_profile || 'improved_v6';
     if (data.active_profile) document.getElementById('profileSelect').value = data.active_profile;
+    document.getElementById('diagModelName').textContent = data.emotion_classifier || '--';
+    document.getElementById('diagModelProfile').textContent = data.active_profile || '--';
+    document.getElementById('diagModelBackend').textContent = data.backend || '--';
+    document.getElementById('diagCheckpointPath').textContent = data.checkpoint_path || '--';
 
     // Synchronize frontend session state strictly with backend SessionEvaluator
     if (data.session_state) {
@@ -1128,6 +1147,10 @@ async function switchClassifierProfile(profile) {
   if (data.profile_summary) {
     document.getElementById('activeModelBadge').textContent = `yolov11n-face.pt + ${data.profile_summary.checkpoint}`;
     document.getElementById('sideProfileTag').textContent = data.profile_summary.profile;
+    document.getElementById('diagModelName').textContent = data.profile_summary.checkpoint || '--';
+    document.getElementById('diagModelProfile').textContent = data.profile_summary.profile || '--';
+    document.getElementById('diagModelBackend').textContent = data.profile_summary.backend || '--';
+    document.getElementById('diagCheckpointPath').textContent = data.profile_summary.checkpoint_path || '--';
   }
 }
 

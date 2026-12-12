@@ -123,6 +123,23 @@ PROFILES = {
         "disgust_boost": 0.0,
         "uncertainty_threshold": 0.0,
         "uncertainty_margin": 0.0
+    },
+    "v7_crossdomain_finetuned": {
+        "checkpoint": "face_model_v7_crossdomain_finetuned.pt",
+        "onnx_model": "face_model_v7_crossdomain_finetuned.onnx",
+        "fallback_checkpoint": "face_model_v6_best.pt",
+        "trim_padded_square": True,
+        "trim_w_frac": 0.73,
+        "trim_h_frac": 0.73,
+        "use_clahe": False,
+        "adaptive_gamma": False,
+        "adaptive_gamma_value": 1.0,
+        "adaptive_gamma_luma_thresh": 0.0,
+        "temperature": 0.8962,
+        "neutral_penalty": 0.0,
+        "disgust_boost": 0.0,
+        "uncertainty_threshold": 0.38,
+        "uncertainty_margin": 0.06
     }
 }
 
@@ -262,7 +279,7 @@ class FacialEmotionClassifier:
             "disgust_boost": self.disgust_boost,
             "uncertainty_threshold": self.uncertainty_threshold,
             "uncertainty_margin": self.uncertainty_margin,
-            "eval_mode": (self.backend == "onnxruntime_v6") or (self.model is not None and not self.model.training),
+            "eval_mode": str(self.backend).startswith("onnxruntime") or (self.model is not None and not self.model.training),
             "device": self.device
         }
 
@@ -290,7 +307,7 @@ class FacialEmotionClassifier:
                     self.model = None
                     self.labels = cached["labels"]
                     self.model_path = onnx_key
-                    self.backend = "onnxruntime_v6"
+                    self.backend = cached.get("backend", "onnxruntime_v6")
                     self.load_report = cached["load_report"]
                     return
                 try:
@@ -302,27 +319,38 @@ class FacialEmotionClassifier:
                     sess = ort.InferenceSession(onnx_key, sess_options=so, providers=["CPUExecutionProvider"])
                     in_name = sess.get_inputs()[0].name
                     labels = [CKPT_INDEX_TO_NAME[i] for i in range(7)]
+                    onnx_basename = os.path.basename(onnx_key)
+                    backend_name = "onnxruntime_v7" if "v7" in onnx_basename.lower() else "onnxruntime_v6"
+                    calib_meta = (
+                        {
+                            "base_checkpoint": "face_model_v6_best.pt",
+                            "derived_from": "face_model_v6_calibrated.pt",
+                            "fear_bias_shift": -0.35,
+                            "max_abs_logit_diff_vs_pytorch": 1e-6
+                        }
+                        if onnx_basename == "face_model_v6_calibrated.onnx"
+                        else {
+                            "base_checkpoint": preferred_ckpt,
+                            "derived_from": onnx_basename
+                        }
+                    )
                     load_rep = {
                         "checkpoint_path": onnx_key,
-                        "checkpoint_name": os.path.basename(onnx_key),
-                        "backend": "onnxruntime_v6",
+                        "checkpoint_name": onnx_basename,
+                        "backend": backend_name,
                         "providers": sess.get_providers(),
                         "intra_op_num_threads": 2,
                         "loaded_successfully": True,
                         "eval_mode": True,
                         "missing_keys": [],
                         "unexpected_keys": [],
-                        "calibration_metadata": {
-                            "base_checkpoint": "face_model_v6_best.pt",
-                            "derived_from": "face_model_v6_calibrated.pt",
-                            "fear_bias_shift": -0.35,
-                            "max_abs_logit_diff_vs_pytorch": 1e-6
-                        }
+                        "calibration_metadata": calib_meta
                     }
                     self._model_cache[onnx_key] = {
                         "ort_session": sess,
                         "ort_input_name": in_name,
                         "labels": labels,
+                        "backend": backend_name,
                         "load_report": load_rep
                     }
                     self.ort_session = sess
@@ -330,9 +358,9 @@ class FacialEmotionClassifier:
                     self.model = None
                     self.labels = labels
                     self.model_path = onnx_key
-                    self.backend = "onnxruntime_v6"
+                    self.backend = backend_name
                     self.load_report = load_rep
-                    print(f"[EmotionClassifier] Loaded ONNX Runtime: {os.path.basename(onnx_key)} (threads=2, eval=True)")
+                    print(f"[EmotionClassifier] Loaded ONNX Runtime ({backend_name}): {onnx_basename} (threads=2, eval=True)")
                     return
                 except Exception as e:
                     print(f"[EmotionClassifier] ONNX Runtime fallback to PyTorch ({e})")
@@ -478,13 +506,13 @@ class FacialEmotionClassifier:
             self._last_model_input_bgr = cv2.cvtColor(resized, cv2.COLOR_RGB2BGR)
         norm_img = ((resized.astype(np.float32) / 255.0) - 0.5) / 0.5
         tensor = torch.from_numpy(norm_img).permute(2, 0, 1).unsqueeze(0).contiguous().float()
-        if self.backend != "onnxruntime_v6":
+        if not str(self.backend).startswith("onnxruntime"):
             tensor = tensor.to(self.device)
         return tensor
 
     def _forward_logits_np(self, tensor):
         """Runs single-batch forward pass via ONNX Runtime or PyTorch in eval mode and returns 1D float32 numpy logits."""
-        if self.backend == "onnxruntime_v6" and self.ort_session is not None:
+        if str(self.backend).startswith("onnxruntime") and self.ort_session is not None:
             x_np = tensor.detach().cpu().numpy().astype(np.float32, copy=False)
             logits_np = self.ort_session.run(None, {self.ort_input_name: x_np})[0][0]
             return logits_np.astype(np.float32, copy=False)
