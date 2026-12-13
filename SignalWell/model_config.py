@@ -44,6 +44,8 @@ FACE_DETECTOR_MODEL = os.environ.get(
     _FACE_CFG.get("detector_model", "yolov11n-face.pt"),
 )
 
+V8_ONNX_NAME = os.environ.get("SIGNALWELL_V8_ONNX", _FACE_MODELS.get("v8_disgust_onnx", "face_model_v8_disgust_recovery.onnx"))
+V8_PT_NAME = os.environ.get("SIGNALWELL_V8_PT", _FACE_MODELS.get("v8_disgust_pt", "face_model_v8_disgust_recovery.pt"))
 V7_ONNX_NAME = os.environ.get("SIGNALWELL_V7_ONNX", _FACE_MODELS.get("v7_onnx", "face_model_v7_crossdomain_finetuned.onnx"))
 V7_PT_NAME = os.environ.get("SIGNALWELL_V7_PT", _FACE_MODELS.get("v7_pt", "face_model_v7_crossdomain_finetuned.pt"))
 V6_CALIB_ONNX_NAME = os.environ.get("SIGNALWELL_V6_CALIB_ONNX", _FACE_MODELS.get("v6_calibrated_onnx", "face_model_v6_calibrated.onnx"))
@@ -51,6 +53,25 @@ V6_CALIB_PT_NAME = os.environ.get("SIGNALWELL_V6_CALIB_PT", _FACE_MODELS.get("v6
 V6_BEST_PT_NAME = os.environ.get("SIGNALWELL_V6_BEST_PT", _FACE_MODELS.get("v6_best_pt", "face_model_v6_best.pt"))
 
 FACE_PROFILE_DEFS = {
+    "v8_disgust_recovery": {
+        "display_label": "SignalWell V8 Candidate – Disgust Recovery (RAF+FERPlus)",
+        "short_label": "Candidate V8: Disgust Recovery ONNX",
+        "checkpoint": V8_PT_NAME,
+        "onnx_model": V8_ONNX_NAME,
+        "fallback_checkpoint": V6_BEST_PT_NAME,
+        "trim_padded_square": True,
+        "trim_w_frac": 0.73,
+        "trim_h_frac": 0.73,
+        "use_clahe": False,
+        "adaptive_gamma": False,
+        "adaptive_gamma_value": 1.0,
+        "adaptive_gamma_luma_thresh": 0.0,
+        "temperature": 1.0,
+        "neutral_penalty": 0.0,
+        "disgust_boost": 0.0,
+        "uncertainty_threshold": 0.38,
+        "uncertainty_margin": 0.06,
+    },
     "v7_crossdomain_finetuned": {
         "display_label": "SignalWell V7 – RAF-DB + FERPlus Fine-Tuned",
         "short_label": "V7 Candidate: RAF+FERPlus ONNX (T=0.8962)",

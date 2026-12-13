@@ -48,6 +48,7 @@ class DiagnosticLogger:
         # Controlled Expression Testing state (Section 4)
         self.controlled_active = False
         self.controlled_target = None
+        self.controlled_intensity = "standard"
         self.controlled_started_at = 0.0
         self.controlled_stabilize_until = 0.0
         self.controlled_interval_sec = 10
@@ -328,14 +329,18 @@ class DiagnosticLogger:
     # =========================================================================
     # CONTROLLED EXPRESSION TESTING MODE (SECTION 4 / PART 2)
     # =========================================================================
-    def start_controlled_test(self, target_expression: str, interval_sec: int = 10, stabilization_sec: float = 1.5):
+    def start_controlled_test(self, target_expression: str, interval_sec: int = 10, stabilization_sec: float = 1.5, expression_intensity: str = "standard"):
         if target_expression not in DISPLAY_CLASSES:
             target_expression = "Neutral"
+        intensity_clean = str(expression_intensity or "standard").strip().lower()
+        if intensity_clean not in ("standard", "clear", "mild"):
+            intensity_clean = "standard"
         now_ts = time.time()
         stab_s = max(0.0, float(stabilization_sec))
         with self._lock:
             self.controlled_active = True
             self.controlled_target = target_expression
+            self.controlled_intensity = intensity_clean
             self.controlled_started_at = now_ts
             self.controlled_stabilization_sec = stab_s
             self.controlled_stabilize_until = now_ts + stab_s
@@ -344,13 +349,14 @@ class DiagnosticLogger:
         return {
             "status": "running",
             "manual_target_label": target_expression,
+            "expression_intensity": intensity_clean,
             "interval_sec": int(interval_sec),
             "stabilization_sec": stab_s,
             "note": "Manual testing label (attempted expression), NOT verified ground truth. Buffer cleared with brief stabilization period."
         }
 
     @staticmethod
-    def _compute_controlled_summary(test_id, ts, active_profile, target, duration, all_samples):
+    def _compute_controlled_summary(test_id, ts, active_profile, target, duration, all_samples, intensity="standard"):
         valid_samples = [s for s in all_samples if s.get("valid", True)]
         discarded_count = len(all_samples) - len(valid_samples)
         n = len(valid_samples)
@@ -400,6 +406,7 @@ class DiagnosticLogger:
             "timestamp": ts,
             "profile": active_profile,
             "manual_attempted_expression": target,
+            "expression_intensity": intensity,
             "is_verified_ground_truth": False,
             "duration_sec": duration,
             "prediction_count": n,
@@ -433,6 +440,7 @@ class DiagnosticLogger:
 
             self.controlled_active = False
             target = self.controlled_target or "Neutral"
+            intensity = self.controlled_intensity or "standard"
             samples = list(self.controlled_samples)
             duration = round(time.time() - self.controlled_started_at, 2) if self.controlled_started_at else 0.0
             result = self._compute_controlled_summary(
@@ -442,6 +450,7 @@ class DiagnosticLogger:
                 target,
                 duration,
                 samples,
+                intensity=intensity,
             )
             self.controlled_history.append(result)
             self._save_controlled_reports_locked()
@@ -460,7 +469,8 @@ class DiagnosticLogger:
                     if updated:
                         self.controlled_history[idx] = self._compute_controlled_summary(
                             t["test_id"], t["timestamp"], t["profile"],
-                            t["manual_attempted_expression"], t["duration_sec"], t["samples"]
+                            t["manual_attempted_expression"], t["duration_sec"], t["samples"],
+                            intensity=t.get("expression_intensity", "standard")
                         )
                         self._save_controlled_reports_locked()
                         return self.controlled_history[idx]
@@ -492,6 +502,23 @@ class DiagnosticLogger:
                 if sm_p in idx_map:
                     matrix_smoothed[r_i][idx_map[sm_p]] += 1
 
+        disg_idx = idx_map["Disgust"]
+        ang_idx = idx_map["Angry"]
+        neu_idx = idx_map["Neutral"]
+        disg_samples = [
+            s for t in self.controlled_history if t.get("manual_attempted_expression") == "Disgust"
+            for s in t.get("samples", []) if s.get("valid", True)
+        ]
+        disg_n = len(disg_samples)
+        disg_avg_prob = (
+            round(
+                sum(float(s.get("raw_probabilities", s.get("probabilities", {})).get("Disgust", 0.0)) for s in disg_samples) / disg_n,
+                2,
+            )
+            if disg_n > 0 else 0.0
+        )
+        disg_top1_pct = round((matrix_raw[disg_idx][disg_idx] / disg_n) * 100.0, 2) if disg_n > 0 else 0.0
+
         return {
             "matrix_note": "Controlled user-test confusion matrix over manual attempted labels, NOT a formal independent dataset benchmark.",
             "is_verified_ground_truth": False,
@@ -500,6 +527,14 @@ class DiagnosticLogger:
             "matrix_raw_predictions": matrix_raw,
             "matrix_smoothed_predictions": matrix_smoothed,
             "uncertain_counts_by_attempted_expression": uncertain_by_expected,
+            "disgust_diagnostics": {
+                "valid_disgust_samples": disg_n,
+                "avg_disgust_raw_prob_pct": disg_avg_prob,
+                "disgust_top1_raw_agreement_pct": disg_top1_pct,
+                "disgust_to_angry_raw": int(matrix_raw[disg_idx][ang_idx]),
+                "angry_to_disgust_raw": int(matrix_raw[ang_idx][disg_idx]),
+                "disgust_to_neutral_raw": int(matrix_raw[disg_idx][neu_idx]),
+            },
         }
 
     def get_controlled_report(self):

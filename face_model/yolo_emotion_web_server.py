@@ -498,6 +498,11 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             if profile_name not in PROFILES:
                 self._send_json({"error": f"Unknown profile: {profile_name}"}, status=400)
                 return
+            if profile_name == "v8_disgust_recovery":
+                v8_cfg = PROFILES[profile_name]
+                if not (os.path.exists(resolve_model_file(v8_cfg.get("onnx_model"))) or os.path.exists(resolve_model_file(v8_cfg.get("checkpoint")))):
+                    self._send_json({"error": "face_model_v8_disgust_recovery.onnx / .pt not found in models/. Run SignalWell_V8_Disgust_Recovery.ipynb in Colab first."}, status=400)
+                    return
             clf = get_classifier()
             with inference_lock:
                 summary = clf.set_profile(profile_name)
@@ -509,12 +514,14 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             target = payload.get("target_expression", "Happy")
             interval_sec = int(payload.get("interval_sec", 10))
             stabilization_sec = float(payload.get("stabilization_sec", 1.5))
+            expression_intensity = payload.get("expression_intensity", "standard")
             clf = get_classifier()
             with inference_lock:
                 face_ema_tracker.clear()
                 clf.reset_temporal_state()
             res = diag_logger.start_controlled_test(
-                target, interval_sec=interval_sec, stabilization_sec=stabilization_sec
+                target, interval_sec=interval_sec, stabilization_sec=stabilization_sec,
+                expression_intensity=expression_intensity,
             )
             self._send_json(res)
             return

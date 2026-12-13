@@ -18,6 +18,8 @@
       "Surprise"
     ],
     "models": {
+      "v8_disgust_onnx": "face_model_v8_disgust_recovery.onnx",
+      "v8_disgust_pt": "face_model_v8_disgust_recovery.pt",
       "v7_onnx": "face_model_v7_crossdomain_finetuned.onnx",
       "v7_pt": "face_model_v7_crossdomain_finetuned.pt",
       "v7_benchmark_onnx": "face_model_v7_crossdomain_benchmark.onnx",

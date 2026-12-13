@@ -367,6 +367,7 @@
         <span style="color:var(--text-tertiary)">PROFILE:</span>
         <select id="profileSelect" class="profile-select" onchange="switchClassifierProfile(this.value)">
           <option value="v7_crossdomain_finetuned" selected>Active: SignalWell V7 – RAF-DB + FERPlus Fine-Tuned (T=0.8962)</option>
+          <option value="v8_disgust_recovery">Candidate V8: Disgust Recovery ONNX (Colab Export)</option>
           <option value="improved_v6">Rollback V6: Calibrated ONNX (Tight ROI + Fear Debias)</option>
           <option value="baseline_v6">Before V6: Legacy Baseline (CLAHE + Pen=1.35)</option>
           <option value="pure_raw_v6">Raw V6: Untouched face_model_v6_best.pt + Full Crop</option>
@@ -631,6 +632,11 @@
             <option value="Fear">Fear</option>
             <option value="Neutral">Neutral</option>
           </select>
+          <select id="ctrlIntensitySelect" class="ctrl-select" title="Expression intensity note (Clear vs Mild Disgust comparison)">
+            <option value="standard" selected>Std Intensity</option>
+            <option value="clear">Clear / Strong</option>
+            <option value="mild">Mild / Subtle</option>
+          </select>
           <select id="ctrlDurationSelect" class="ctrl-select" title="Recording duration (after 3s countdown + 1.5s buffer stabilization)">
             <option value="5">5s rec</option>
             <option value="8">8s rec</option>
@@ -638,6 +644,7 @@
             <option value="12">12s rec</option>
           </select>
           <button class="action-btn btn-amber" id="ctrlStartBtn" onclick="startControlledTest()">▶ Start Trial (3s Prep + 1.5s Stabilize)</button>
+          <button class="action-btn btn-outline" id="ctrlDisgSeqBtn" onclick="startDisgustComparisonSequence()">▶ Disgust vs Angry vs Neutral</button>
           <button class="action-btn btn-accent" id="ctrlSeqBtn" onclick="startGuidedValidationSequence()">▶ Run 7-Expr Sequence</button>
           <button class="action-btn btn-danger" id="ctrlStopBtn" onclick="stopControlledTest(true)" disabled>⏹ Stop &amp; Summarize</button>
           <span id="ctrlLiveBadge" style="font-family:'JetBrains Mono',monospace; font-size:0.78rem; color:var(--text-tertiary);">Idle</span>
@@ -669,6 +676,7 @@
 
         <div id="ctrlMatrixBox" style="display:none; background:#080C14; border:1px solid var(--border-glass); border-radius:8px; padding:10px;">
           <div style="font-size:0.76rem; color:#F59E0B; margin-bottom:6px; font-weight:700;">Controlled User-Test Confusion Matrix (Manual Attempted Labels — NOT a Formal Independent Benchmark)</div>
+          <div id="ctrlDisgustSummary" style="display:none; margin-bottom:8px; padding:6px 10px; border-radius:6px; background:rgba(132,204,22,0.10); border:1px solid rgba(132,204,22,0.35); font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:#D9F99D;"></div>
           <div class="confusion-matrix-grid" id="ctrlConfusionMatrixGrid" style="grid-template-columns: repeat(9, minmax(0, 1fr)); font-size:0.70rem;"></div>
         </div>
       </div>
@@ -1150,6 +1158,11 @@ async function switchClassifierProfile(profile) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile })
   });
   const data = await res.json();
+  if (!res.ok) {
+    alert(data.error || `Failed to switch to profile ${profile}`);
+    syncBackendStatus(false);
+    return;
+  }
   if (data.profile_summary) {
     const labelText = data.profile_summary.display_label || `yolov11n-face.pt + ${data.profile_summary.checkpoint}`;
     document.getElementById('activeModelBadge').textContent = `Active Model: ${labelText}`;
@@ -1667,7 +1680,22 @@ function startGuidedValidationSequence() {
     return;
   }
   guidedSequenceActive = true;
-  guidedSequenceQueue = [...VALIDATION_SEQUENCE];
+  guidedSequenceQueue = VALIDATION_SEQUENCE.map((expr) => ({ expr, intensity: 'standard' }));
+  advanceGuidedValidationSequence();
+}
+
+function startDisgustComparisonSequence() {
+  if (!isCamActive) {
+    alert('Please click Start Camera first so face crops can be captured.');
+    return;
+  }
+  guidedSequenceActive = true;
+  guidedSequenceQueue = [
+    { expr: 'Disgust', intensity: 'clear' },
+    { expr: 'Disgust', intensity: 'mild' },
+    { expr: 'Angry', intensity: 'standard' },
+    { expr: 'Neutral', intensity: 'standard' },
+  ];
   advanceGuidedValidationSequence();
 }
 
@@ -1675,20 +1703,26 @@ function advanceGuidedValidationSequence() {
   if (!guidedSequenceActive || guidedSequenceQueue.length === 0) {
     guidedSequenceActive = false;
     document.getElementById('ctrlSeqBtn').disabled = false;
+    const dBtn = document.getElementById('ctrlDisgSeqBtn');
+    if (dBtn) dBtn.disabled = false;
     const banner = document.getElementById('ctrlCountdownBanner');
     banner.style.display = 'block';
     banner.style.background = 'rgba(16,185,129,0.14)';
     banner.style.borderColor = 'rgba(16,185,129,0.45)';
     banner.style.color = '#10B981';
-    banner.textContent = '✓ Guided 7-Expression Validation Sequence completed! Inspect trial statistics, raw vs smoothed agreement, and matrix below.';
+    banner.textContent = '✓ Guided Expression Validation Sequence completed! Inspect trial statistics, Disgust vs Angry confusion, and matrix below.';
     return;
   }
-  const nextExpr = guidedSequenceQueue.shift();
+  const nextStep = guidedSequenceQueue.shift();
+  const nextExpr = typeof nextStep === 'string' ? nextStep : nextStep.expr;
+  const nextInt = typeof nextStep === 'string' ? 'standard' : (nextStep.intensity || 'standard');
   document.getElementById('ctrlTargetSelect').value = nextExpr;
-  startControlledTest(nextExpr, true);
+  const intSel = document.getElementById('ctrlIntensitySelect');
+  if (intSel) intSel.value = nextInt;
+  startControlledTest(nextExpr, true, nextInt);
 }
 
-async function startControlledTest(overrideTarget = null, fromSequence = false) {
+async function startControlledTest(overrideTarget = null, fromSequence = false, overrideIntensity = null) {
   if (!isCamActive) {
     alert('Please click Start Camera first so face crops can be captured.');
     return;
@@ -1698,16 +1732,21 @@ async function startControlledTest(overrideTarget = null, fromSequence = false) 
     guidedSequenceQueue = [];
   }
   const target = overrideTarget || document.getElementById('ctrlTargetSelect').value;
+  const intensity = overrideIntensity || document.getElementById('ctrlIntensitySelect')?.value || 'standard';
   const intervalSec = parseInt(document.getElementById('ctrlDurationSelect').value || '10', 10);
   const stabilizeSec = 1.5;
   const banner = document.getElementById('ctrlCountdownBanner');
-  const seqProgress = guidedSequenceActive ? ` [Step ${VALIDATION_SEQUENCE.length - guidedSequenceQueue.length}/${VALIDATION_SEQUENCE.length}]` : '';
+  const seqTotal = guidedSequenceActive ? (guidedSequenceQueue.length + 1) : 0;
+  const seqProgress = guidedSequenceActive ? ` [Remaining: ${seqTotal}]` : '';
+  const targetTag = intensity !== 'standard' ? `${target} (${intensity})` : target;
 
   if (ctrlCountdownTimer) clearInterval(ctrlCountdownTimer);
   if (ctrlIntervalTimer) clearInterval(ctrlIntervalTimer);
 
   document.getElementById('ctrlStartBtn').disabled = true;
   document.getElementById('ctrlSeqBtn').disabled = true;
+  const dBtn = document.getElementById('ctrlDisgSeqBtn');
+  if (dBtn) dBtn.disabled = true;
   document.getElementById('ctrlStopBtn').disabled = false;
 
   let prepLeft = 3;
@@ -1715,14 +1754,14 @@ async function startControlledTest(overrideTarget = null, fromSequence = false) 
   banner.style.background = 'rgba(245,158,11,0.14)';
   banner.style.borderColor = 'rgba(245,158,11,0.45)';
   banner.style.color = '#F59E0B';
-  banner.textContent = `Prepare expression [${target}]${seqProgress}... recording starts in ${prepLeft}s`;
+  banner.textContent = `Prepare expression [${targetTag}]${seqProgress}... recording starts in ${prepLeft}s`;
   document.getElementById('ctrlLiveBadge').textContent = `Countdown ${prepLeft}s...`;
   document.getElementById('ctrlLiveBadge').style.color = '#F59E0B';
 
   ctrlCountdownTimer = setInterval(async () => {
     prepLeft -= 1;
     if (prepLeft > 0) {
-      banner.textContent = `Prepare expression [${target}]${seqProgress}... recording starts in ${prepLeft}s`;
+      banner.textContent = `Prepare expression [${targetTag}]${seqProgress}... recording starts in ${prepLeft}s`;
       document.getElementById('ctrlLiveBadge').textContent = `Countdown ${prepLeft}s...`;
       return;
     }
@@ -1731,7 +1770,7 @@ async function startControlledTest(overrideTarget = null, fromSequence = false) 
 
     await fetch('/api/controlled_test/start', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ target_expression: target, interval_sec: intervalSec, stabilization_sec: stabilizeSec })
+      body: JSON.stringify({ target_expression: target, interval_sec: intervalSec, stabilization_sec: stabilizeSec, expression_intensity: intensity })
     });
 
     // Brief 1.5s stabilization window while previous smoothing buffer resets cleanly
@@ -1780,6 +1819,8 @@ async function stopControlledTest(userCancelled = true) {
   const data = await res.json();
   document.getElementById('ctrlStartBtn').disabled = false;
   document.getElementById('ctrlSeqBtn').disabled = guidedSequenceActive;
+  const dBtn = document.getElementById('ctrlDisgSeqBtn');
+  if (dBtn) dBtn.disabled = guidedSequenceActive;
   document.getElementById('ctrlStopBtn').disabled = true;
   document.getElementById('ctrlLiveBadge').textContent = 'Idle';
   document.getElementById('ctrlLiveBadge').style.color = 'var(--text-tertiary)';
@@ -1816,9 +1857,10 @@ function renderControlledReport(rep) {
     const distStr = Object.entries(t.prediction_distribution_smoothed || {}).map(([k,v]) => `${k}:${v.count}(${v.percentage}%)`).join(', ');
     const stabStr = (typeof t.prediction_stability_pct === 'number') ? ` | Stab:${t.prediction_stability_pct}%` : '';
     const uncPctStr = (typeof t.uncertain_pct === 'number') ? ` (${t.uncertain_pct}%)` : '';
+    const intTag = (t.expression_intensity && t.expression_intensity !== 'standard') ? ` (${t.expression_intensity})` : '';
     return `
       <tr>
-        <td><strong>${t.manual_attempted_expression}</strong><div style="color:var(--text-tertiary)">${t.profile}${stabStr}</div></td>
+        <td><strong>${t.manual_attempted_expression}${intTag}</strong><div style="color:var(--text-tertiary)">${t.profile}${stabStr}</div></td>
         <td>${t.prediction_count}<div style="color:var(--text-tertiary);font-size:0.70rem;">Unc:${t.uncertain_count ?? 0}${uncPctStr} | Disc:${t.discarded_count ?? 0}</div></td>
         <td>${t.most_frequently_predicted_raw} / <strong>${t.most_frequently_predicted_smoothed}</strong></td>
         <td>Raw:${t.attempted_label_agreement_raw_pct}% (${t.attempted_match_raw_count ?? 0}/${t.prediction_count})<br>Sm:${t.attempted_label_agreement_smoothed_pct}%</td>
@@ -1866,6 +1908,14 @@ function renderControlledReport(rep) {
       html += `<div class="matrix-cell" style="color:#06B6D4">${uVal}</div>`;
     });
     cmGrid.innerHTML = html;
+    const dDiag = cm.disgust_diagnostics;
+    const dEl = document.getElementById('ctrlDisgustSummary');
+    if (dEl && dDiag && (dDiag.valid_disgust_samples > 0 || dDiag.angry_to_disgust_raw > 0)) {
+      dEl.style.display = 'block';
+      dEl.textContent = `Disgust Audit: Samples=${dDiag.valid_disgust_samples} | Avg Disgust Raw=${dDiag.avg_disgust_raw_prob_pct}% | Disgust Top-1 Raw=${dDiag.disgust_top1_raw_agreement_pct}% | Disgust→Angry=${dDiag.disgust_to_angry_raw} | Angry→Disgust=${dDiag.angry_to_disgust_raw} | Disgust→Neutral=${dDiag.disgust_to_neutral_raw}`;
+    } else if (dEl) {
+      dEl.style.display = 'none';
+    }
   }
 }
 

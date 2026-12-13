@@ -40,6 +40,8 @@ from model_config import (
     V6_CALIB_PT_NAME,
     V7_ONNX_NAME,
     V7_PT_NAME,
+    V8_ONNX_NAME,
+    V8_PT_NAME,
 )
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -48,7 +50,7 @@ REPORTS_DIR = os.path.join(SCRIPT_DIR, "diagnostic_reports")
 
 
 class ModelABComparator:
-    """Stateless identical-crop A/B/C comparator across v6_best, calibrated_v6, and v7_finetuned."""
+    """Stateless identical-crop A/B/C/D/E comparator across v6_best, calibrated_v6, v7, and v8_disgust_recovery."""
 
     MODEL_SPECS = [
         {
@@ -73,11 +75,17 @@ class ModelABComparator:
         },
         {
             "key": "D_v7_crossdomain_finetuned",
-            "title": "D. New v7 Cross-Domain FT",
+            "title": "D. Current v7 Cross-Domain FT",
             "candidates": [
-                (V7_ONNX_NAME, V7_PT_NAME, "D. New v7 Cross-Domain FT"),
+                (V7_ONNX_NAME, V7_PT_NAME, "D. Current v7 Cross-Domain FT"),
                 ("face_model_v7_webcam_finetuned.onnx", "face_model_v7_webcam_finetuned.pt", "D. New v7 Webcam FT"),
             ],
+        },
+        {
+            "key": "E_v8_disgust_recovery",
+            "title": "E. V8 Disgust Recovery",
+            "onnx": os.path.join(MODELS_DIR, V8_ONNX_NAME),
+            "pt": os.path.join(MODELS_DIR, V8_PT_NAME),
         },
     ]
 
