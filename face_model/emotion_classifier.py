@@ -27,6 +27,14 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from model_config import (
+    FACE_PROFILE_DEFS,
+    DEFAULT_FACE_PROFILE,
+    get_profile_display_label,
+    resolve_model_file,
+    V6_BEST_PT_NAME,
+)
+
 # Optimize CPU inference speed (empirically measured 77.5ms YOLO / 56.7ms ONNX @2 threads vs 128ms @1 thread)
 try:
     if not torch.cuda.is_available():
@@ -72,76 +80,7 @@ EMOTION_EMOJIS = {
     'Uncertain': '🤔'
 }
 
-PROFILES = {
-    "improved_v6": {
-        "checkpoint": "face_model_v6_calibrated.pt",
-        "onnx_model": "face_model_v6_calibrated.onnx",
-        "fallback_checkpoint": "face_model_v6_best.pt",
-        "trim_padded_square": True,
-        "trim_w_frac": 0.73,
-        "trim_h_frac": 0.73,
-        "use_clahe": False,
-        "adaptive_gamma": False,
-        "adaptive_gamma_value": 1.35,
-        "adaptive_gamma_luma_thresh": 110.0,
-        "temperature": 1.0,
-        "neutral_penalty": 0.0,
-        "disgust_boost": 0.0,
-        "uncertainty_threshold": 0.38,
-        "uncertainty_margin": 0.06
-    },
-    "baseline_v6": {
-        "checkpoint": "face_model_v6_best.pt",
-        "onnx_model": None,
-        "fallback_checkpoint": "face_model_v6_best.pt",
-        "trim_padded_square": False,
-        "trim_w_frac": 1.0,
-        "trim_h_frac": 1.0,
-        "use_clahe": True,
-        "adaptive_gamma": False,
-        "adaptive_gamma_value": 1.0,
-        "adaptive_gamma_luma_thresh": 0.0,
-        "temperature": 0.85,
-        "neutral_penalty": 1.35,
-        "disgust_boost": 0.20,
-        "uncertainty_threshold": 0.38,
-        "uncertainty_margin": 0.0
-    },
-    "pure_raw_v6": {
-        "checkpoint": "face_model_v6_best.pt",
-        "onnx_model": None,
-        "fallback_checkpoint": "face_model_v6_best.pt",
-        "trim_padded_square": False,
-        "trim_w_frac": 1.0,
-        "trim_h_frac": 1.0,
-        "use_clahe": False,
-        "adaptive_gamma": False,
-        "adaptive_gamma_value": 1.0,
-        "adaptive_gamma_luma_thresh": 0.0,
-        "temperature": 1.0,
-        "neutral_penalty": 0.0,
-        "disgust_boost": 0.0,
-        "uncertainty_threshold": 0.0,
-        "uncertainty_margin": 0.0
-    },
-    "v7_crossdomain_finetuned": {
-        "checkpoint": "face_model_v7_crossdomain_finetuned.pt",
-        "onnx_model": "face_model_v7_crossdomain_finetuned.onnx",
-        "fallback_checkpoint": "face_model_v6_best.pt",
-        "trim_padded_square": True,
-        "trim_w_frac": 0.73,
-        "trim_h_frac": 0.73,
-        "use_clahe": False,
-        "adaptive_gamma": False,
-        "adaptive_gamma_value": 1.0,
-        "adaptive_gamma_luma_thresh": 0.0,
-        "temperature": 0.8962,
-        "neutral_penalty": 0.0,
-        "disgust_boost": 0.0,
-        "uncertainty_threshold": 0.38,
-        "uncertainty_margin": 0.06
-    }
-}
+PROFILES = FACE_PROFILE_DEFS
 
 
 class FaceEmotionModelV6(nn.Sequential):
@@ -168,7 +107,7 @@ class FacialEmotionClassifier:
                  model_path=None,
                  device=None,
                  ema_alpha=0.35,
-                 profile="improved_v6",
+                 profile=None,
                  use_clahe=None,
                  temperature=None,
                  neutral_penalty=None,
@@ -203,7 +142,8 @@ class FacialEmotionClassifier:
             self.device = device
 
         # Apply profile defaults (allow explicit keyword overrides for ablations)
-        self.profile_name = profile if profile in PROFILES else "improved_v6"
+        target_profile = profile or DEFAULT_FACE_PROFILE
+        self.profile_name = target_profile if target_profile in PROFILES else DEFAULT_FACE_PROFILE
         cfg = PROFILES[self.profile_name]
 
         self.trim_padded_square = cfg["trim_padded_square"] if trim_padded_square is None else bool(trim_padded_square)
@@ -265,6 +205,7 @@ class FacialEmotionClassifier:
     def get_profile_summary(self):
         return {
             "profile": self.profile_name,
+            "display_label": get_profile_display_label(self.profile_name),
             "backend": self.backend,
             "checkpoint": os.path.basename(self.model_path) if self.model_path else "unavailable",
             "checkpoint_path": self.model_path,
@@ -295,9 +236,10 @@ class FacialEmotionClassifier:
         """Loads ONNX Runtime (preferred for fast CPU inference) or PyTorch checkpoint weights."""
         project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-        # Try ONNX Runtime first when configured (same weights as calibrated PyTorch, ~3.5x faster on CPU)
+        # Try ONNX Runtime first when configured
         if model_path is None and preferred_onnx:
-            onnx_path = os.path.join(project_root, "models", preferred_onnx)
+            env_onnx_override = os.environ.get("SIGNALWELL_FACE_MODEL_PATH") if self.profile_name == DEFAULT_FACE_PROFILE else None
+            onnx_path = resolve_model_file(env_onnx_override or preferred_onnx)
             if os.path.exists(onnx_path) and os.path.getsize(onnx_path) > 1024 * 1024:
                 onnx_key = os.path.abspath(onnx_path)
                 if onnx_key in self._model_cache:

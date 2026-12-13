@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>AI Model Hub | SignalWell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg-primary: #070A0F;
+    --bg-surface: #0E1420;
+    --bg-card: rgba(15, 22, 36, 0.88);
+    --bg-card-hover: rgba(21, 31, 49, 0.96);
+    --border-subtle: rgba(255, 255, 255, 0.09);
+    --border-bright: rgba(16, 185, 129, 0.42);
+    --text-primary: #F8FAFC;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+    --accent-emerald: #10B981;
+    --accent-cyan: #06B6D4;
+    --accent-amber: #F59E0B;
+    --accent-rose: #F43F5E;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --shadow-card: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    font-size: 16px;
+    scrollbar-gutter: stable;
+    overflow-x: clip;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 18% 0%, rgba(16, 185, 129, 0.12) 0%, transparent 45%),
+      radial-gradient(circle at 82% 10%, rgba(6, 182, 212, 0.12) 0%, transparent 45%),
+      linear-gradient(180deg, #0B1120 0%, var(--bg-primary) 100%);
+    color: var(--text-primary);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    line-height: 1.55;
+    min-block-size: 100dvb;
+    padding: clamp(16px, 3vw, 32px);
+  }
+
+  .skip-link {
+    position: absolute;
+    inset-inline-start: -9999px;
+    padding: 10px 16px;
+    background: var(--accent-emerald);
+    color: #051A10;
+    font-weight: 700;
+    border-radius: 8px;
+    text-decoration: none;
+  }
+  .skip-link:focus {
+    position: fixed;
+    inset-block-start: 16px;
+    inset-inline-start: 16px;
+    z-index: 100;
+  }
+
+  .shell {
+    max-inline-size: 1320px;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .site-header {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 18px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .brand-mark {
+    inline-size: 46px;
+    block-size: 46px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent-emerald), var(--accent-cyan));
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .brand-sub {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border-subtle);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+
+  .pulse-dot {
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--accent-emerald);
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 20px;
+    padding: 8px 4px;
+  }
+
+  @media (max-width: 820px) {
+    .hero { grid-template-columns: 1fr; }
+  }
+
+  .hero h1 {
+    font-size: clamp(1.65rem, 3vw, 2.35rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    margin-block-end: 10px;
+  }
+
+  .hero p {
+    color: var(--text-secondary);
+    max-inline-size: 68ch;
+    font-size: 0.98rem;
+  }
+
+  .summary-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .metric-chip {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 12px 18px;
+    min-inline-size: 130px;
+  }
+
+  .metric-chip .lbl {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .metric-chip .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-block-start: 2px;
+  }
+
+  .section-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-block-end: 16px;
+  }
+
+  .section-bar h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .section-bar span {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+  }
+
+  .models-grid {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 20px;
+  }
+
+  .model-card-item {
+    display: grid;
+  }
+
+  article.model-card {
+    container: modelcard / inline-size;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: 16px;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  article.model-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--border-bright);
+    background: var(--bg-card-hover);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    article.model-card { transition: none; }
+    article.model-card:hover { transform: none; }
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .icon-box {
+    inline-size: 46px;
+    block-size: 46px;
+    border-radius: 12px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    display: grid;
+    place-items: center;
+    color: var(--accent-emerald);
+    flex-shrink: 0;
+  }
+
+  .icon-box.text {
+    background: rgba(6, 182, 212, 0.12);
+    border-color: rgba(6, 182, 212, 0.30);
+    color: var(--accent-cyan);
+  }
+
+  .icon-box.voice {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.30);
+    color: var(--accent-amber);
+  }
+
+  .badge-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .badge-available {
+    background: rgba(16, 185, 129, 0.14);
+    color: #34D399;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+  }
+
+  .badge-not-configured {
+    background: rgba(245, 158, 11, 0.14);
+    color: #FBBF24;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+  }
+
+  .card-header h3 {
+    font-size: 1.22rem;
+    font-weight: 800;
+    margin-block-end: 4px;
+    color: var(--text-primary);
+  }
+
+  .card-type {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent-cyan);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card-desc {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+  }
+
+  .active-spec {
+    background: rgba(7, 10, 15, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.78rem;
+  }
+
+  .active-spec .spec-lbl {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+  }
+
+  .active-spec .spec-val {
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    margin-block-start: 2px;
+    overflow-wrap: anywhere;
+  }
+
+  .cap-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .cap-list li {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    padding-inline-start: 18px;
+    position: relative;
+  }
+
+  .cap-list li::before {
+    content: "•";
+    position: absolute;
+    inset-inline-start: 4px;
+    color: var(--accent-emerald);
+    font-weight: 800;
+  }
+
+  .card-footer {
+    padding-block-start: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .route-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .open-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-block-size: 44px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-decoration: none;
+    background: linear-gradient(135deg, var(--accent-emerald), #059669);
+    color: #03150E;
+    transition: filter 0.15s ease;
+  }
+
+  .open-btn:hover { filter: brightness(1.08); }
+
+  .open-btn.secondary {
+    background: rgba(245, 158, 11, 0.14);
+    color: #FCD34D;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+  }
+
+  :where(a, button):focus-visible {
+    outline: 3px solid var(--accent-cyan);
+    outline-offset: 3px;
+  }
+
+  .site-footer {
+    border-top: 1px solid var(--border-subtle);
+    padding-block-start: 18px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to AI models</a>
+
+<div class="shell">
+  <header class="site-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#03150E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">SignalWell AI Platform</div>
+        <div class="brand-sub">Unified Multimodal Affective Computing &amp; Diagnostics Hub</div>
+      </div>
+    </div>
+
+    <div class="header-meta">
+      <div class="status-pill" id="serverHealthPill">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span id="serverHealthText">Checking registry...</span>
+      </div>
+      <div class="status-pill">
+        <span>Active Face Candidate: SignalWell V7</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="hero" aria-labelledby="hub-heading">
+      <div>
+        <h1 id="hub-heading">Select an AI Modality to Open Its Dedicated Workspace</h1>
+        <p>
+          Each implemented SignalWell model runs behind its own direct route and opens in a separate browser tab without initializing unrelated models or starting the webcam until you enter the Face Recognition module.
+        </p>
+      </div>
+      <div class="summary-strip" aria-label="Registry summary">
+        <div class="metric-chip">
+          <div class="lbl">Registered Models</div>
+          <div class="val" id="sumTotal">--</div>
+        </div>
+        <div class="metric-chip">
+          <div class="lbl">Operational</div>
+          <div class="val" id="sumAvailable" style="color:var(--accent-emerald)">--</div>
+        </div>
+        <div class="metric-chip">
+          <div class="lbl">Not Configured</div>
+          <div class="val" id="sumMissing" style="color:var(--accent-amber)">--</div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="catalog-heading" style="margin-top:24px;">
+      <div class="section-bar">
+        <h2 id="catalog-heading">Implemented AI Models</h2>
+        <span id="registrySourceLabel">Source: /api/registry</span>
+      </div>
+
+      <ul class="models-grid" id="modelsGrid">
+        <li><p style="color:var(--text-secondary)">Loading registered SignalWell models...</p></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>SignalWell Platform • Face V7 (`face_model_v7_crossdomain_finetuned.onnx`) + V6 Rollback + Situational Text Discourse Engine</span>
+    <span>Privacy: Camera captures remain idle until Face Recognition is explicitly started.</span>
+  </footer>
+</div>
+
+<script>
+const ICONS = {
+  face_emotion: `
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 7V5a1 1 0 0 1 1-1h2"/><path d="M17 4h2a1 1 0 0 1 1 1v2"/>
+      <path d="M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M7 20H5a1 1 0 0 1-1-1v-2"/>
+      <circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/>
+      <path d="M9.5 15a3.5 3.5 0 0 0 5 0"/>
+    </svg>`,
+  text_emotion: `
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      <path d="M8 9h8"/><path d="M8 13h5"/>
+    </svg>`,
+  voice_emotion: `
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+      <line x1="12" y1="19" x2="12" y2="22"/>
+    </svg>`
+};
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function loadRegistry() {
+  const grid = document.getElementById('modelsGrid');
+  try {
+    const res = await fetch('/api/registry');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    document.getElementById('serverHealthText').textContent = 'ONLINE • Multi-Model Hub';
+    document.getElementById('sumTotal').textContent = data.summary?.total ?? data.models.length;
+    document.getElementById('sumAvailable').textContent = data.summary?.available ?? 0;
+    document.getElementById('sumMissing').textContent = data.summary?.not_configured ?? 0;
+
+    grid.innerHTML = data.models.map((m) => {
+      const isAvail = m.status === 'Available';
+      const iconCls = m.model_id === 'text_emotion' ? 'text' : (m.model_id === 'voice_emotion' ? 'voice' : '');
+      const statusCls = isAvail ? 'badge-available' : 'badge-not-configured';
+      const btnCls = isAvail ? 'open-btn' : 'open-btn secondary';
+      const btnLabel = isAvail ? `Open Model: ${escHtml(m.display_name)}` : `View Setup Status: ${escHtml(m.display_name)}`;
+      const visibleBtn = isAvail ? 'Open Model ↗' : 'View Status ↗';
+      const extraNote = m.runtime_details?.engine_note
+        || (m.runtime_details?.missing_requirements?.length
+          ? 'Missing: ' + m.runtime_details.missing_requirements.join(', ')
+          : m.runtime_details?.v7_pt_note || '');
+
+      return `
+        <li class="model-card-item">
+          <article class="model-card">
+            <div class="card-top">
+              <div class="icon-box ${iconCls}">${ICONS[m.model_id] || ICONS.face_emotion}</div>
+              <span class="badge-status ${statusCls}">${escHtml(m.status)}</span>
+            </div>
+
+            <div class="card-header">
+              <div class="card-type">${escHtml(m.model_type)}</div>
+              <h3>${escHtml(m.display_name)}</h3>
+            </div>
+
+            <div class="card-body">
+              <p class="card-desc">${escHtml(m.short_description)}</p>
+              <div class="active-spec">
+                <div class="spec-lbl">Active Runtime / Model</div>
+                <div class="spec-val">${escHtml(m.active_model_name)}</div>
+                ${extraNote ? `<div style="color:var(--text-muted);margin-top:4px;font-size:0.74rem">${escHtml(extraNote)}</div>` : ''}
+              </div>
+              <ul class="cap-list">
+                ${(m.capabilities || []).map((c) => `<li>${escHtml(c)}</li>`).join('')}
+              </ul>
+            </div>
+
+            <footer class="card-footer">
+              <span class="route-tag">${escHtml(m.route)}</span>
+              <a
+                class="${btnCls}"
+                href="${escHtml(m.route)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="${btnLabel} (opens in a new browser tab)"
+              >${visibleBtn}</a>
+            </footer>
+          </article>
+        </li>`;
+    }).join('');
+  } catch (err) {
+    document.getElementById('serverHealthText').textContent = 'OFFLINE';
+    grid.innerHTML = `<li><p style="color:#F43F5E">Failed to load model registry: ${escHtml(err.message)}</p></li>`;
+  }
+}
+
+loadRegistry();
+</script>
+</body>
+</html>

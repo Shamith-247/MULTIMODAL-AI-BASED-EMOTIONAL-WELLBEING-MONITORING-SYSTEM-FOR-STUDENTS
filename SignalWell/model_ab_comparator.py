@@ -33,10 +33,17 @@ from emotion_classifier import (
     DISPLAY_CLASSES,
 )
 from dataset_manager import extract_tight_roi
+from model_config import (
+    MODELS_DIR,
+    V6_BEST_PT_NAME,
+    V6_CALIB_ONNX_NAME,
+    V6_CALIB_PT_NAME,
+    V7_ONNX_NAME,
+    V7_PT_NAME,
+)
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
-MODELS_DIR = os.path.join(PROJECT_ROOT, "models")
 REPORTS_DIR = os.path.join(SCRIPT_DIR, "diagnostic_reports")
 
 
@@ -48,13 +55,13 @@ class ModelABComparator:
             "key": "A_original_v6_best",
             "title": "A. Original v6_best.pt",
             "onnx": None,
-            "pt": os.path.join(MODELS_DIR, "face_model_v6_best.pt"),
+            "pt": os.path.join(MODELS_DIR, V6_BEST_PT_NAME),
         },
         {
             "key": "B_calibrated_v6",
             "title": "B. Current Calibrated v6",
-            "onnx": os.path.join(MODELS_DIR, "face_model_v6_calibrated.onnx"),
-            "pt": os.path.join(MODELS_DIR, "face_model_v6_calibrated.pt"),
+            "onnx": os.path.join(MODELS_DIR, V6_CALIB_ONNX_NAME),
+            "pt": os.path.join(MODELS_DIR, V6_CALIB_PT_NAME),
         },
         {
             "key": "C_v7_webcam_finetuned",
@@ -68,7 +75,7 @@ class ModelABComparator:
             "key": "D_v7_crossdomain_finetuned",
             "title": "D. New v7 Cross-Domain FT",
             "candidates": [
-                ("face_model_v7_crossdomain_finetuned.onnx", "face_model_v7_crossdomain_finetuned.pt", "D. New v7 Cross-Domain FT"),
+                (V7_ONNX_NAME, V7_PT_NAME, "D. New v7 Cross-Domain FT"),
                 ("face_model_v7_webcam_finetuned.onnx", "face_model_v7_webcam_finetuned.pt", "D. New v7 Webcam FT"),
             ],
         },

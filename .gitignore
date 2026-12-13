@@ -24,10 +24,17 @@ models/face_model_v6_calibrated.onnx
 models/face_model_v7_best.pt
 models/face_model_v7_webcam_finetuned.pt
 models/face_model_v7_webcam_finetuned.onnx
+models/face_model_v7_crossdomain_benchmark.onnx
 models/best_face_model_v8_large_dataset.pt
 
-# Personal webcam collection crops (privacy & size)
+# Personal webcam collection crops, zips, and local test session exports (privacy & hygiene)
 SignalWell_Dataset/
+SignalWell/saved_face_crops/
+*.zip
+logs/SignalWell_Session_SES-20261208*
+logs/SignalWell_Session_SES-20261212*
+reports/SignalWell_Evaluation_Report_SES-20261208*
+reports/SignalWell_Evaluation_Report_SES-20261212*
 
 # Environments & IDEs
 .env

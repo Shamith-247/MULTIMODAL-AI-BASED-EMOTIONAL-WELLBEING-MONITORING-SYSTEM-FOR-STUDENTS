@@ -1,0 +1,41 @@
+{
+  "platform": "SignalWell Multimodal AI Platform",
+  "version": "2.0.0",
+  "face_configuration": {
+    "default_profile": "v7_crossdomain_finetuned",
+    "detector_model": "yolov11n-face.pt",
+    "roi_trim_fractions": [0.73, 0.73],
+    "input_shape": [1, 3, 160, 160],
+    "color_order": "RGB",
+    "normalization": "[-1, 1] (mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5])",
+    "class_mapping": [
+      "Angry",
+      "Disgust",
+      "Fear",
+      "Happy",
+      "Neutral",
+      "Sad",
+      "Surprise"
+    ],
+    "models": {
+      "v7_onnx": "face_model_v7_crossdomain_finetuned.onnx",
+      "v7_pt": "face_model_v7_crossdomain_finetuned.pt",
+      "v7_benchmark_onnx": "face_model_v7_crossdomain_benchmark.onnx",
+      "v6_calibrated_onnx": "face_model_v6_calibrated.onnx",
+      "v6_calibrated_pt": "face_model_v6_calibrated.pt",
+      "v6_best_pt": "face_model_v6_best.pt"
+    }
+  },
+  "text_configuration": {
+    "engine_script": "text_model/situational_discourse_engine.js",
+    "config_path": "text_model/configs/text_config.json",
+    "python_pipeline": "text_model/text_pipeline.py",
+    "optional_transformer_script": "text_model/train_text_situational_model.py",
+    "optional_transformer_backbone": "SamLowe/roberta-base-go_emotions"
+  },
+  "voice_configuration": {
+    "checkpoint_path": "voice_model/models/SIGNALWELL_VOICE_BEST.pt",
+    "pipeline_script": "voice_model/SIGNALWELL_VOICE_PIPELINE.py",
+    "server_script": "voice_model/interface.py"
+  }
+}

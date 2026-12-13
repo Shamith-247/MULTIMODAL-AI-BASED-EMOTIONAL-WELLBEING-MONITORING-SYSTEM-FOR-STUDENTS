@@ -56,33 +56,107 @@ from classifier_testing_utility import (
     seed_default_sample_crops
 )
 
-# Initialize Models Once at Server Startup
-print("\n" + "=" * 66)
-print(" SIGNALWELL -- INITIALIZING WEB INFERENCE ENGINE")
-print("=" * 66)
+from model_config import (
+    DEFAULT_FACE_PROFILE,
+    FACE_DETECTOR_MODEL,
+    FACE_PROFILE_DEFS,
+    get_platform_registry,
+    get_profile_display_label,
+    resolve_model_file,
+)
+from text_analyzer import TextEmotionAnalyzer
 
-print("[Server] Loading YOLO Face Detector (yolov11n-face.pt, imgsz=320)...")
-detector = YOLOFaceDetector(conf_thresh=0.35, imgsz=320)
+# Lazy Singletons (each model initializes only when its route/endpoint is used)
+_init_lock = threading.Lock()
+_detector = None
+_classifier = None
+_ab_comparator = None
+_text_analyzer = None
 
-print("[Server] Loading Emotion Classifier (improved_v6: ONNX Runtime calibrated v6)...")
-classifier = FacialEmotionClassifier(ema_alpha=0.35, profile="improved_v6", debug_log=True)
 
-print("[Server] Warming up YOLO + ONNX Runtime emotion classifier...")
-detector.detect(np.zeros((360, 640, 3), dtype=np.uint8))
-_prev_dbg = classifier.debug_log
-classifier.debug_log = False
-classifier.predict_face(np.zeros((160, 160, 3), dtype=np.uint8))
-classifier.debug_log = _prev_dbg
+def get_detector():
+    global _detector
+    with _init_lock:
+        if _detector is None:
+            print(f"[Server] Lazy-loading YOLO Face Detector ({FACE_DETECTOR_MODEL}, imgsz=320)...")
+            det = YOLOFaceDetector(conf_thresh=0.35, imgsz=320)
+            det.detect(np.zeros((360, 640, 3), dtype=np.uint8))
+            _detector = det
+            print("[Server] YOLO Face Detector loaded and warmed up.")
+    return _detector
+
+
+def get_classifier():
+    global _classifier
+    with _init_lock:
+        if _classifier is None:
+            print(f"[Server] Lazy-loading Emotion Classifier (profile={DEFAULT_FACE_PROFILE})...")
+            clf = FacialEmotionClassifier(ema_alpha=0.35, profile=DEFAULT_FACE_PROFILE, debug_log=True)
+            _prev_dbg = clf.debug_log
+            clf.debug_log = False
+            clf.predict_face(np.zeros((160, 160, 3), dtype=np.uint8))
+            clf.debug_log = _prev_dbg
+            _classifier = clf
+            print(f"[Server] Emotion Classifier loaded: {clf.get_profile_summary()['checkpoint']}")
+    return _classifier
+
+
+def get_ab_comparator():
+    global _ab_comparator
+    with _init_lock:
+        if _ab_comparator is None:
+            _ab_comparator = ModelABComparator()
+    return _ab_comparator
+
+
+def get_text_analyzer():
+    global _text_analyzer
+    with _init_lock:
+        if _text_analyzer is None:
+            _text_analyzer = TextEmotionAnalyzer()
+    return _text_analyzer
+
+
+def _lightweight_face_status():
+    """Returns active face model configuration without forcing ONNX/PyTorch initialization."""
+    if _classifier is not None:
+        prof = _classifier.get_profile_summary()
+        det_name = _detector.model_name if _detector is not None else FACE_DETECTOR_MODEL
+        return prof, det_name, True
+    cfg = FACE_PROFILE_DEFS[DEFAULT_FACE_PROFILE]
+    target_file = cfg.get("onnx_model") or cfg.get("checkpoint")
+    ckpt_path = resolve_model_file(os.environ.get("SIGNALWELL_FACE_MODEL_PATH") or target_file)
+    prof = {
+        "profile": DEFAULT_FACE_PROFILE,
+        "display_label": get_profile_display_label(DEFAULT_FACE_PROFILE),
+        "backend": "onnxruntime_v7" if "v7" in str(target_file).lower() else "onnxruntime_v6",
+        "checkpoint": os.path.basename(ckpt_path) if ckpt_path else target_file,
+        "checkpoint_path": ckpt_path,
+        "trim_padded_square": cfg["trim_padded_square"],
+        "trim_fractions": [cfg["trim_w_frac"], cfg["trim_h_frac"]],
+        "use_clahe": cfg["use_clahe"],
+        "adaptive_gamma": cfg["adaptive_gamma"],
+        "adaptive_gamma_value": cfg["adaptive_gamma_value"],
+        "adaptive_gamma_luma_thresh": cfg["adaptive_gamma_luma_thresh"],
+        "temperature": cfg["temperature"],
+        "neutral_penalty": cfg["neutral_penalty"],
+        "disgust_boost": cfg["disgust_boost"],
+        "uncertainty_threshold": cfg["uncertainty_threshold"],
+        "uncertainty_margin": cfg["uncertainty_margin"],
+        "eval_mode": True,
+        "device": "cpu",
+    }
+    return prof, FACE_DETECTOR_MODEL, False
+
 
 evaluator = SessionEvaluator(selected_duration_sec=60)
 diag_logger = DiagnosticLogger()
 dataset_collector = DatasetCollector()
 dataset_validator = DatasetValidator()
-ab_comparator = ModelABComparator()
 face_ema_tracker = {}
 inference_lock = threading.Lock()
 
-print("[Server] Neural models and diagnostic logger loaded, warmed up, and ready.\n")
+print("\n[Server] SignalWell Multi-Model Platform ready (lazy model loading enabled).\n")
 
 
 class IntegratedWebHandler(SimpleHTTPRequestHandler):
@@ -96,24 +170,67 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
         url = urlparse(self.path)
         qs = parse_qs(url.query)
 
-        if url.path in ("/", ""):
-            self.send_response(302)
-            self.send_header("Location", "/test_yolo_emotion_web.html")
-            self.end_headers()
+        if url.path in ("/", "", "/index.html", "/dashboard"):
+            self._send_file(os.path.join(APP_DIR, "dashboard.html"), content_type="text/html; charset=utf-8")
+            return
+
+        if url.path in ("/models/face-cam", "/models/face-cam/"):
+            self._send_file(os.path.join(APP_DIR, "test_yolo_emotion_web.html"), content_type="text/html; charset=utf-8")
+            return
+
+        if url.path in ("/models/text-analysis", "/models/text-analysis/"):
+            self._send_file(os.path.join(APP_DIR, "text_analysis.html"), content_type="text/html; charset=utf-8")
+            return
+
+        if url.path in ("/models/voice-analysis", "/models/voice-analysis/"):
+            self._send_file(os.path.join(APP_DIR, "voice_status.html"), content_type="text/html; charset=utf-8")
+            return
+
+        if url.path == "/text_model/situational_discourse_engine.js":
+            self._send_file(
+                os.path.join(PROJECT_ROOT, "text_model", "situational_discourse_engine.js"),
+                content_type="application/javascript; charset=utf-8",
+            )
+            return
+
+        if url.path == "/text_model/configs/text_config.json":
+            self._send_file(
+                os.path.join(PROJECT_ROOT, "text_model", "configs", "text_config.json"),
+                content_type="application/json; charset=utf-8",
+            )
+            return
+
+        if url.path == "/api/registry":
+            face_summary = _classifier.get_profile_summary() if _classifier is not None else None
+            self._send_json(get_platform_registry(face_runtime_summary=face_summary))
+            return
+
+        if url.path == "/api/text/history":
+            ta = get_text_analyzer()
+            self._send_json({
+                "engine": "SignalWell Contextual Situational Discourse Engine v8.0",
+                "transformer_weights_local": False,
+                "history": ta.get_history(),
+            })
             return
 
         if url.path == "/api/status":
-            prof = classifier.get_profile_summary()
+            if qs.get("init_face", ["0"])[0] == "1":
+                get_detector()
+                get_classifier()
+            prof, det_name, model_loaded = _lightweight_face_status()
             sess_snap = evaluator.get_status_snapshot()
             data = {
                 "status": "online",
-                "face_detector": detector.model_name,
+                "face_detector": det_name,
                 "emotion_classifier": prof["checkpoint"],
+                "active_model_label": prof.get("display_label", get_profile_display_label(prof["profile"])),
                 "checkpoint_path": prof["checkpoint_path"],
                 "active_profile": prof["profile"],
-                "backend": classifier.backend,
+                "backend": prof["backend"],
+                "model_loaded": model_loaded,
                 "eval_mode": prof["eval_mode"],
-                "device": classifier.device,
+                "device": prof["device"],
                 "classes": DISPLAY_CLASSES,
                 "session_state": sess_snap["state"],
                 "session_id": sess_snap["sessionId"],
@@ -139,8 +256,9 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
         # Section 1 & 7: Live Diagnostics & Performance Telemetry
         if url.path == "/api/diagnostics/live":
             limit = int(qs.get("limit", ["25"])[0])
-            snapshot = diag_logger.get_live_snapshot(limit=limit, active_profile=classifier.profile_name)
-            snapshot["profile_summary"] = classifier.get_profile_summary()
+            clf = get_classifier()
+            snapshot = diag_logger.get_live_snapshot(limit=limit, active_profile=clf.profile_name)
+            snapshot["profile_summary"] = clf.get_profile_summary()
             self._send_json(snapshot)
             return
 
@@ -170,7 +288,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             self._send_json({
                 "classifier_diagnostic_report": diag_data,
                 "before_after_comparison": comp_data,
-                "live_profile": classifier.get_profile_summary()
+                "live_profile": get_classifier().get_profile_summary()
             })
             return
 
@@ -200,13 +318,14 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             return
 
         if url.path == "/api/classifier/inspect":
-            prof = classifier.get_profile_summary()
+            clf = get_classifier()
+            prof = clf.get_profile_summary()
             data = {
                 "architecture": "nn.Sequential(InceptionResnetV1(pretrained=None, classify=False), Dropout(0.4), Linear(512, 7))",
                 "checkpoint_file": prof["checkpoint"],
                 "checkpoint_reported_test_acc": 0.89404296875,
                 "input_dimensions": [1, 3, 160, 160],
-                "output_dimensions": [1, len(classifier.labels)],
+                "output_dimensions": [1, len(clf.labels)],
                 "color_conversion": "cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2RGB)",
                 "normalization": "((x / 255.0) - 0.5) / 0.5 -> [-1.0, 1.0]",
                 "training_preprocessing": {
@@ -220,18 +339,18 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                 "index_to_label_mapping": [
                     {
                         "index": i,
-                        "checkpoint_label": classifier.labels[i],
-                        "display_label": RAW_TO_DISPLAY.get(classifier.labels[i], classifier.labels[i].capitalize())
+                        "checkpoint_label": clf.labels[i],
+                        "display_label": RAW_TO_DISPLAY.get(clf.labels[i], clf.labels[i].capitalize())
                     }
-                    for i in range(len(classifier.labels))
+                    for i in range(len(clf.labels))
                 ],
-                "last_debug_info": classifier.last_debug_info
+                "last_debug_info": clf.last_debug_info
             }
             self._send_json(data)
             return
 
         if url.path == "/api/classifier/crops":
-            results = evaluate_saved_crops(classifier, include_thumbs=True)
+            results = evaluate_saved_crops(get_classifier(), include_thumbs=True)
             self._send_json(results)
             return
 
@@ -293,8 +412,9 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
         # Part H: Controlled A/B/C Model Comparison
         if url.path == "/api/model_compare/report":
-            ab_comparator.reload_inventory()
-            self._send_json(ab_comparator.get_summary_and_report())
+            comp = get_ab_comparator()
+            comp.reload_inventory()
+            self._send_json(comp.get_summary_and_report())
             return
 
         if url.path == "/api/model_compare/export":
@@ -302,8 +422,9 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             fname = "model_abc_comparison_report.csv" if fmt == "csv" else "model_abc_comparison_report.json"
             fpath = os.path.join(REPORTS_DIR, fname)
             if not os.path.exists(fpath):
-                with ab_comparator._lock:
-                    ab_comparator._save_report_locked()
+                comp = get_ab_comparator()
+                with comp._lock:
+                    comp._save_report_locked()
             self._send_file(
                 fpath,
                 content_type="text/csv" if fmt == "csv" else "application/json",
@@ -340,23 +461,46 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             self._handle_compare_preprocessing(payload)
             return
 
+        if url.path == "/api/text/analyze":
+            text_val = payload.get("text", "")
+            if not isinstance(text_val, str) or not text_val.strip():
+                self._send_json({"error": "Please enter non-empty text to analyze."}, status=400)
+                return
+            if len(text_val) > 10000:
+                self._send_json({"error": "Input text exceeds 10,000 character limit."}, status=400)
+                return
+            ta = get_text_analyzer()
+            try:
+                result = ta.analyze(text_val)
+                self._send_json({"result": result, "history": ta.get_history()})
+            except ValueError as e:
+                self._send_json({"error": str(e)}, status=400)
+            return
+
+        if url.path == "/api/text/clear_history":
+            res = get_text_analyzer().clear_history()
+            self._send_json(res)
+            return
+
         if url.path == "/api/diagnostics/input_capture":
             enabled = bool(payload.get("enabled", not diag_logger.input_diag_enabled))
+            clf = get_classifier()
             with inference_lock:
                 diag_logger.input_diag_enabled = enabled
-                classifier.capture_model_input = enabled
+                clf.capture_model_input = enabled
                 if not enabled:
-                    classifier._last_model_input_bgr = None
+                    clf._last_model_input_bgr = None
             self._send_json({"enabled": enabled})
             return
 
         if url.path == "/api/diagnostics/set_profile":
-            profile_name = payload.get("profile", "improved_v6")
+            profile_name = payload.get("profile", DEFAULT_FACE_PROFILE)
             if profile_name not in PROFILES:
                 self._send_json({"error": f"Unknown profile: {profile_name}"}, status=400)
                 return
+            clf = get_classifier()
             with inference_lock:
-                summary = classifier.set_profile(profile_name)
+                summary = clf.set_profile(profile_name)
                 face_ema_tracker.clear()
             self._send_json({"status": "updated", "profile_summary": summary})
             return
@@ -365,9 +509,10 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             target = payload.get("target_expression", "Happy")
             interval_sec = int(payload.get("interval_sec", 10))
             stabilization_sec = float(payload.get("stabilization_sec", 1.5))
+            clf = get_classifier()
             with inference_lock:
                 face_ema_tracker.clear()
-                classifier.reset_temporal_state()
+                clf.reset_temporal_state()
             res = diag_logger.start_controlled_test(
                 target, interval_sec=interval_sec, stabilization_sec=stabilization_sec
             )
@@ -375,7 +520,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             return
 
         if url.path == "/api/controlled_test/stop":
-            res = diag_logger.stop_controlled_test(active_profile=classifier.profile_name)
+            res = diag_logger.stop_controlled_test(active_profile=get_classifier().profile_name)
             self._send_json({"status": "stopped", "result": res, "report": diag_logger.get_controlled_report()})
             return
 
@@ -395,8 +540,8 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             return
 
         if url.path == "/api/classifier/seed_samples":
-            saved = seed_default_sample_crops(detector, padding=0.15, make_square=True)
-            results = evaluate_saved_crops(classifier, include_thumbs=True)
+            saved = seed_default_sample_crops(get_detector(), padding=0.15, make_square=True)
+            results = evaluate_saved_crops(get_classifier(), include_thumbs=True)
             self._send_json({"seeded": saved, **results})
             return
 
@@ -434,9 +579,10 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
         if url.path == "/api/session/start":
             dur = int(payload.get("duration", 60))
             evaluator.start_session(duration_sec=dur)
+            clf = get_classifier()
             with inference_lock:
                 face_ema_tracker.clear()
-                classifier.reset_temporal_state()
+                clf.reset_temporal_state()
             self._send_json({"status": "started", "sessionId": evaluator.session_id, "duration": dur})
             return
 
@@ -460,9 +606,10 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
         if url.path == "/api/session/reset":
             evaluator.reset_session()
+            clf = get_classifier()
             with inference_lock:
                 face_ema_tracker.clear()
-                classifier.reset_temporal_state()
+                clf.reset_temporal_state()
             self._send_json({"status": "reset"})
             return
 
@@ -472,14 +619,15 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             subj = payload.get("subject_id", "primary_user")
             target_cnt = int(payload.get("target_count", 0))
             min_iv = float(payload.get("min_interval_sec", 0.45))
+            clf = get_classifier()
             try:
                 st = dataset_collector.start_capture(
                     label=lbl,
                     subject_id=subj,
                     target_count=target_cnt,
                     min_interval_sec=min_iv,
-                    trim_w_frac=classifier.trim_w_frac,
-                    trim_h_frac=classifier.trim_h_frac,
+                    trim_w_frac=clf.trim_w_frac,
+                    trim_h_frac=clf.trim_h_frac,
                 )
                 self._send_json(st)
             except ValueError as e:
@@ -523,8 +671,9 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             return
 
         if url.path == "/api/model_compare/reset":
-            ab_comparator.reset_trials()
-            self._send_json(ab_comparator.get_summary_and_report())
+            comp = get_ab_comparator()
+            comp.reset_trials()
+            self._send_json(comp.get_summary_and_report())
             return
 
         self.send_error(404, "Endpoint not found")
@@ -563,8 +712,10 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             self._send_json({"error": "No valid image or sample filename provided"}, status=400)
             return
 
+        det = get_detector()
+        clf = get_classifier()
         entry, err = save_yolo_crop_from_frame(
-            frame, detector, expected_emotion=expected,
+            frame, det, expected_emotion=expected,
             source_name=source_name, padding=0.15, make_square=True, note=note
         )
         if err:
@@ -572,7 +723,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             return
 
         crop_bgr = cv2.imread(os.path.join(CROPS_DIR, entry["filename"]))
-        diag = classifier.inspect_crop_direct(crop_bgr)
+        diag = clf.inspect_crop_direct(crop_bgr)
         self._send_json({"entry": entry, "diagnostic": diag})
 
     def _handle_predict_frame(self, payload):
@@ -599,28 +750,30 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
         t0 = time.perf_counter()
 
+        det = get_detector()
+        clf = get_classifier()
         results = []
         cls_total_ms = 0.0
         primary_diag_entry = None
 
         with inference_lock:
             # 1. YOLO Face Detection (untouched)
-            faces, det_ms = detector.detect(frame)
+            faces, det_ms = det.detect(frame)
 
             if faces:
                 for idx, f in enumerate(faces):
                     xyxy = f["xyxy"]
                     # 2. Extract YOLO face crop (untouched)
-                    crop, coords = detector.extract_face_crop(frame, xyxy, padding=0.15, make_square=True)
+                    crop, coords = det.extract_face_crop(frame, xyxy, padding=0.15, make_square=True)
                     if crop is not None:
                         crop_dims = f"{crop.shape[1]}x{crop.shape[0]}"
                         # 3. Classify emotion
                         prev_ema = face_ema_tracker.get(idx)
-                        top_em, conf, probs, cls_ms = classifier.predict_face(crop, prev_ema)
+                        top_em, conf, probs, cls_ms = clf.predict_face(crop, prev_ema)
                         cls_total_ms += cls_ms
                         face_ema_tracker[idx] = probs
 
-                        dbg = classifier.last_debug_info or {}
+                        dbg = clf.last_debug_info or {}
                         raw_pred = dbg.get("single_frame_prediction", top_em)
                         raw_conf = float(dbg.get("single_frame_confidence", conf))
                         top2_margin = float(dbg.get("top2_margin", 0.0))
@@ -632,8 +785,8 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                         thumb_b64 = "data:image/jpeg;base64," + base64.b64encode(thumb_buf).decode("ascii")
 
                         model_input_b64 = ""
-                        if idx == 0 and classifier.capture_model_input and classifier._last_model_input_bgr is not None:
-                            _, mi_buf = cv2.imencode(".jpg", classifier._last_model_input_bgr, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                        if idx == 0 and clf.capture_model_input and clf._last_model_input_bgr is not None:
+                            _, mi_buf = cv2.imencode(".jpg", clf._last_model_input_bgr, [cv2.IMWRITE_JPEG_QUALITY, 80])
                             model_input_b64 = "data:image/jpeg;base64," + base64.b64encode(mi_buf).decode("ascii")
 
                         second_em = dbg.get("single_frame_top2", dbg.get("top2_candidate", ""))
@@ -656,7 +809,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                                 inference_latency_ms=cls_ms,
                                 total_latency_ms=tot_so_far,
                                 crop_dimensions=crop_dims,
-                                profile=classifier.profile_name,
+                                profile=clf.profile_name,
                                 raw_logits=dbg.get("raw_logits_list"),
                                 raw_probabilities=raw_probs,
                                 raw_confidence=raw_conf,
@@ -729,7 +882,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                                 inference_latency_ms=0.0,
                                 total_latency_ms=tot_so_far,
                                 crop_dimensions="0x0",
-                                profile=classifier.profile_name
+                                profile=clf.profile_name
                             )
                         dataset_capture_res = None
                         if idx == 0 and dataset_collector.state == "RUNNING":
@@ -762,12 +915,12 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                     inference_latency_ms=0.0,
                     total_latency_ms=tot_so_far,
                     crop_dimensions="0x0",
-                    profile=classifier.profile_name
+                    profile=clf.profile_name
                 )
                 if evaluator.state == "RUNNING":
                     evaluator.record_frame(has_face=False)
                 face_ema_tracker.clear()
-                classifier.reset_temporal_state()
+                clf.reset_temporal_state()
 
         is_completed = False
         if evaluator.is_time_up():
@@ -783,7 +936,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
         total_ms = (t1 - t0) * 1000.0
         sess_snap = evaluator.get_status_snapshot()
 
-        live_snap = diag_logger.get_live_snapshot(limit=12, active_profile=classifier.profile_name)
+        live_snap = diag_logger.get_live_snapshot(limit=12, active_profile=clf.profile_name)
         resp = {
             "has_face": len(faces) > 0,
             "face_count": len(faces),
@@ -831,24 +984,26 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             self._send_json({"error": "Failed to decode sample image"}, status=500)
             return
 
+        det = get_detector()
+        clf = get_classifier()
         h, w = frame.shape[:2]
         with inference_lock:
-            faces, det_ms = detector.detect(frame)
+            faces, det_ms = det.detect(frame)
 
             results = []
             cls_total = 0.0
 
             for idx, f in enumerate(faces):
                 xyxy = f["xyxy"]
-                crop, _ = detector.extract_face_crop(frame, xyxy, padding=0.15, make_square=True)
+                crop, _ = det.extract_face_crop(frame, xyxy, padding=0.15, make_square=True)
                 if crop is not None:
                     crop_dims = f"{crop.shape[1]}x{crop.shape[0]}"
-                    top_em, conf, probs, cls_ms = classifier.predict_face(crop)
+                    top_em, conf, probs, cls_ms = clf.predict_face(crop)
                     cls_total += cls_ms
                     _, thumb_buf = cv2.imencode(".jpg", crop, [cv2.IMWRITE_JPEG_QUALITY, 85])
                     thumb_b64 = "data:image/jpeg;base64," + base64.b64encode(thumb_buf).decode("ascii")
 
-                    dbg = classifier.last_debug_info or {}
+                    dbg = clf.last_debug_info or {}
                     if idx == 0:
                         diag_logger.record_inference(
                             has_face=True,
@@ -861,7 +1016,7 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
                             inference_latency_ms=cls_ms,
                             total_latency_ms=det_ms + cls_ms,
                             crop_dimensions=crop_dims,
-                            profile=classifier.profile_name,
+                            profile=clf.profile_name,
                             raw_logits=dbg.get("raw_logits_list"),
                             raw_confidence=dbg.get("single_frame_confidence", conf),
                             top2_margin=dbg.get("top2_margin", 0.0),
@@ -926,13 +1081,15 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             self._send_json({"error": "No valid image or sample filename provided"}, status=400)
             return
 
+        det = get_detector()
+        clf = get_classifier()
         with inference_lock:
-            faces, det_ms = detector.detect(frame)
+            faces, det_ms = det.detect(frame)
             if not faces:
                 self._send_json({"error": "No face detected in frame"}, status=400)
                 return
-            crop, _ = detector.extract_face_crop(frame, faces[0]["xyxy"], padding=0.15, make_square=True)
-            comp = classifier.compare_preprocessing_variants(crop)
+            crop, _ = det.extract_face_crop(frame, faces[0]["xyxy"], padding=0.15, make_square=True)
+            comp = clf.compare_preprocessing_variants(crop)
         self._send_json({"det_latency_ms": round(det_ms, 1), **(comp or {})})
 
     def _handle_model_compare_capture(self, payload):
@@ -943,19 +1100,21 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             return
 
         manual_label = payload.get("manual_attempted_label", "Unlabeled")
+        det = get_detector()
+        comp = get_ab_comparator()
         with inference_lock:
-            faces, det_ms = detector.detect(frame)
+            faces, det_ms = det.detect(frame)
             if not faces:
                 self._send_json({"error": "No face detected in frame"}, status=400)
                 return
-            crop, _ = detector.extract_face_crop(frame, faces[0]["xyxy"], padding=0.15, make_square=True)
+            crop, _ = det.extract_face_crop(frame, faces[0]["xyxy"], padding=0.15, make_square=True)
 
-        ab_comparator.reload_inventory()
-        trial = ab_comparator.compare_crop(crop, manual_label=manual_label, source=source_tag)
+        comp.reload_inventory()
+        trial = comp.compare_crop(crop, manual_label=manual_label, source=source_tag)
         self._send_json({
             "det_latency_ms": round(det_ms, 1),
             "trial": trial,
-            "report": ab_comparator.get_summary_and_report()
+            "report": comp.get_summary_and_report()
         })
 
     def _send_file(self, filepath, content_type="application/octet-stream", download_name=None):
@@ -985,9 +1144,10 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
 def run_server(port=8000):
     server = ThreadingHTTPServer(("0.0.0.0", port), IntegratedWebHandler)
-    print(f"\n[OK] SignalWell Integrated YOLO + Emotion Web Server running at:")
-    print(f"     >> http://localhost:{port}/test_yolo_emotion_web.html")
-    print(f"     >> http://localhost:{port}/test_classifier_diagnostics.html\n")
+    print(f"\n[OK] SignalWell Multi-Model AI Platform running at:")
+    print(f"     >> Dashboard:   http://localhost:{port}/")
+    print(f"     >> Face Model:  http://localhost:{port}/models/face-cam")
+    print(f"     >> Text Model:  http://localhost:{port}/models/text-analysis\n")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

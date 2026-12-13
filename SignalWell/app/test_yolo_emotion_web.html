@@ -336,21 +336,23 @@
   <!-- Top Header -->
   <header class="top-header">
     <div class="brand-group">
-      <div class="brand-logo-hex">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#051A10" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
-          <path d="M12 12 2.1 12a10.1 10.1 0 0 0 1.9 4"></path>
-          <path d="M12 12v10"></path>
-        </svg>
+      <div class="brand-group">
+        <a href="/" style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid var(--border-glass);color:var(--text-primary);text-decoration:none;font-size:0.82rem;font-weight:700;">&larr; Dashboard</a>
+        <div class="brand-logo-hex">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#051A10" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
+            <path d="M12 12 2.1 12a10.1 10.1 0 0 0 1.9 4"></path>
+            <path d="M12 12v10"></path>
+          </svg>
+        </div>
+        <div class="brand-titles">
+          <h1>
+            SignalWell Face Emotion Recognition
+            <span class="model-pill" id="activeModelBadge">Active Model: SignalWell V7 – RAF-DB + FERPlus Fine-Tuned</span>
+          </h1>
+          <p>Live prediction diagnostics, controlled expression testing, and before/after classifier verification</p>
+        </div>
       </div>
-      <div class="brand-titles">
-        <h1>
-          SignalWell Emotional Intelligence
-          <span class="model-pill" id="activeModelBadge">YOLO11n + face_model_v6_calibrated.pt</span>
-        </h1>
-        <p>Live prediction diagnostics, controlled expression testing, and before/after classifier verification</p>
-      </div>
-    </div>
 
     <div class="header-actions">
       <div class="sys-badge" id="systemStatusBadge">
@@ -364,10 +366,10 @@
       <div class="sys-badge">
         <span style="color:var(--text-tertiary)">PROFILE:</span>
         <select id="profileSelect" class="profile-select" onchange="switchClassifierProfile(this.value)">
-          <option value="improved_v6" selected>After: Improved (Tight ROI + Fear Debias)</option>
-          <option value="v7_crossdomain_finetuned">V7 Candidate: RAF+FERPlus ONNX (T=0.8962)</option>
-          <option value="baseline_v6">Before: Legacy Baseline (CLAHE + Pen=1.35)</option>
-          <option value="pure_raw_v6">Raw v6 (Untouched v6_best + Full Crop)</option>
+          <option value="v7_crossdomain_finetuned" selected>Active: SignalWell V7 – RAF-DB + FERPlus Fine-Tuned (T=0.8962)</option>
+          <option value="improved_v6">Rollback V6: Calibrated ONNX (Tight ROI + Fear Debias)</option>
+          <option value="baseline_v6">Before V6: Legacy Baseline (CLAHE + Pen=1.35)</option>
+          <option value="pure_raw_v6">Raw V6: Untouched face_model_v6_best.pt + Full Crop</option>
         </select>
       </div>
     </div>
@@ -570,8 +572,9 @@
           </div>
         </div>
 
-        <div id="diagActiveModelBar" style="padding:8px 12px; border-radius:10px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.25); font-size:0.75rem; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-          <span><strong>Active Model:</strong> <code id="diagModelName">--</code></span>
+        <div id="diagActiveModelBar" style="padding:8px 12px; border-radius:10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); font-size:0.75rem; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <span><strong>Active Model:</strong> <code id="diagActiveLabel">SignalWell V7 – RAF-DB + FERPlus Fine-Tuned</code></span>
+          <span><strong>File:</strong> <code id="diagModelName">--</code></span>
           <span><strong>Profile:</strong> <code id="diagModelProfile">--</code></span>
           <span><strong>Backend:</strong> <code id="diagModelBackend">--</code></span>
           <span style="word-break:break-all;"><strong>Checkpoint Path:</strong> <code id="diagCheckpointPath">--</code></span>
@@ -787,8 +790,9 @@
 
         <div id="dsCountdownBanner" style="display:none; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:10px 14px; font-family:'JetBrains Mono',monospace; font-size:0.84rem; color:#F59E0B;"></div>
 
-        <div id="diagActiveModelBar" style="padding:8px 12px; border-radius:10px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.25); font-size:0.75rem; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-          <span><strong>Active Model:</strong> <code id="diagModelName">--</code></span>
+        <div id="diagActiveModelBar" style="padding:8px 12px; border-radius:10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); font-size:0.75rem; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <span><strong>Active Model:</strong> <code id="diagActiveLabel">SignalWell V7 – RAF-DB + FERPlus Fine-Tuned</code></span>
+          <span><strong>File:</strong> <code id="diagModelName">--</code></span>
           <span><strong>Profile:</strong> <code id="diagModelProfile">--</code></span>
           <span><strong>Backend:</strong> <code id="diagModelBackend">--</code></span>
           <span style="word-break:break-all;"><strong>Checkpoint Path:</strong> <code id="diagCheckpointPath">--</code></span>
@@ -1096,15 +1100,17 @@ function switchMainTab(tab) {
   if (tab === 'benchmark') fetchClassifierReport();
 }
 
-async function syncBackendStatus() {
+async function syncBackendStatus(initFace = false) {
   try {
-    const res = await fetch('/api/status');
+    const res = await fetch(initFace ? '/api/status?init_face=1' : '/api/status');
     const data = await res.json();
     document.getElementById('backendStatusLabel').textContent = 'ONLINE';
     document.getElementById('systemStatusBadge').style.borderColor = 'rgba(16,185,129,0.35)';
-    document.getElementById('activeModelBadge').textContent = `${data.face_detector} + ${data.emotion_classifier}`;
-    document.getElementById('sideProfileTag').textContent = data.active_profile || 'improved_v6';
+    const labelText = data.active_model_label || `${data.face_detector} + ${data.emotion_classifier}`;
+    document.getElementById('activeModelBadge').textContent = `Active Model: ${labelText}`;
+    document.getElementById('sideProfileTag').textContent = data.active_profile || 'v7_crossdomain_finetuned';
     if (data.active_profile) document.getElementById('profileSelect').value = data.active_profile;
+    document.getElementById('diagActiveLabel').textContent = labelText;
     document.getElementById('diagModelName').textContent = data.emotion_classifier || '--';
     document.getElementById('diagModelProfile').textContent = data.active_profile || '--';
     document.getElementById('diagModelBackend').textContent = data.backend || '--';
@@ -1136,8 +1142,8 @@ async function syncBackendStatus() {
     document.getElementById('systemStatusBadge').style.borderColor = 'rgba(239,68,68,0.35)';
   }
 }
-syncBackendStatus();
-setInterval(syncBackendStatus, 5000);
+syncBackendStatus(true);
+setInterval(() => syncBackendStatus(false), 5000);
 
 async function switchClassifierProfile(profile) {
   const res = await fetch('/api/diagnostics/set_profile', {
@@ -1145,8 +1151,10 @@ async function switchClassifierProfile(profile) {
   });
   const data = await res.json();
   if (data.profile_summary) {
-    document.getElementById('activeModelBadge').textContent = `yolov11n-face.pt + ${data.profile_summary.checkpoint}`;
+    const labelText = data.profile_summary.display_label || `yolov11n-face.pt + ${data.profile_summary.checkpoint}`;
+    document.getElementById('activeModelBadge').textContent = `Active Model: ${labelText}`;
     document.getElementById('sideProfileTag').textContent = data.profile_summary.profile;
+    document.getElementById('diagActiveLabel').textContent = labelText;
     document.getElementById('diagModelName').textContent = data.profile_summary.checkpoint || '--';
     document.getElementById('diagModelProfile').textContent = data.profile_summary.profile || '--';
     document.getElementById('diagModelBackend').textContent = data.profile_summary.backend || '--';
@@ -1282,6 +1290,13 @@ function stopCamera() {
   document.getElementById('faceThumbnail').style.display = 'none';
   lerpBox = null;
 }
+
+window.addEventListener('pagehide', () => {
+  if (isCamActive || mediaStream) stopCamera();
+});
+window.addEventListener('beforeunload', () => {
+  if (isCamActive || mediaStream) stopCamera();
+});
 
 function selectDuration(dur) {
   if (sessionState === 'RUNNING') return;

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Text Emotion Recognition | SignalWell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg-primary: #070A0F;
+    --bg-card: rgba(15, 22, 36, 0.90);
+    --bg-inset: #090E17;
+    --border: rgba(255, 255, 255, 0.09);
+    --text-primary: #F8FAFC;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+    --accent-emerald: #10B981;
+    --accent-cyan: #06B6D4;
+    --accent-amber: #F59E0B;
+    --danger-rose: #F43F5E;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; scrollbar-gutter: stable; }
+
+  body {
+    background:
+      radial-gradient(circle at 20% 0%, rgba(6, 182, 212, 0.11) 0%, transparent 45%),
+      linear-gradient(180deg, #0B1120 0%, var(--bg-primary) 100%);
+    color: var(--text-primary);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    line-height: 1.55;
+    min-block-size: 100dvb;
+    padding: clamp(16px, 3vw, 28px);
+  }
+
+  .shell {
+    max-inline-size: 1240px;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  header.topbar {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 40px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .back-link:hover { border-color: var(--accent-cyan); }
+
+  .engine-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(6, 182, 212, 0.14);
+    border: 1px solid rgba(6, 182, 212, 0.35);
+    color: #67E8F9;
+  }
+
+  .disclosure-banner {
+    background: rgba(6, 182, 212, 0.08);
+    border: 1px solid rgba(6, 182, 212, 0.25);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+  }
+
+  .disclosure-banner strong { color: var(--text-primary); }
+
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 920px) {
+    .workspace-grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .panel h2 {
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  label {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-block-end: 6px;
+  }
+
+  textarea {
+    width: 100%;
+    min-block-size: 140px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  .helper-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .presets-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: none;
+  }
+
+  .preset-btn {
+    min-block-size: 36px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .preset-btn:hover { border-color: var(--accent-cyan); color: var(--text-primary); }
+
+  .btn-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .btn-primary {
+    min-block-size: 46px;
+    padding: 10px 22px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent-emerald), #059669);
+    color: #03150E;
+    font-weight: 800;
+    font-size: 0.92rem;
+  }
+
+  .btn-secondary {
+    min-block-size: 46px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 0.88rem;
+  }
+
+  .error-msg {
+    color: #FDA4AF;
+    font-size: 0.85rem;
+    display: none;
+  }
+
+  .crisis-alert {
+    display: none;
+    background: rgba(244, 63, 94, 0.16);
+    border: 1px solid rgba(244, 63, 94, 0.55);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    font-size: 0.88rem;
+    color: #FFE4E6;
+  }
+
+  .result-hero {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .pred-emotion {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--accent-emerald);
+  }
+
+  .pred-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+  }
+
+  .prob-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .prob-row {
+    display: grid;
+    grid-template-columns: 82px 1fr 56px;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.84rem;
+  }
+
+  .prob-track {
+    block-size: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+  }
+
+  .prob-fill {
+    block-size: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-emerald));
+    transition: width 0.25s ease;
+  }
+
+  .kv-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+
+  .kv-item {
+    background: var(--bg-inset);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .kv-item .k { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
+  .kv-item .v { font-family: 'JetBrains Mono', monospace; font-size: 0.86rem; font-weight: 600; margin-block-start: 2px; }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+  }
+
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  th {
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-secondary);
+    font-weight: 700;
+  }
+
+  :where(a, button, textarea):focus-visible {
+    outline: 3px solid var(--accent-cyan);
+    outline-offset: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand-row">
+      <a class="back-link" href="/">&larr; Back to Dashboard</a>
+      <div>
+        <h1 style="font-size:1.25rem; font-weight:800;">SignalWell Text Emotion Recognition</h1>
+        <p style="font-size:0.82rem; color:var(--text-secondary);">Dedicated NLP interface powered by the project's Contextual Situational Discourse Engine</p>
+      </div>
+    </div>
+    <span class="engine-pill" id="engineStatusPill">Engine: Contextual Situational Discourse v8.0</span>
+  </header>
+
+  <div class="disclosure-banner">
+    <strong>Implemented Model Scope:</strong> This workspace runs SignalWell's verified 7-class discourse parser (<code>text_model/configs/text_config.json</code> &amp; <code>text_model/situational_discourse_engine.js</code>) via <code>POST /api/text/analyze</code>. Fine-tuned RoBERTa/GoEmotions transformer checkpoints (<code>train_text_situational_model.py</code>) are not locally stored in this workspace.
+  </div>
+
+  <main class="workspace-grid">
+    <section class="panel" aria-labelledby="input-heading">
+      <h2 id="input-heading">Enter Text or Student Narrative</h2>
+
+      <form id="textAnalyzeForm" novalidate>
+        <div style="margin-bottom:12px;">
+          <label for="textInput">Narrative / Journal Entry</label>
+          <textarea
+            id="textInput"
+            name="text"
+            maxlength="10000"
+            required
+            aria-describedby="inputHelp inputError"
+            placeholder="Write or paste text here (supports contrastive pivots like 'but'/'however', negations, and situational tone)..."
+          ></textarea>
+          <div class="helper-row">
+            <span id="inputHelp">Supports English multi-clause narratives up to 10,000 characters.</span>
+            <span id="charCount" style="font-family:'JetBrains Mono',monospace;">0 chars</span>
+          </div>
+          <p id="inputError" class="error-msg" role="alert"></p>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <span style="display:block;font-size:0.78rem;color:var(--text-muted);margin-bottom:6px;font-weight:700;">Quick Real-World Examples:</span>
+          <div class="presets-wrap">
+            <button type="button" class="preset-btn" data-sample="I am not happy with my exam score at all, but I am not hopeless either.">Negation + Pivot</button>
+            <button type="button" class="preset-btn" data-sample="I stayed up until 4 AM fixing this bug, but seeing all unit tests pass cleanly is the greatest weight off my shoulders.">Relief After Crisis</button>
+            <button type="button" class="preset-btn" data-sample="The professor announced my project won first place. Everyone clapped, but my stomach instantly sank and I felt like a complete fraud.">Impostor Syndrome</button>
+            <button type="button" class="preset-btn" data-sample="Oh fantastic, my laptop just blue-screened right before saving my draft.">Sarcastic Frustration</button>
+            <button type="button" class="preset-btn" data-sample="I have been staring at this blank cursor for three hours. I don't even feel anxious anymore, just hollow and empty.">Burnout / Sadness</button>
+          </div>
+        </div>
+
+        <div class="btn-actions">
+          <button type="submit" class="btn-primary" id="analyzeBtn">Analyse Emotion</button>
+          <button type="button" class="btn-secondary" id="clearInputBtn">Clear</button>
+        </div>
+      </form>
+
+      <div id="crisisBanner" class="crisis-alert" role="alert">
+        <strong>Support Resource Triggered:</strong> Language in this entry matched crisis-safety keywords configured in <code>text_model/configs/text_config.json</code>. Automated wellbeing scores are non-diagnostic. If you or someone you know is in distress, please contact a counselor or crisis helpline (988 in US/CA, 112/9152987821 in India, or local emergency services).
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="output-heading" aria-live="polite">
+      <h2 id="output-heading">Prediction &amp; Discourse Breakdown</h2>
+
+      <div class="result-hero">
+        <div>
+          <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Predicted Primary Emotion</div>
+          <div class="pred-emotion" id="resEmotion">Ready</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Confidence Score</div>
+          <div class="pred-meta" id="resConfidence">--</div>
+        </div>
+      </div>
+
+      <div>
+        <h3 style="font-size:0.88rem; margin-bottom:10px; color:var(--text-secondary);">Seven-Class Probability Distribution</h3>
+        <div class="prob-list" id="probBarsContainer">
+          <p style="font-size:0.84rem; color:var(--text-muted);">Submit text to view all seven class probabilities.</p>
+        </div>
+      </div>
+
+      <div class="kv-list">
+        <div class="kv-item"><div class="k">Contrastive Pivot</div><div class="v" id="metaPivot">--</div></div>
+        <div class="kv-item"><div class="k">Negation Scope</div><div class="v" id="metaNegation">--</div></div>
+        <div class="kv-item"><div class="k">Archetype</div><div class="v" id="metaArchetype">--</div></div>
+        <div class="kv-item"><div class="k">Valence / Stress</div><div class="v" id="metaValence">--</div></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="panel" aria-labelledby="history-heading">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <h2 id="history-heading">Analysis History (Current Server Session)</h2>
+      <button type="button" class="btn-secondary" id="clearHistoryBtn" style="min-block-size:38px; padding:6px 14px; font-size:0.82rem;">Clear History</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Time</th>
+            <th scope="col">Text Snippet</th>
+            <th scope="col">Emotion</th>
+            <th scope="col">Confidence</th>
+            <th scope="col">Archetype / Pivot</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="5" style="color:var(--text-muted);">No analyses recorded yet in this session.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+const form = document.getElementById('textAnalyzeForm');
+const textInput = document.getElementById('textInput');
+const inputError = document.getElementById('inputError');
+const analyzeBtn = document.getElementById('analyzeBtn');
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function updateCharCount() {
+  document.getElementById('charCount').textContent = `${textInput.value.length} chars`;
+}
+
+textInput.addEventListener('input', () => {
+  updateCharCount();
+  if (textInput.value.trim()) {
+    inputError.style.display = 'none';
+    textInput.removeAttribute('aria-invalid');
+  }
+});
+
+document.querySelectorAll('.preset-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    textInput.value = btn.dataset.sample || '';
+    updateCharCount();
+    inputError.style.display = 'none';
+    textInput.removeAttribute('aria-invalid');
+    textInput.focus();
+  });
+});
+
+document.getElementById('clearInputBtn').addEventListener('click', () => {
+  textInput.value = '';
+  updateCharCount();
+  inputError.style.display = 'none';
+  textInput.removeAttribute('aria-invalid');
+  document.getElementById('crisisBanner').style.display = 'none';
+  document.getElementById('resEmotion').textContent = 'Ready';
+  document.getElementById('resConfidence').textContent = '--';
+  document.getElementById('probBarsContainer').innerHTML = '<p style="font-size:0.84rem; color:var(--text-muted);">Submit text to view all seven class probabilities.</p>';
+  document.getElementById('metaPivot').textContent = '--';
+  document.getElementById('metaNegation').textContent = '--';
+  document.getElementById('metaArchetype').textContent = '--';
+  document.getElementById('metaValence').textContent = '--';
+});
+
+function renderResult(r) {
+  document.getElementById('resEmotion').textContent = r.top_emotion;
+  document.getElementById('resConfidence').textContent = `${r.confidence_pct.toFixed(1)}%`;
+  document.getElementById('crisisBanner').style.display = r.crisis_triggered ? 'block' : 'none';
+
+  document.getElementById('probBarsContainer').innerHTML = (r.ranked || []).map((item) => `
+    <div class="prob-row">
+      <span>${escHtml(item.emotion)}</span>
+      <div class="prob-track"><div class="prob-fill" style="width:${Math.min(100, Math.max(0, item.score_pct))}%"></div></div>
+      <span style="font-family:'JetBrains Mono',monospace;text-align:right;">${item.score_pct.toFixed(1)}%</span>
+    </div>
+  `).join('');
+
+  const d = r.discourse || {};
+  document.getElementById('metaPivot').textContent = d.has_pivot ? `Yes (${d.pivot_word})` : 'None';
+  document.getElementById('metaNegation').textContent = d.has_negation ? 'Detected' : 'None';
+  document.getElementById('metaArchetype').textContent = d.archetype || 'standard';
+  document.getElementById('metaValence').textContent = `${r.valence >= 0 ? '+' : ''}${r.valence} / ${r.stress_index}%`;
+}
+
+function renderHistory(items) {
+  const body = document.getElementById('historyBody');
+  if (!items || !items.length) {
+    body.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);">No analyses recorded yet in this session.</td></tr>';
+    return;
+  }
+  body.innerHTML = items.map((h) => `
+    <tr>
+      <td style="font-family:'JetBrains Mono',monospace; white-space:nowrap;">${escHtml(h.timestamp)}</td>
+      <td>${escHtml(h.preview)}</td>
+      <td style="font-weight:700; color:var(--accent-emerald);">${escHtml(h.top_emotion)}</td>
+      <td style="font-family:'JetBrains Mono',monospace;">${Number(h.confidence_pct).toFixed(1)}%</td>
+      <td style="font-family:'JetBrains Mono',monospace;">${escHtml(h.discourse?.archetype || 'standard')}${h.discourse?.has_pivot ? ` (${escHtml(h.discourse.pivot_word)})` : ''}</td>
+    </tr>
+  `).join('');
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const txt = textInput.value.trim();
+  if (!txt) {
+    inputError.textContent = 'Please enter some text before running analysis.';
+    inputError.style.display = 'block';
+    textInput.setAttribute('aria-invalid', 'true');
+    textInput.focus();
+    return;
+  }
+  analyzeBtn.disabled = true;
+  analyzeBtn.textContent = 'Analysing...';
+  try {
+    const res = await fetch('/api/text/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: txt })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      inputError.textContent = data.error || 'Analysis failed.';
+      inputError.style.display = 'block';
+      return;
+    }
+    renderResult(data.result);
+    renderHistory(data.history);
+  } catch (err) {
+    inputError.textContent = `Request failed: ${err.message}`;
+    inputError.style.display = 'block';
+  } finally {
+    analyzeBtn.disabled = false;
+    analyzeBtn.textContent = 'Analyse Emotion';
+  }
+});
+
+document.getElementById('clearHistoryBtn').addEventListener('click', async () => {
+  await fetch('/api/text/clear_history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  renderHistory([]);
+});
+
+fetch('/api/text/history').then((r) => r.json()).then((d) => {
+  if (d.history) renderHistory(d.history);
+}).catch(() => {});
+</script>
+</body>
+</html>
