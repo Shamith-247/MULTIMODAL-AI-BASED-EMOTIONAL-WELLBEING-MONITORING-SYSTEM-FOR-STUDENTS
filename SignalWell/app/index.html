@@ -442,17 +442,22 @@
   <div class="wrap">
     <div class="brand"><span class="dot"></span> SIGNALWELL</div>
     <nav>
+      <a href="/">AI Model Hub</a>
       <a href="#mixer">Console</a>
+      <a href="/models/face-cam" target="_blank" rel="noopener noreferrer">Face V7 Lab</a>
+      <a href="/models/text-analysis" target="_blank" rel="noopener noreferrer">Text Lab</a>
       <a href="#trend">Trend</a>
       <a href="#support">Support</a>
       <a href="#stack">Model Stack</a>
       <div class="nav-dropdown">
         <button class="nav-dropdown-btn">Labs &amp; Testers ▾</button>
         <div class="nav-dropdown-menu">
-          <a href="test_webcam_face.html" target="_blank">📷 Dedicated Webcam Tester</a>
-          <a href="test_sample_photos.html" target="_blank">📸 Sample Photo Benchmark</a>
-          <a href="test_text_scenarios.html" target="_blank">📝 Situational Text Tester</a>
-          <a href="test_multimodal_models.html" target="_blank">🎛 Multimodal Model Suite</a>
+          <a href="/models/face-cam" target="_blank" rel="noopener noreferrer">📷 Face Emotion V7 (Dedicated Tab)</a>
+          <a href="/models/text-analysis" target="_blank" rel="noopener noreferrer">📝 Text Emotion Analysis (Dedicated Tab)</a>
+          <a href="test_webcam_face.html" target="_blank" rel="noopener noreferrer">🎥 Legacy Webcam Tester</a>
+          <a href="test_sample_photos.html" target="_blank" rel="noopener noreferrer">📸 Sample Photo Benchmark</a>
+          <a href="test_text_scenarios.html" target="_blank" rel="noopener noreferrer">🧪 Situational Text Tester</a>
+          <a href="test_multimodal_models.html" target="_blank" rel="noopener noreferrer">🎛 Multimodal Model Suite</a>
         </div>
       </div>
     </nav>
@@ -564,7 +569,7 @@
           <span id="faceNeutralDampVal" class="mono" style="font-size:.68rem; color:var(--moss);">1.3</span>
         </div>
         <div class="strip-value" id="faceValue">--</div>
-        <div class="strip-sub" id="faceSub">Dual-engine: v7 ONNX / client-side ExpressionNet with neutral bias correction</div>
+        <div class="strip-sub" id="faceSub">Fast Engine: YOLO11n-320 ONNX + SignalWell V7 (0.73×0.73 ROI) with offline fallback</div>
         <div class="cam-perm-help" id="camPermHelp" style="display:none;"></div>
         <div class="spark-row"><span>trend</span><canvas id="faceSpark"></canvas></div>
       </div>
@@ -724,7 +729,7 @@
     <table class="stack-table">
       <thead><tr><th>Channel</th><th>Model</th><th>Library</th><th>License</th><th>Notes</th></tr></thead>
       <tbody>
-        <tr><td>Face</td><td>Custom CNN (VGGFace2 backbone, RAF-DB) + faceExpressionNet fallback</td><td>face-api.js + onnxruntime-web</td><td>Self-trained + Apache-2.0</td><td>~88% test accuracy on RAF-DB. Solves the neutral-bias domain gap with logit bias dampening (-1.3 penalty), luminance contrast equalization for backlighting/shadows, dynamic resting-face calibration, and resilient client-side fallback.</td></tr>
+        <tr><td>Face</td><td>YOLOv11n-face (320px ONNX) + InceptionResnetV1 V7 (RAF-DB + FERPlus ONNX, 0.73×0.73 tight ROI)</td><td>ONNX Runtime / face-api.js fallback</td><td>Self-trained (Experiment D) + Apache-2.0</td><td>Live server path runs quantized-speed 320px YOLO11n-face ONNX + V7 7-class cross-domain classifier (~155 ms CPU latency, ~84.73% accuracy / 76.37% Macro-F1 on FERPlus, 90.53% accuracy on RAF-DB), with automatic client-side ExpressionNet fallback if opened offline.</td></tr>
         <tr><td>Text</td><td>ModernBERT-large fine-tuned on GoEmotions (28 classes)</td><td>transformers.js</td><td>Apache-2.0</td><td>Reddit-sourced training data handles reflective/journal-style writing meaningfully better than tweet-trained sentiment models; runs fully client-side</td></tr>
         <tr><td>Voice</td><td>Heuristic: RMS energy + zero-crossing rate</td><td>Web Audio API</td><td>Browser-native</td><td>Placeholder — swap for an open SER model (e.g. a wav2vec2 emotion checkpoint via transformers.js audio-classification) for production accuracy</td></tr>
         <tr><td>Behavior</td><td>Rule-based session &amp; timing features</td><td>Vanilla JS</td><td>—</td><td>Entry frequency + typing-rhythm variance (session running average) + late-night usage ratio, all blended around a neutral 50 baseline. Not a trained/validated model — there's no dataset linking typing patterns to mood, so treat this as a rough, explainable heuristic rather than a benchmarked signal</td></tr>
@@ -938,16 +943,17 @@ function drawWaveformFrame(){
   waveformRAF = requestAnimationFrame(drawWaveformFrame);
 }
 
-/* ---------------- FACE CHANNEL (DUAL-ENGINE: v7 ONNX + EXPRESSIONNET) ---------------- */
-// Custom-trained facial expression model (VGGFace2-pretrained backbone, fine-tuned on RAF-DB)
-// or client-side faceExpressionNet with calibrated neutral dampening and illumination equalization.
+/* ---------------- FACE CHANNEL (FAST YOLO11n-320 ONNX + V7 BACKEND, OFFLINE FALLBACK) ---------------- */
+// Uses live SignalWell backend (/api/predict_frame: yolov11n-face-320.onnx + face_model_v7_crossdomain_finetuned.onnx)
+// when hosted via SignalWell server, and seamlessly falls back to browser-side face-api.js if opened standalone.
 const FACE_MODEL_URL = 'models/face_model_v7.onnx';
 const FACE_LABELS = ['anger','disgust','fear','happiness','neutral','sadness','surprise'];
 
 let faceRafId = null;
 let faceInterval = null;
 let faceOrtSession = null;
-let faceEngine = 'initializing'; // 'onnx-v7' or 'expression-net'
+let faceEngine = 'initializing'; // 'yolo-v7-api' | 'onnx-v7' | 'expression-net'
+let faceActiveModelLabel = 'SignalWell V7 – RAF-DB + FERPlus Fine-Tuned';
 let faceBaseline = null;
 let armFaceCalibration = false;
 let isFaceInferenceBusy = false;
@@ -955,6 +961,8 @@ let lastFaceInferenceTime = 0;
 const FACE_INFERENCE_INTERVAL_MS = 68; // ~14-15 FPS neural inference throttle
 let consecutiveMissCount = 0;
 let faceEmaProbs = null;
+const yoloCapCanvas = document.createElement('canvas');
+const yoloCapCtx = yoloCapCanvas.getContext('2d');
 
 const faceToggle = $('faceToggle');
 const faceCalibrateBtn = $('faceCalibrateBtn');
@@ -1431,46 +1439,72 @@ async function startCameraFlow(){
   if(faceCalibrateBtn) faceCalibrateBtn.style.display = 'inline-block';
   $('faceLit').textContent = '●';
   $('faceLit').classList.add('live-pulse');
-  $('faceSub').textContent = 'Camera on — initializing neural models…';
+  $('faceSub').textContent = 'Camera on — initializing fast YOLO + V7 face pipeline…';
 
   try{
-    const loadWithFallback = async (net) => {
-      try {
-        await net.loadFromUri('models');
-      } catch(e) {
-        await net.loadFromUri('https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights');
-      }
-    };
-
-    await Promise.all([
-      loadWithFallback(faceapi.nets.tinyFaceDetector),
-      loadWithFallback(faceapi.nets.faceLandmark68Net),
-      loadWithFallback(faceapi.nets.faceExpressionNet),
-      loadWithFallback(faceapi.nets.ssdMobilenetv1).catch(()=>{})
-    ]);
-
-    // Check for v7 ONNX if not already loaded via user file picker
-    if(!faceOrtSession){
-      try {
-        const probe = await fetch(FACE_MODEL_URL, { method: 'HEAD' });
-        if(probe.ok){
-          faceOrtSession = await ort.InferenceSession.create(FACE_MODEL_URL);
-          faceEngine = 'onnx-v7';
+    // 1. Prefer live SignalWell backend (YOLOv11n-320 ONNX + V7 Cross-Domain ONNX)
+    let backendOnline = false;
+    try {
+      const apiRes = await fetch('/api/status?init_face=1', { cache: 'no-store' });
+      if(apiRes.ok){
+        const apiData = await apiRes.json();
+        if(apiData && apiData.status === 'online'){
+          backendOnline = true;
+          faceEngine = 'yolo-v7-api';
+          faceActiveModelLabel = apiData.active_model_label || 'SignalWell V7 – RAF-DB + FERPlus Fine-Tuned';
           if(loadV7Btn){
-            loadV7Btn.textContent = '✓ v7 ONNX Active';
+            loadV7Btn.textContent = '✓ YOLO+V7 Active';
+            loadV7Btn.title = faceActiveModelLabel + ' (' + (apiData.face_detector || 'yolov11n-face-320.onnx') + ')';
             loadV7Btn.style.borderColor = 'var(--moss)';
             loadV7Btn.style.color = 'var(--moss)';
           }
+          $('faceSub').textContent = 'Active: ' + faceActiveModelLabel + ' — scanning webcam feed…';
         }
-      } catch(e) {}
+      }
+    } catch(apiErr) {
+      backendOnline = false;
     }
 
-    if(faceOrtSession){
-      faceEngine = 'onnx-v7';
-      $('faceSub').textContent = 'Detector active [v7 ONNX ready] — scanning webcam feed…';
-    } else {
-      faceEngine = 'expression-net';
-      $('faceSub').textContent = 'Detector active [ExpressionNet ready] — scanning webcam feed…';
+    // 2. Standalone / offline browser fallback via face-api.js (+ optional client ONNX)
+    if(!backendOnline){
+      const loadWithFallback = async (net) => {
+        try {
+          await net.loadFromUri('models');
+        } catch(e) {
+          await net.loadFromUri('https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights');
+        }
+      };
+
+      await Promise.all([
+        loadWithFallback(faceapi.nets.tinyFaceDetector),
+        loadWithFallback(faceapi.nets.faceLandmark68Net),
+        loadWithFallback(faceapi.nets.faceExpressionNet),
+        loadWithFallback(faceapi.nets.ssdMobilenetv1).catch(()=>{})
+      ]);
+
+      // Check for v7 ONNX if not already loaded via user file picker
+      if(!faceOrtSession){
+        try {
+          const probe = await fetch(FACE_MODEL_URL, { method: 'HEAD' });
+          if(probe.ok){
+            faceOrtSession = await ort.InferenceSession.create(FACE_MODEL_URL);
+            faceEngine = 'onnx-v7';
+            if(loadV7Btn){
+              loadV7Btn.textContent = '✓ v7 ONNX Active';
+              loadV7Btn.style.borderColor = 'var(--moss)';
+              loadV7Btn.style.color = 'var(--moss)';
+            }
+          }
+        } catch(e) {}
+      }
+
+      if(faceOrtSession){
+        faceEngine = 'onnx-v7';
+        $('faceSub').textContent = 'Detector active [v7 ONNX ready] — scanning webcam feed…';
+      } else {
+        faceEngine = 'expression-net';
+        $('faceSub').textContent = 'Detector active [Offline ExpressionNet fallback] — scanning webcam feed…';
+      }
     }
 
     if(faceRecordBtn) faceRecordBtn.style.display = 'inline-block';
@@ -1479,6 +1513,17 @@ async function startCameraFlow(){
     $('faceSub').textContent = 'Model initialization failed: ' + err.message;
   }
 }
+
+window.addEventListener('pagehide', () => {
+  if(state.face && state.face.active){
+    state.face.active = false;
+    stopFaceLoop();
+    const v = $('faceVideo');
+    const s = v && v.srcObject;
+    if(s) s.getTracks().forEach(t => t.stop());
+    if(v) v.srcObject = null;
+  }
+});
 
 async function faceRenderLoop(){
   if(!state.face.active) return;
@@ -1502,34 +1547,172 @@ async function faceRenderLoop(){
     const tStart = performance.now();
 
     try {
-      // Single-pass multi-task inference: detection + landmarks + expressions in one call!
-      const inputSize = consecutiveMissCount > 1 ? 416 : 320;
-      let full = null;
+      let box = null;
+      let landmarks = null;
+      let confPct = 0;
+      let inferMs = 0;
+      let p = {};
+      let uncertainTag = false;
 
-      if(faceapi.nets.tinyFaceDetector && faceapi.nets.tinyFaceDetector.isLoaded){
-        try {
-          full = await faceapi
-            .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize, scoreThreshold: 0.10 }))
-            .withFaceLandmarks(true)
-            .withFaceExpressions();
-        } catch(e){}
+      if(faceEngine === 'yolo-v7-api'){
+        const capW = Math.min(640, video.videoWidth || 640);
+        const capH = Math.max(1, Math.round(capW * (video.videoHeight / (video.videoWidth || 1))));
+        if(yoloCapCanvas.width !== capW || yoloCapCanvas.height !== capH){
+          yoloCapCanvas.width = capW;
+          yoloCapCanvas.height = capH;
+        }
+        yoloCapCtx.drawImage(video, 0, 0, capW, capH);
+        const dataUrl = yoloCapCanvas.toDataURL('image/jpeg', 0.72);
+        const resp = await fetch('/api/predict_frame', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: dataUrl })
+        });
+        if(!resp.ok) throw new Error('Backend HTTP ' + resp.status);
+        const data = await resp.json();
+        inferMs = Math.round(data.total_latency_ms || (performance.now() - tStart));
+        lastFaceInferenceTime = performance.now();
+        isFaceInferenceBusy = false;
+        if(!state.face.active) return;
+
+        if(data.has_face && data.faces && data.faces.length > 0){
+          const f = data.faces[0];
+          const sx = cw / capW;
+          const sy = ch / capH;
+          const [x1, y1, x2, y2] = f.box || [0, 0, 0, 0];
+          box = { x: x1 * sx, y: y1 * sy, width: (x2 - x1) * sx, height: (y2 - y1) * sy };
+          confPct = Math.round((f.det_conf || 0.85) * 100);
+          uncertainTag = Boolean(f.is_uncertain);
+          const pr = f.probabilities || {};
+          p = {
+            happiness: Number(pr.Happy || 0),
+            sadness: Number(pr.Sad || 0),
+            anger: Number(pr.Angry || 0),
+            surprise: Number(pr.Surprise || 0),
+            neutral: Number(pr.Neutral || 0),
+            disgust: Number(pr.Disgust || 0),
+            fear: Number(pr.Fear || 0)
+          };
+        }
+      } else {
+        // Offline / browser-only fallback: face-api.js (+ optional client ONNX)
+        const inputSize = consecutiveMissCount > 1 ? 416 : 320;
+        let full = null;
+
+        if(faceapi.nets.tinyFaceDetector && faceapi.nets.tinyFaceDetector.isLoaded){
+          try {
+            full = await faceapi
+              .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize, scoreThreshold: 0.10 }))
+              .withFaceLandmarks(true)
+              .withFaceExpressions();
+          } catch(e){}
+        }
+
+        if((!full || !full.detection) && consecutiveMissCount >= 2 && faceapi.nets.ssdMobilenetv1 && faceapi.nets.ssdMobilenetv1.isLoaded){
+          try {
+            full = await faceapi
+              .detectSingleFace(video, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.18 }))
+              .withFaceLandmarks(true)
+              .withFaceExpressions();
+          } catch(e){}
+        }
+
+        inferMs = Math.round(performance.now() - tStart);
+        lastFaceInferenceTime = performance.now();
+        isFaceInferenceBusy = false;
+        if(!state.face.active) return;
+
+        if(full && full.detection && full.detection.box.width >= 25 && full.detection.box.height >= 25){
+          box = full.detection.box;
+          landmarks = full.landmarks;
+          confPct = Math.round((full.detection.score || 0.85) * 100);
+          const neutralPenalty = parseFloat(faceNeutralDamp?.value || 1.3);
+
+          if(faceEngine === 'onnx-v7' && faceOrtSession){
+            try {
+              const marginX = box.width * 0.2, marginY = box.height * 0.2;
+              const sx = Math.max(0, box.x - marginX), sy = Math.max(0, box.y - marginY);
+              const sw = Math.min(video.videoWidth - sx, box.width + marginX * 2);
+              const sh = Math.min(video.videoHeight - sy, box.height + marginY * 2);
+              faceCropCtx.drawImage(video, sx, sy, sw, sh, 0, 0, 160, 160);
+              applyFaceContrastCorrection(faceCropCtx, 160, 160);
+
+              const { data } = faceCropCtx.getImageData(0, 0, 160, 160);
+              const floatData = new Float32Array(3 * 160 * 160);
+              for(let i = 0; i < 160 * 160; i++){
+                floatData[i]                 = (data[i*4]   / 255.0 - 0.5) / 0.5;
+                floatData[160*160 + i]       = (data[i*4+1] / 255.0 - 0.5) / 0.5;
+                floatData[160*160*2 + i]     = (data[i*4+2] / 255.0 - 0.5) / 0.5;
+              }
+              const inputTensor = new ort.Tensor('float32', floatData, [1, 3, 160, 160]);
+              const inputName = faceOrtSession.inputNames[0] || 'input';
+              const results = await faceOrtSession.run({ [inputName]: inputTensor });
+              const logits = Array.from(results[faceOrtSession.outputNames[0] || 'logits'].data);
+
+              const NEUTRAL_IDX = FACE_LABELS.indexOf('neutral');
+              if(NEUTRAL_IDX >= 0 && neutralPenalty > 0){
+                logits[NEUTRAL_IDX] -= neutralPenalty;
+              }
+
+              const maxLogit = Math.max(...logits);
+              const exps = logits.map(v => Math.exp(v - maxLogit));
+              const sumExp = exps.reduce((a,b) => a+b, 0) || 1;
+              const probs = exps.map(v => v / sumExp);
+              FACE_LABELS.forEach((label, i) => p[label] = probs[i]);
+            } catch(onnxErr) {
+              console.warn('ONNX inference failed, using ExpressionNet:', onnxErr);
+              faceEngine = 'expression-net';
+            }
+          }
+
+          if(faceEngine === 'expression-net' || Object.keys(p).length === 0){
+            const rawExp = full.expressions || {
+              neutral: 0.5, happy: 0.2, sad: 0.1, surprised: 0.1, angry: 0.05, fearful: 0.03, disgusted: 0.02
+            };
+            const factor = Math.exp(-neutralPenalty);
+
+            let happyRaw   = (rawExp.happy    || rawExp.happiness || 0) * 1.60;
+            let neutralRaw = (rawExp.neutral  || 0) * factor;
+            let sadRaw     = (rawExp.sad      || rawExp.sadness   || 0);
+            let angryRaw   = (rawExp.angry    || rawExp.anger     || 0);
+            let surpRaw    = (rawExp.surprised|| rawExp.surprise  || 0);
+            let fearRaw    = (rawExp.fearful  || rawExp.fear      || 0);
+            let disgustRaw = (rawExp.disgusted|| rawExp.disgust   || 0) * 3.20;
+
+            if(landmarks && landmarks.positions){
+              const pts = landmarks.positions;
+              const mouthW = Math.hypot(pts[54].x - pts[48].x, pts[54].y - pts[48].y) / (box.width || 1);
+              const mouthCenterY = (pts[51].y + pts[57].y) / 2;
+              const cornerAvgY = (pts[48].y + pts[54].y) / 2;
+              const smileLift = (mouthCenterY - cornerAvgY) / (box.height || 1);
+
+              if(smileLift > 0.008 || mouthW > 0.42){
+                happyRaw += Math.max(0.28, smileLift * 8.0);
+              }
+
+              const lipToNose = Math.hypot(pts[33].x - pts[51].x, pts[33].y - pts[51].y) / (box.height || 1);
+              if(lipToNose < 0.075){
+                disgustRaw += 0.45 + (0.075 - lipToNose) * 9.5;
+              }
+            }
+
+            let sum = 0;
+            const normExp = {
+              happy: happyRaw,
+              sad: sadRaw,
+              angry: angryRaw,
+              surprise: surpRaw,
+              fear: fearRaw,
+              disgust: disgustRaw,
+              neutral: neutralRaw
+            };
+            for(const val of Object.values(normExp)) sum += val;
+            for(const [label, val] of Object.entries(normExp)) p[label] = val / (sum || 1);
+          }
+        }
       }
 
-      // Robust fallback if missed 2+ frames: SSD MobileNetV1
-      if((!full || !full.detection) && consecutiveMissCount >= 2 && faceapi.nets.ssdMobilenetv1 && faceapi.nets.ssdMobilenetv1.isLoaded){
-        try {
-          full = await faceapi
-            .detectSingleFace(video, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.18 }))
-            .withFaceLandmarks(true)
-            .withFaceExpressions();
-        } catch(e){}
-      }
-
-      const inferMs = Math.round(performance.now() - tStart);
-      lastFaceInferenceTime = performance.now();
-      isFaceInferenceBusy = false;
-
-      if(!full || !full.detection || full.detection.box.width < 25 || full.detection.box.height < 25){
+      if(!box || box.width < 12 || box.height < 12){
         consecutiveMissCount++;
         if(overlayCtx && overlayCanvas){
           overlayCtx.clearRect(0, 0, cw, ch);
@@ -1568,99 +1751,6 @@ async function faceRenderLoop(){
 
       // Face successfully detected!
       consecutiveMissCount = 0;
-      const box = full.detection.box;
-      const landmarks = full.landmarks;
-      const confPct = Math.round((full.detection.score || 0.85) * 100);
-      const neutralPenalty = parseFloat(faceNeutralDamp?.value || 1.3);
-
-      let p = {};
-
-      if(faceEngine === 'onnx-v7' && faceOrtSession){
-        try {
-          const marginX = box.width * 0.2, marginY = box.height * 0.2;
-          const sx = Math.max(0, box.x - marginX), sy = Math.max(0, box.y - marginY);
-          const sw = Math.min(video.videoWidth - sx, box.width + marginX * 2);
-          const sh = Math.min(video.videoHeight - sy, box.height + marginY * 2);
-          faceCropCtx.drawImage(video, sx, sy, sw, sh, 0, 0, 160, 160);
-          applyFaceContrastCorrection(faceCropCtx, 160, 160);
-
-          const { data } = faceCropCtx.getImageData(0, 0, 160, 160);
-          const floatData = new Float32Array(3 * 160 * 160);
-          for(let i = 0; i < 160 * 160; i++){
-            floatData[i]                 = (data[i*4]   / 255.0 - 0.5) / 0.5;
-            floatData[160*160 + i]       = (data[i*4+1] / 255.0 - 0.5) / 0.5;
-            floatData[160*160*2 + i]     = (data[i*4+2] / 255.0 - 0.5) / 0.5;
-          }
-          const inputTensor = new ort.Tensor('float32', floatData, [1, 3, 160, 160]);
-          const inputName = faceOrtSession.inputNames[0] || 'input';
-          const results = await faceOrtSession.run({ [inputName]: inputTensor });
-          const logits = Array.from(results[faceOrtSession.outputNames[0] || 'logits'].data);
-
-          const NEUTRAL_IDX = FACE_LABELS.indexOf('neutral');
-          if(NEUTRAL_IDX >= 0 && neutralPenalty > 0){
-            logits[NEUTRAL_IDX] -= neutralPenalty;
-          }
-
-          const maxLogit = Math.max(...logits);
-          const exps = logits.map(v => Math.exp(v - maxLogit));
-          const sumExp = exps.reduce((a,b) => a+b, 0) || 1;
-          const probs = exps.map(v => v / sumExp);
-          FACE_LABELS.forEach((label, i) => p[label] = probs[i]);
-        } catch(onnxErr) {
-          console.warn('ONNX inference failed, using ExpressionNet:', onnxErr);
-          faceEngine = 'expression-net';
-        }
-      }
-
-      if(faceEngine === 'expression-net' || Object.keys(p).length === 0){
-        const rawExp = full.expressions || {
-          neutral: 0.5, happy: 0.2, sad: 0.1, surprised: 0.1, angry: 0.05, fearful: 0.03, disgusted: 0.02
-        };
-        const factor = Math.exp(-neutralPenalty);
-
-        let happyRaw   = (rawExp.happy    || rawExp.happiness || 0) * 1.60;
-        let neutralRaw = (rawExp.neutral  || 0) * factor;
-        let sadRaw     = (rawExp.sad      || rawExp.sadness   || 0);
-        let angryRaw   = (rawExp.angry    || rawExp.anger     || 0);
-        let surpRaw    = (rawExp.surprised|| rawExp.surprise  || 0);
-        let fearRaw    = (rawExp.fearful  || rawExp.fear      || 0);
-        let disgustRaw = (rawExp.disgusted|| rawExp.disgust   || 0) * 3.20; // 3.2x multiplier compensates for FER2013 class rarity
-
-        // Geometric landmark analysis for subtle Happiness (AU12) and Disgust (AU9/AU10)
-        if(landmarks && landmarks.positions){
-          const pts = landmarks.positions;
-          const mouthW = Math.hypot(pts[54].x - pts[48].x, pts[54].y - pts[48].y) / (box.width || 1);
-          const mouthCenterY = (pts[51].y + pts[57].y) / 2;
-          const cornerAvgY = (pts[48].y + pts[54].y) / 2;
-          const smileLift = (mouthCenterY - cornerAvgY) / (box.height || 1);
-
-          if(smileLift > 0.008 || mouthW > 0.42){
-            happyRaw += Math.max(0.28, smileLift * 8.0);
-          }
-
-          const lipToNose = Math.hypot(pts[33].x - pts[51].x, pts[33].y - pts[51].y) / (box.height || 1);
-          if(lipToNose < 0.075){
-            disgustRaw += 0.45 + (0.075 - lipToNose) * 9.5;
-          }
-        }
-
-        let sum = 0;
-        const normExp = {
-          happy: happyRaw,
-          sad: sadRaw,
-          angry: angryRaw,
-          surprise: surpRaw,
-          fear: fearRaw,
-          disgust: disgustRaw,
-          neutral: neutralRaw
-        };
-        for(const [label, val] of Object.entries(normExp)){
-          sum += val;
-        }
-        for(const [label, val] of Object.entries(normExp)){
-          p[label] = val / (sum || 1);
-        }
-      }
 
       // Temporal EMA smoothing (alpha=0.35)
       if(!faceEmaProbs){
@@ -1767,17 +1857,18 @@ async function faceRenderLoop(){
         overlayCtx.stroke();
 
         // Line 1: Primary Emotion & Percentage
-        const modelLabel = faceEngine === 'onnx-v7' ? 'v7 ONNX' : 'ExpNet';
+        const modelLabel = faceEngine === 'yolo-v7-api' ? 'YOLO+V7' : (faceEngine === 'onnx-v7' ? 'v7 ONNX' : 'ExpNet');
+        const uncertainNote = uncertainTag ? ' ?' : '';
         overlayCtx.textAlign = 'left';
         overlayCtx.fillStyle = '#FFFFFF';
         overlayCtx.font = 'bold 14px "Plus Jakarta Sans", sans-serif';
-        overlayCtx.fillText(`${emotionEmoji} ${emotionName} (${emotionPct}%) [${modelLabel}]`, badgeX + 10, badgeY + 19);
+        overlayCtx.fillText(`${emotionEmoji} ${emotionName}${uncertainNote} (${emotionPct}%) [${modelLabel}]`, badgeX + 10, badgeY + 19);
 
         // Line 2: Wellbeing Score & Latency
         const tagColor = score >= 65 ? '#8FA377' : (score >= 40 ? '#8A93A6' : '#D98B4A');
         overlayCtx.fillStyle = tagColor;
         overlayCtx.font = '600 10.5px "JetBrains Mono", monospace';
-        overlayCtx.fillText(`WELLBEING: ${Math.round(score)}/100 • CONF: ${confPct}% • ${inferMs}ms`, badgeX + 10, badgeY + 36);
+        overlayCtx.fillText(`WELLBEING: ${Math.round(score)}/100 • DET: ${confPct}% • ${inferMs}ms`, badgeX + 10, badgeY + 36);
 
         // 4. Mini Probability Pill under Chin
         const subPillW = Math.max(170, bw * 0.85);
@@ -1807,9 +1898,10 @@ async function faceRenderLoop(){
 
       // Synchronize strip readings
       $('faceValue').textContent = Math.round(score);
-      const engineTag = faceEngine === 'onnx-v7' ? '[v7 ONNX]' : '[ExpNet]';
+      const engineTag = faceEngine === 'yolo-v7-api' ? '[YOLO11n+V7]' : (faceEngine === 'onnx-v7' ? '[v7 ONNX]' : '[ExpNet]');
       $('faceSub').textContent = engineTag + ' ' +
-        allEmotions.slice(0, 3).map(([label, prob]) => label + ' ' + Math.round(prob*100) + '%').join(' · ');
+        allEmotions.slice(0, 3).map(([label, prob]) => label + ' ' + Math.round(prob*100) + '%').join(' · ') +
+        (uncertainTag ? ' · Uncertain' : '');
 
       if(isFaceRecording){
         faceSessionSamples.push({

@@ -174,6 +174,10 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
             self._send_file(os.path.join(APP_DIR, "dashboard.html"), content_type="text/html; charset=utf-8")
             return
 
+        if url.path in ("/console", "/console/"):
+            self._send_file(os.path.join(APP_DIR, "index.html"), content_type="text/html; charset=utf-8")
+            return
+
         if url.path in ("/models/face-cam", "/models/face-cam/"):
             self._send_file(os.path.join(APP_DIR, "test_yolo_emotion_web.html"), content_type="text/html; charset=utf-8")
             return
