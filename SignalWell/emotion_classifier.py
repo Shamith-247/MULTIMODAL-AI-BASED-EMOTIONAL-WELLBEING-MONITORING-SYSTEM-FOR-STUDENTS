@@ -255,8 +255,9 @@ class FacialEmotionClassifier:
                 try:
                     self._release_inactive_models()
                     import onnxruntime as ort
+                    ort_threads = 2
                     so = ort.SessionOptions()
-                    so.intra_op_num_threads = 2
+                    so.intra_op_num_threads = ort_threads
                     so.inter_op_num_threads = 1
                     sess = ort.InferenceSession(onnx_key, sess_options=so, providers=["CPUExecutionProvider"])
                     in_name = sess.get_inputs()[0].name
@@ -281,7 +282,7 @@ class FacialEmotionClassifier:
                         "checkpoint_name": onnx_basename,
                         "backend": backend_name,
                         "providers": sess.get_providers(),
-                        "intra_op_num_threads": 2,
+                        "intra_op_num_threads": ort_threads,
                         "loaded_successfully": True,
                         "eval_mode": True,
                         "missing_keys": [],
@@ -302,7 +303,7 @@ class FacialEmotionClassifier:
                     self.model_path = onnx_key
                     self.backend = backend_name
                     self.load_report = load_rep
-                    print(f"[EmotionClassifier] Loaded ONNX Runtime ({backend_name}): {onnx_basename} (threads=2, eval=True)")
+                    print(f"[EmotionClassifier] Loaded ONNX Runtime ({backend_name}): {onnx_basename} (threads={ort_threads}, eval=True)")
                     return
                 except Exception as e:
                     print(f"[EmotionClassifier] ONNX Runtime fallback to PyTorch ({e})")

@@ -1278,7 +1278,9 @@ async function startCamera() {
     document.getElementById('abCompareBtn').disabled = false;
     populateCameras();
     logLayoutScaling('startCamera');
-    requestAnimationFrame(inferencePipelineLoop);
+    if (hudAnimFrameId) cancelAnimationFrame(hudAnimFrameId);
+    hudAnimFrameId = requestAnimationFrame(renderSmoothHudLoop);
+    setTimeout(inferencePipelineLoop, 0);
   } catch (err) {
     startBtn.disabled = false;
     showCameraError('Video playback failed', err.message);
@@ -1287,6 +1289,8 @@ async function startCamera() {
 
 function stopCamera() {
   isCamActive = false;
+  latestHudData = null;
+  if (hudAnimFrameId) { cancelAnimationFrame(hudAnimFrameId); hudAnimFrameId = null; }
   if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
   videoEl.srcObject = null;
   hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
@@ -1407,6 +1411,34 @@ async function resetActiveSession() {
   renderTimelineChips();
 }
 
+let _capCanvas = null;
+let _capCtx = null;
+let latestHudData = null;
+let hudAnimFrameId = null;
+
+function ensureCaptureCanvas(w, h) {
+  if (!_capCanvas) {
+    _capCanvas = document.createElement('canvas');
+    _capCtx = _capCanvas.getContext('2d', { alpha: false });
+  }
+  if (_capCanvas.width !== w || _capCanvas.height !== h) {
+    _capCanvas.width = w;
+    _capCanvas.height = h;
+  }
+  return _capCanvas;
+}
+
+function renderSmoothHudLoop() {
+  if (!isCamActive) {
+    hudAnimFrameId = null;
+    return;
+  }
+  if (latestHudData) {
+    drawSciFiHUD(latestHudData, false);
+  }
+  hudAnimFrameId = requestAnimationFrame(renderSmoothHudLoop);
+}
+
 async function inferencePipelineLoop() {
   if (!isCamActive) return;
 
@@ -1418,11 +1450,11 @@ async function inferencePipelineLoop() {
     isDispatchingFrame = true;
     const tStart = performance.now();
 
-    const offCanvas = document.createElement('canvas');
-    offCanvas.width = 640;
-    offCanvas.height = Math.round(640 * (videoEl.videoHeight / videoEl.videoWidth));
-    offCanvas.getContext('2d').drawImage(videoEl, 0, 0, offCanvas.width, offCanvas.height);
-    const jpegData = offCanvas.toDataURL('image/jpeg', 0.80);
+    const capW = 640;
+    const capH = Math.round(640 * (videoEl.videoHeight / videoEl.videoWidth));
+    const offCanvas = ensureCaptureCanvas(capW, capH);
+    _capCtx.drawImage(videoEl, 0, 0, capW, capH);
+    const jpegData = offCanvas.toDataURL('image/jpeg', 0.72);
 
     try {
       const resp = await fetch('/api/predict_frame', {
@@ -1431,7 +1463,8 @@ async function inferencePipelineLoop() {
       const resJson = await resp.json();
       const roundtripTime = Math.round(performance.now() - tStart);
 
-      drawSciFiHUD(resJson);
+      latestHudData = resJson;
+      drawSciFiHUD(resJson, true);
       updateTelemetryMeters(resJson, roundtripTime);
       updateSessionProgress(resJson.session);
       renderLiveDiagnosticsData({ latest: resJson.diag_entry, recent: resJson.recent_diag });
@@ -1445,15 +1478,19 @@ async function inferencePipelineLoop() {
       isDispatchingFrame = false;
     }
   }
-  requestAnimationFrame(inferencePipelineLoop);
+  if (isCamActive) {
+    setTimeout(inferencePipelineLoop, 0);
+  }
 }
 
-function drawSciFiHUD(data) {
+function drawSciFiHUD(data, updateDom = true) {
   hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
 
   if (!data.has_face || !data.faces || data.faces.length === 0) {
-    document.getElementById('cropPlaceholderMsg').style.display = 'block';
-    document.getElementById('faceThumbnail').style.display = 'none';
+    if (updateDom) {
+      document.getElementById('cropPlaceholderMsg').style.display = 'block';
+      document.getElementById('faceThumbnail').style.display = 'none';
+    }
     lerpBox = null;
     return;
   }
@@ -1471,7 +1508,7 @@ function drawSciFiHUD(data) {
 
     if (!lerpBox) lerpBox = { x1: targetX1, y1: targetY1, x2: targetX2, y2: targetY2 };
     else {
-      const alpha = 0.45;
+      const alpha = updateDom ? 0.45 : 0.25;
       lerpBox.x1 += (targetX1 - lerpBox.x1) * alpha;
       lerpBox.y1 += (targetY1 - lerpBox.y1) * alpha;
       lerpBox.x2 += (targetX2 - lerpBox.x2) * alpha;
@@ -1511,6 +1548,8 @@ function drawSciFiHUD(data) {
     hudCtx.strokeStyle = col; hudCtx.lineWidth = 1.5; hudCtx.stroke();
     hudCtx.fillStyle = '#FFFFFF';
     hudCtx.fillText(badgeText, badgeX + 13, badgeY + 22);
+
+    if (!updateDom) return;
 
     if (idx === 0 && f.crop_thumb) {
       document.getElementById('cropPlaceholderMsg').style.display = 'none';
