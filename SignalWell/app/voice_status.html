@@ -4,14 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark">
+<meta name="text-scale" content="scale">
 <title>Voice Emotion Recognition Status | SignalWell</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
 <style>
   :root {
     color-scheme: dark;
     --bg: #070A0F;
-    --card: rgba(15, 22, 36, 0.90);
+    --card: rgba(13, 20, 34, 0.88);
     --border: rgba(255, 255, 255, 0.10);
     --text: #F8FAFC;
     --muted: #94A3B8;
@@ -19,31 +21,62 @@
     --cyan: #06B6D4;
   }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scrollbar-gutter: stable; overflow-x: clip; }
   body {
-    background: linear-gradient(180deg, #0B1120 0%, var(--bg) 100%);
+    background:
+      radial-gradient(circle at 22% 0%, rgba(245, 158, 11, 0.10) 0%, transparent 45%),
+      linear-gradient(180deg, #090E1A 0%, var(--bg) 100%);
     color: var(--text);
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     min-block-size: 100dvb;
-    padding: 32px 20px;
+    padding: clamp(20px, 4vw, 36px) clamp(16px, 3vw, 24px);
+    overflow-x: clip;
   }
-  .wrap { max-inline-size: 820px; margin-inline: auto; display: flex; flex-direction: column; gap: 20px; }
+  .wrap { max-inline-size: 860px; margin-inline: auto; display: flex; flex-direction: column; gap: 20px; }
+  .topbar {
+    background: var(--card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
   .back-link {
-    display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px;
+    display: inline-flex; align-items: center; gap: 6px; min-block-size: 40px; padding: 8px 14px; border-radius: 10px;
     background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text);
     text-decoration: none; font-size: 0.85rem; font-weight: 600; inline-size: fit-content;
   }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 26px; display: flex; flex-direction: column; gap: 14px; }
+  .back-link:hover { border-color: var(--cyan); }
+  .card {
+    background: var(--card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65);
+  }
   .badge { display: inline-block; padding: 5px 12px; border-radius: 999px; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.45); color: #FBBF24; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700; inline-size: fit-content; }
   ul { padding-inline-start: 20px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; }
-  code { font-family: 'JetBrains Mono', monospace; color: #E2E8F0; }
+  code { font-family: 'JetBrains Mono', monospace; color: #E2E8F0; overflow-wrap: anywhere; }
   :where(a):focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <a class="back-link" href="/">&larr; Back to Dashboard</a>
-  <main class="card">
+  <header class="topbar">
+    <a class="back-link" href="/">&larr; Back to Dashboard</a>
     <span class="badge">Not Configured</span>
+  </header>
+  <main class="card">
     <h1 style="font-size:1.5rem; font-weight:800;">Voice Emotion Recognition (ECAN-SER)</h1>
     <p style="color:var(--muted);">
       Voice inference is listed honestly as <strong>Not Configured</strong> because neural weights and audio preprocessing libraries are missing in the active local environment. SignalWell refuses to fabricate acoustic confidence scores without real model weights.
@@ -56,6 +89,12 @@
   </main>
 </div>
 <script>
+const voiceReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!voiceReducedMotion && window.gsap) {
+  window.gsap.from('.topbar', { y: -10, opacity: 0, duration: 0.36, ease: 'power3.out', clearProps: 'transform' });
+  window.gsap.from('main.card', { y: 14, opacity: 0, duration: 0.42, delay: 0.08, ease: 'power3.out', clearProps: 'transform' });
+}
+
 fetch('/api/registry').then((r) => r.json()).then((d) => {
   const vm = (d.models || []).find((m) => m.model_id === 'voice_emotion');
   const reqs = vm?.runtime_details?.missing_requirements;

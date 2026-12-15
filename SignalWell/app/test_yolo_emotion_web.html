@@ -3,10 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="text-scale" content="scale">
 <title>SignalWell — Integrated YOLO Face Detection &amp; Facial Emotion Intelligence</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
 <style>
   :root {
     --bg-primary: #070A0F;
@@ -42,7 +45,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   html {
-    font-size: 16px;
+    color-scheme: dark;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     overflow-x: clip;
@@ -50,13 +53,21 @@
   }
 
   body {
-    background: radial-gradient(circle at 50% 0%, #131C30 0%, var(--bg-primary) 70%);
+    background:
+      radial-gradient(circle at 18% 0%, rgba(16, 185, 129, 0.11) 0%, transparent 45%),
+      radial-gradient(circle at 82% 8%, rgba(6, 182, 212, 0.10) 0%, transparent 45%),
+      linear-gradient(180deg, #090E1A 0%, var(--bg-primary) 100%);
     color: var(--text-primary);
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    padding: 20px;
-    min-height: 100vh;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    padding: clamp(14px, 2.5vw, 24px);
+    min-block-size: 100dvb;
     width: 100%;
     overflow-x: clip;
+  }
+
+  :where(a, button, select):focus-visible {
+    outline: 3px solid var(--accent-cyan);
+    outline-offset: 2px;
   }
 
   .app-shell {
@@ -309,6 +320,12 @@
   .matrix-cell { padding: 10px 4px; border-radius: 6px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-glass); }
   .matrix-cell.hit { background: rgba(16, 185, 129, 0.20); color: #10B981; font-weight: 700; border-color: rgba(16, 185, 129, 0.4); }
 
+  @media (prefers-reduced-motion: reduce) {
+    .pulse-dot { animation: none; }
+    button.action-btn, .view-tab, .meter-bar, .spectrum-channel-fill { transition: none; }
+    button.action-btn:hover:not(:disabled) { transform: none; }
+  }
+
   /* Evaluation Modal */
   .modal-scrim {
     position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88); backdrop-filter: blur(14px);
@@ -336,8 +353,7 @@
   <!-- Top Header -->
   <header class="top-header">
     <div class="brand-group">
-      <div class="brand-group">
-        <a href="/" style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid var(--border-glass);color:var(--text-primary);text-decoration:none;font-size:0.82rem;font-weight:700;">&larr; Dashboard</a>
+      <a href="/" style="display:inline-flex;align-items:center;gap:6px;min-block-size:40px;padding:8px 14px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid var(--border-glass);color:var(--text-primary);text-decoration:none;font-size:0.84rem;font-weight:700;">&larr; Dashboard</a>
         <div class="brand-logo-hex">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#051A10" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
@@ -1089,6 +1105,16 @@ function buildSpectrumUI() {
 }
 buildSpectrumUI();
 
+const facePrefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function initFacePageAnimations() {
+  if (facePrefersReducedMotion || !window.gsap) return;
+  const tl = window.gsap.timeline({ defaults: { ease: 'power3.out', clearProps: 'transform' } });
+  tl.from('header.top-header', { y: -12, opacity: 0, duration: 0.42 })
+    .from('.view-nav', { y: 10, opacity: 0, duration: 0.35 }, '-=0.22')
+    .from('.kpi-deck > .kpi-card', { y: 14, opacity: 0, duration: 0.4, stagger: 0.06 }, '-=0.2')
+    .from('#viewLiveSection', { y: 14, opacity: 0, duration: 0.42 }, '-=0.24');
+}
+
 function switchMainTab(tab) {
   document.getElementById('tabLiveBtn').classList.toggle('active', tab === 'live');
   document.getElementById('tabDatasetBtn').classList.toggle('active', tab === 'dataset');
@@ -1096,11 +1122,26 @@ function switchMainTab(tab) {
   document.getElementById('tabSampleBtn').classList.toggle('active', tab === 'samples');
   document.getElementById('tabBenchBtn').classList.toggle('active', tab === 'benchmark');
 
-  document.getElementById('viewLiveSection').style.display = (tab === 'live') ? 'block' : 'none';
-  document.getElementById('viewDatasetSection').style.display = (tab === 'dataset') ? 'block' : 'none';
-  document.getElementById('viewAbcSection').style.display = (tab === 'abc') ? 'block' : 'none';
-  document.getElementById('viewSamplesSection').style.display = (tab === 'samples') ? 'block' : 'none';
-  document.getElementById('viewBenchmarkSection').style.display = (tab === 'benchmark') ? 'block' : 'none';
+  const panelMap = {
+    live: 'viewLiveSection',
+    dataset: 'viewDatasetSection',
+    abc: 'viewAbcSection',
+    samples: 'viewSamplesSection',
+    benchmark: 'viewBenchmarkSection'
+  };
+  Object.entries(panelMap).forEach(([key, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = (key === tab) ? 'block' : 'none';
+  });
+
+  const activeSection = document.getElementById(panelMap[tab]);
+  if (activeSection && !facePrefersReducedMotion && window.gsap) {
+    window.gsap.fromTo(
+      activeSection,
+      { y: 12, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.3, ease: 'power2.out', clearProps: 'transform' }
+    );
+  }
 
   if (tab === 'dataset') { refreshDatasetStatus(); loadDatasetSamples(); }
   if (tab === 'abc') { loadAbcReport(); }
@@ -2108,6 +2149,11 @@ function openEvaluationModal() {
   document.getElementById('modalTotalSamplesCount').textContent = `${info.totalCapturedFrames} captured | ${rec.missingFaceFramesNotNeutral ?? 0} no-face`;
   const recOk = rec.confidentPlusUncertainEqualsTotal !== false;
   document.getElementById('modalReconciliationBar').textContent = `Reconciliation (${recOk ? 'VERIFIED' : 'MISMATCH'}): Confident Categories Sum (${rec.confidentCategorySum ?? info.totalValidPredictions}) + Uncertain (${rec.uncertainTrackedSeparately ?? 0}) = Total Valid (${info.totalValidPredictions}) | Raw 7-Class Sum = ${rec.rawCategorySum ?? info.totalValidPredictions}`;
+  if (!facePrefersReducedMotion && window.gsap) {
+    window.gsap.fromTo('.modal-dialog', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.34, ease: 'power3.out', clearProps: 'transform' });
+    window.gsap.fromTo('.modal-kpi-deck > .kpi-card', { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, stagger: 0.05, delay: 0.08, clearProps: 'transform' });
+    window.gsap.fromTo('.chart-box-card', { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, stagger: 0.08, delay: 0.14, clearProps: 'transform' });
+  }
   logLayoutScaling('openEvaluationModal');
   renderModalCharts();
 }
@@ -2152,6 +2198,7 @@ function exportReportCSV() {
 refreshLiveDiagnosticsPanel();
 loadControlledReport();
 refreshDatasetStatus();
+initFacePageAnimations();
 
 /* ============================================================ */
 /* PART A & B: DATASET COLLECTION & VALIDATION UI               */

@@ -67,7 +67,17 @@ flowchart TD
 - **Face Model**: Complete & Calibrated. Multi-tier cascading detector (TinyFace 320/224 + SSD MobileNet), CLAHE contrast equalization, neutral logit bias offset ($\Delta z_{neutral} = 0.55$), and real-time on-face visual HUD badge.
 - **Text Model**: Complete & Validated. Context-aware situational discourse engine resolving negations, contrastive pivots, third-party attributions, and student emotional archetypes (10/10 test benchmark passing).
 - **Documentation**: Authoritative technical docs maintained in [`docs/`](./docs/README.md).
-- **Multimodal Web Application**: Live on `http://localhost:3000` via `node SignalWell/server.js`.
+- **Multimodal Web Application (Full Platform Server)**:
+  Run the full Python API + multi-model server on `http://127.0.0.1:8000`:
+  ```powershell
+  .\.venv\Scripts\python.exe SignalWell\yolo_emotion_web_server.py
+  ```
+  - `/` — AI Model Hub (`dashboard.html`) backed by `/api/registry`
+  - `/models/face-cam` — Dedicated Face Emotion Recognition workspace (`YOLOv11n-face ONNX` + `SignalWell V7 ONNX`)
+  - `/models/text-analysis` — Dedicated Text Emotion Recognition workspace (`Situational Discourse Engine v8.0`)
+  - `/models/voice-analysis` — Voice Model Status (`Not Configured` until weights & `librosa` are available)
+  - `/console` — Full unified Multimodal Wellbeing Console (`SignalWell/app/index.html`)
+  *(Note: `node SignalWell/server.js` is only a lightweight static file server and does not expose the Python model inference or `/api/*` endpoints.)*
 
 ## Team
 

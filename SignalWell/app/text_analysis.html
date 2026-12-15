@@ -4,9 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark">
+<meta name="text-scale" content="scale">
 <title>Text Emotion Recognition | SignalWell</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
 <style>
   :root {
     color-scheme: dark;
@@ -26,17 +28,19 @@
   }
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html { font-size: 16px; scrollbar-gutter: stable; }
+  html { scrollbar-gutter: stable; overflow-x: clip; }
 
   body {
     background:
-      radial-gradient(circle at 20% 0%, rgba(6, 182, 212, 0.11) 0%, transparent 45%),
-      linear-gradient(180deg, #0B1120 0%, var(--bg-primary) 100%);
+      radial-gradient(circle at 18% 0%, rgba(6, 182, 212, 0.12) 0%, transparent 45%),
+      radial-gradient(circle at 84% 12%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+      linear-gradient(180deg, #090E1A 0%, var(--bg-primary) 100%);
     color: var(--text-primary);
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     line-height: 1.55;
     min-block-size: 100dvb;
     padding: clamp(16px, 3vw, 28px);
+    overflow-x: clip;
   }
 
   .shell {
@@ -45,10 +49,13 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
+    min-inline-size: 0;
   }
 
   header.topbar {
     background: var(--bg-card);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     padding: 16px 22px;
@@ -57,6 +64,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 14px;
+    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65);
   }
 
   .brand-row {
@@ -117,12 +125,16 @@
 
   .panel {
     background: var(--bg-card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     padding: 22px;
     display: flex;
     flex-direction: column;
     gap: 16px;
+    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65);
+    min-inline-size: 0;
   }
 
   .panel h2 {
@@ -201,7 +213,10 @@
     color: #03150E;
     font-weight: 800;
     font-size: 0.92rem;
+    transition: filter 0.18s ease, transform 0.18s ease;
   }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.65; cursor: wait; }
 
   .btn-secondary {
     min-block-size: 46px;
@@ -212,6 +227,13 @@
     color: var(--text-primary);
     font-weight: 600;
     font-size: 0.88rem;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+  }
+  .btn-secondary:hover { border-color: var(--accent-cyan); background: rgba(6, 182, 212, 0.08); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn-primary, .btn-secondary, .prob-fill { transition: none; }
+    .btn-primary:hover:not(:disabled) { transform: none; }
   }
 
   .error-msg {
@@ -445,10 +467,19 @@
 </div>
 
 <script>
+const textPrefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const form = document.getElementById('textAnalyzeForm');
 const textInput = document.getElementById('textInput');
 const inputError = document.getElementById('inputError');
 const analyzeBtn = document.getElementById('analyzeBtn');
+
+if (!textPrefersReducedMotion && window.gsap) {
+  const tl = window.gsap.timeline({ defaults: { ease: 'power3.out', clearProps: 'transform' } });
+  tl.from('header.topbar', { y: -12, opacity: 0, duration: 0.4 })
+    .from('.disclosure-banner', { y: 10, opacity: 0, duration: 0.35 }, '-=0.22')
+    .from('.workspace-grid > .panel', { y: 16, opacity: 0, duration: 0.42, stagger: 0.09 }, '-=0.2')
+    .from('section.panel:last-of-type', { y: 14, opacity: 0, duration: 0.38 }, '-=0.22');
+}
 
 function escHtml(str) {
   return String(str)
@@ -512,6 +543,12 @@ function renderResult(r) {
   document.getElementById('metaNegation').textContent = d.has_negation ? 'Detected' : 'None';
   document.getElementById('metaArchetype').textContent = d.archetype || 'standard';
   document.getElementById('metaValence').textContent = `${r.valence >= 0 ? '+' : ''}${r.valence} / ${r.stress_index}%`;
+
+  if (!textPrefersReducedMotion && window.gsap) {
+    window.gsap.fromTo('.result-hero', { y: 8, opacity: 0.7 }, { y: 0, opacity: 1, duration: 0.32, ease: 'power2.out', clearProps: 'transform' });
+    window.gsap.fromTo('#probBarsContainer .prob-row', { x: -8, opacity: 0 }, { x: 0, opacity: 1, duration: 0.28, stagger: 0.04, ease: 'power2.out', clearProps: 'transform' });
+    window.gsap.fromTo('.kv-list > .kv-item', { y: 8, opacity: 0 }, { y: 0, opacity: 1, duration: 0.28, stagger: 0.05, ease: 'power2.out', clearProps: 'transform' });
+  }
 }
 
 function renderHistory(items) {
