@@ -474,11 +474,14 @@ const inputError = document.getElementById('inputError');
 const analyzeBtn = document.getElementById('analyzeBtn');
 
 if (!textPrefersReducedMotion && window.gsap) {
-  const tl = window.gsap.timeline({ defaults: { ease: 'power3.out', clearProps: 'transform' } });
-  tl.from('header.topbar', { y: -12, opacity: 0, duration: 0.4 })
-    .from('.disclosure-banner', { y: 10, opacity: 0, duration: 0.35 }, '-=0.22')
-    .from('.workspace-grid > .panel', { y: 16, opacity: 0, duration: 0.42, stagger: 0.09 }, '-=0.2')
-    .from('section.panel:last-of-type', { y: 14, opacity: 0, duration: 0.38 }, '-=0.22');
+  window.gsap.from('header.topbar, .disclosure-banner, .workspace-grid > .panel, section.panel:last-of-type', {
+    y: 12,
+    opacity: 0,
+    duration: 0.32,
+    stagger: 0.04,
+    ease: 'power2.out',
+    clearProps: 'transform,opacity'
+  });
 }
 
 function escHtml(str) {

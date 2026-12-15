@@ -83,49 +83,54 @@
   /* Header */
   header.top-header {
     background: var(--bg-glass);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--border-glass);
     border-radius: var(--radius-lg);
-    padding: 16px 24px;
+    padding: 14px 20px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 14px;
     box-shadow: var(--shadow-soft);
   }
-  .brand-group { display: flex; align-items: center; gap: 14px; }
+  .brand-group { display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 100%; flex-wrap: wrap; }
   .brand-logo-hex {
-    width: 44px; height: 44px;
+    width: 42px; height: 42px; flex-shrink: 0;
     background: linear-gradient(135deg, #10B981, #06B6D4);
     border-radius: 12px;
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
   }
+  .brand-titles { min-width: 0; flex: 1 1 240px; }
   .brand-titles h1 {
-    font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em;
+    font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.25rem); font-weight: 800; letter-spacing: -0.02em;
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   }
   .model-pill {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
+    font-size: 0.70rem;
     background: rgba(16, 185, 129, 0.12);
-    color: #10B981;
+    color: #34D399;
     padding: 4px 10px;
     border-radius: 999px;
     border: 1px solid rgba(16, 185, 129, 0.35);
     font-weight: 600;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
-  .brand-titles p { color: var(--text-secondary); font-size: 0.84rem; margin-top: 3px; }
+  .brand-titles p { color: var(--text-secondary); font-size: 0.80rem; margin-top: 2px; }
 
-  .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
   .sys-badge {
-    display: flex; align-items: center; gap: 8px;
+    display: flex; align-items: center; gap: 7px;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.78rem; padding: 7px 12px;
+    font-size: 0.74rem; padding: 6px 11px;
     border-radius: var(--radius-sm);
-    background: rgba(15, 23, 42, 0.6);
+    background: rgba(8, 12, 22, 0.76);
     border: 1px solid var(--border-glass);
+    min-width: 0; max-width: 100%;
   }
   .pulse-dot {
     width: 8px; height: 8px; border-radius: 50%;
@@ -147,67 +152,357 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.78rem;
     cursor: pointer;
+    min-width: 0;
+    max-width: 100%;
+    text-overflow: ellipsis;
   }
+  select.profile-select { flex: 1 1 180px; width: min(100%, 340px); }
+  .pred-overview-grid > *, .main-stage-grid > * { min-width: 0; max-width: 100%; }
+  .pred-readout { min-width: 0 !important; }
+  .intelligence-sidebar { min-width: 0; max-width: 100%; }
 
   /* Tab Controls */
   .view-nav {
-    display: flex; gap: 10px; border-bottom: 1px solid var(--border-glass); padding-bottom: 8px; flex-wrap: wrap;
+    display: flex; gap: 6px; border-bottom: 1px solid var(--border-glass); padding-bottom: 10px; flex-wrap: wrap;
   }
   .view-tab {
     background: transparent; color: var(--text-secondary);
     border: 1px solid transparent; border-radius: var(--radius-sm);
-    padding: 10px 18px; font-family: inherit; font-size: 0.88rem; font-weight: 700;
-    cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; gap: 8px;
-    text-decoration: none;
+    padding: 8px 14px; font-family: inherit; font-size: 0.83rem; font-weight: 700;
+    cursor: pointer; transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+    display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
   }
-  .view-tab:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); }
+  .view-tab:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
   .view-tab.active {
-    background: var(--bg-surface-elevated); color: #10B981;
-    border-color: rgba(16, 185, 129, 0.35); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    background: rgba(16, 185, 129, 0.12); color: #34D399;
+    border-color: rgba(16, 185, 129, 0.38); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  }
+
+  /* Primary Prediction Intelligence + KPI Overview Row */
+  .pred-overview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr);
+    gap: 18px;
+    align-items: stretch;
+  }
+  @media (max-width: 1120px) {
+    .pred-overview-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .pred-gauge-card {
+    background: linear-gradient(145deg, rgba(14, 22, 38, 0.90), rgba(8, 13, 24, 0.86));
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: var(--shadow-soft);
+    min-width: 0;
+  }
+
+  .pred-gauge-main {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .conf-ring-wrap {
+    position: relative;
+    width: 142px;
+    height: 142px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  .conf-ring-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .conf-ring-track {
+    fill: rgba(7, 10, 18, 0.72);
+    stroke: rgba(255, 255, 255, 0.08);
+    stroke-width: 9;
+  }
+
+  .conf-ring-fill {
+    fill: none;
+    stroke: #10B981;
+    stroke-width: 9;
+    stroke-linecap: round;
+    stroke-dasharray: 351.86;
+    stroke-dashoffset: 351.86;
+    transition: stroke-dashoffset 0.35s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease;
+  }
+
+  .conf-ring-center {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .pred-readout {
+    flex: 1;
+    min-width: 190px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .pred-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.70rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pred-status-pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.68rem;
+    background: rgba(148, 163, 184, 0.14);
+    color: #CBD5E1;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+  }
+
+  .pred-hero-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .pred-hero-emotion {
+    font-size: clamp(1.55rem, 1.3rem + 0.8vw, 2.05rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #F8FAFC;
+  }
+
+  .pred-hero-conf {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--accent-emerald);
+  }
+
+  .uncertain-alert-strip {
+    display: none;
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(6, 182, 212, 0.42);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: #A5F3FC;
+    line-height: 1.45;
+  }
+
+  /* Explicit Raw vs Smoothed Comparison Strip */
+  .raw-smooth-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+  }
+  @media (max-width: 620px) {
+    .raw-smooth-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .rs-tile {
+    background: rgba(7, 11, 19, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .rs-lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    letter-spacing: 0.06em;
+  }
+
+  .rs-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .divergence-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.10);
+    color: #34D399;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    white-space: nowrap;
+    text-align: center;
+  }
+  .divergence-pill.divergent {
+    background: rgba(245, 158, 11, 0.14);
+    color: #FBBF24;
+    border-color: rgba(245, 158, 11, 0.45);
+  }
+
+  .right-summary-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
   }
 
   /* KPI Overview Cards */
-  .kpi-deck { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-  @media(max-width: 1024px) { .kpi-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kpi-deck { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   @media(max-width: 640px) { .kpi-deck { grid-template-columns: minmax(0, 1fr); } }
   .kpi-card {
-    background: var(--bg-glass); backdrop-filter: blur(14px);
-    border: 1px solid var(--border-glass); border-radius: var(--radius-md);
-    padding: 16px 20px; display: flex; flex-direction: column; justify-content: space-between;
+    background: var(--bg-glass);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     box-shadow: var(--shadow-soft);
-    min-width: 0; max-width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 3px;
+    block-size: 100%;
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.7), rgba(6, 182, 212, 0.35));
+    opacity: 0.7;
   }
   .kpi-header {
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    color: var(--text-tertiary); font-size: 0.76rem; font-weight: 700;
+    color: var(--text-tertiary); font-size: 0.72rem; font-weight: 700;
     text-transform: uppercase; letter-spacing: 0.06em;
   }
-  .kpi-value-row { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; min-width: 0; }
-  .kpi-hero-val { font-family: 'JetBrains Mono', monospace; font-size: 1.55rem; font-weight: 800; color: #fff; overflow-wrap: anywhere; }
-  .kpi-meta { font-size: 0.78rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+  .kpi-value-row { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; min-width: 0; }
+  .kpi-hero-val { font-family: 'JetBrains Mono', monospace; font-size: 1.48rem; font-weight: 800; color: #fff; overflow-wrap: anywhere; }
+  .kpi-meta { font-size: 0.75rem; color: var(--text-secondary); overflow-wrap: anywhere; }
 
   /* Main 2-Col Viewport */
-  .main-stage-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 390px); gap: 20px; align-items: start; }
+  .main-stage-grid { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 430px); gap: 20px; align-items: start; }
   @media(max-width: 1100px) { .main-stage-grid { grid-template-columns: minmax(0, 1fr); } }
 
   .stage-viewport-card, .glass-section-card {
     background: var(--bg-glass); backdrop-filter: blur(16px);
     border: 1px solid var(--border-glass); border-radius: var(--radius-lg);
-    padding: 20px; display: flex; flex-direction: column; gap: 16px;
+    padding: 18px; display: flex; flex-direction: column; gap: 14px;
     box-shadow: var(--shadow-soft);
     min-width: 0; max-width: 100%;
   }
 
-  .video-container {
-    position: relative; width: 100%; aspect-ratio: 16/9; max-height: 68vh; background: #000;
-    border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-glass);
+  .stage-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
   }
+
+  .stage-mode-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--text-secondary);
+    font-weight: 700;
+  }
+
+  .stage-mode-badge.live {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.42);
+    color: #34D399;
+  }
+
+  .video-container {
+    position: relative; width: 100%; aspect-ratio: 16/9; max-height: 68dvh; background: #050810;
+    border-radius: var(--radius-md); overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.08);
+  }
+  .viewfinder-corner {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    z-index: 4;
+    pointer-events: none;
+    border-color: rgba(6, 182, 212, 0.55);
+    border-style: solid;
+  }
+  .vf-tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; border-top-left-radius: 4px; }
+  .vf-tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; border-top-right-radius: 4px; }
+  .vf-bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; border-bottom-left-radius: 4px; }
+  .vf-br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; border-bottom-right-radius: 4px; }
+
+  .cam-scan-line {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    top: 12%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(6, 182, 212, 0.8), transparent);
+    z-index: 3;
+    pointer-events: none;
+    display: none;
+    animation: camAcquireScan 2.6s ease-in-out infinite;
+  }
+  @keyframes camAcquireScan {
+    0%, 100% { transform: translateY(0); opacity: 0.25; }
+    50% { transform: translateY(220px); opacity: 0.9; }
+  }
+
   video#webcamVideo { width: 100%; height: 100%; object-fit: contain; display: block; transform: scaleX(-1); }
-  canvas#hudCanvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  canvas#hudCanvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; z-index: 2; }
   .cam-placeholder-overlay {
-    position: absolute; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 14px; color: var(--text-secondary);
-    background: radial-gradient(circle at center, #101726, #07090E);
+    position: absolute; inset: 0; display: flex; flex-direction: column; z-index: 3;
+    align-items: center; justify-content: center; gap: 12px; color: var(--text-secondary);
+    padding: 20px; text-align: center;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.08) 0%, transparent 55%),
+      radial-gradient(circle at center, #0E1525, #050810);
   }
 
   /* Session Progress Bar */
@@ -255,18 +550,69 @@
   .side-panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
   .side-panel-header h3 { font-size: 0.84rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
 
+  .emotion-spectrum-list { display: flex; flex-direction: column; gap: 9px; }
+  .spectrum-item {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: rgba(7, 11, 19, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .spectrum-item.is-leading {
+    background: rgba(16, 185, 129, 0.08);
+    border-color: rgba(16, 185, 129, 0.36);
+  }
+  .spectrum-info { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; font-weight: 700; gap: 8px; }
+  .spectrum-label-wrap { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .spectrum-rank-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.16);
+    color: #34D399;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    display: none;
+  }
+  .spectrum-item.is-leading .spectrum-rank-tag { display: inline-block; }
+  .spectrum-channel-track { width: 100%; height: 11px; background: rgba(255, 255, 255, 0.07); border-radius: 999px; overflow: hidden; }
+  .spectrum-channel-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  /* Technical ROI Inspection Scopes */
+  .roi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .roi-scope-box {
+    background: #060A12;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .roi-scope-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; color: var(--text-tertiary);
+  }
   .face-crop-display {
-    width: 100%; height: 170px; background: #090D14; border-radius: var(--radius-sm);
-    border: 1px solid var(--border-glass); display: flex; align-items: center; justify-content: center; overflow: hidden;
+    width: 100%; height: 132px; background: #04070D; border-radius: 8px;
+    border: 1px dashed rgba(255, 255, 255, 0.10); display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
   .face-crop-display img { max-width: 100%; max-height: 100%; object-fit: contain; }
-  .crop-empty-msg { font-size: 0.82rem; color: var(--text-tertiary); font-family: 'JetBrains Mono', monospace; }
-
-  .emotion-spectrum-list { display: flex; flex-direction: column; gap: 10px; }
-  .spectrum-item { display: flex; flex-direction: column; gap: 4px; }
-  .spectrum-info { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 600; }
-  .spectrum-channel-track { width: 100%; height: 7px; background: rgba(255, 255, 255, 0.06); border-radius: 999px; overflow: hidden; }
-  .spectrum-channel-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.25s ease; }
+  .crop-empty-msg { font-size: 0.74rem; color: var(--text-tertiary); font-family: 'JetBrains Mono', monospace; text-align: center; padding: 6px; }
+  details.roi-adv-drawer {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px;
+    padding: 7px 10px;
+    background: rgba(7, 11, 19, 0.65);
+    font-size: 0.72rem;
+  }
+  details.roi-adv-drawer summary {
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
 
   .telemetry-grid { display: flex; flex-direction: column; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
   .telemetry-item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.04); }
@@ -321,8 +667,8 @@
   .matrix-cell.hit { background: rgba(16, 185, 129, 0.20); color: #10B981; font-weight: 700; border-color: rgba(16, 185, 129, 0.4); }
 
   @media (prefers-reduced-motion: reduce) {
-    .pulse-dot { animation: none; }
-    button.action-btn, .view-tab, .meter-bar, .spectrum-channel-fill { transition: none; }
+    .pulse-dot, .cam-scan-line { animation: none; }
+    .conf-ring-fill, button.action-btn, .view-tab, .meter-bar, .spectrum-channel-fill { transition: none; }
     button.action-btn:hover:not(:disabled) { transform: none; }
   }
 
@@ -402,86 +748,152 @@
     <a class="view-tab" href="/test_classifier_diagnostics.html">Saved Crops Testing Utility &rarr;</a>
   </div>
 
-  <!-- KPI Deck -->
-  <div class="kpi-deck">
-    <div class="kpi-card">
-      <div class="kpi-header">
-        <span>Active Facial Expression</span>
-        <span id="kpiEmojiIcon" style="font-size:1.3rem">😐</span>
-      </div>
-      <div class="kpi-value-row">
-        <span class="kpi-hero-val" id="kpiActiveEmotion" style="color:#94A3B8">Waiting...</span>
-      </div>
-      <div class="kpi-meta" id="kpiAUDescription">Raw: -- | Smoothed: -- | Margin Δ: --</div>
-      <div class="kpi-meta" id="kpiUncertaintyStatus" style="color:#06B6D4; margin-top:2px;">Status: Standby</div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-header">
-        <span>Inference Confidence</span>
-        <span id="kpiCropDims" style="font-family:'JetBrains Mono',monospace;color:#06B6D4">Crop: --</span>
-      </div>
-      <div class="kpi-value-row">
-        <span class="kpi-hero-val" id="kpiConfidenceVal">0.0%</span>
-      </div>
-      <div class="kpi-meta" id="kpiRawConfMeta">Raw Conf: --% | Smoothed Conf: --%</div>
-      <div class="kpi-meta" id="kpiConfSub">Lifetime Success: 0 | Failed: 0</div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-header">
-        <span>Pipeline Latency &amp; Throughput</span>
-        <span id="kpiActualFps" style="font-family:'JetBrains Mono',monospace;color:#10B981">-- FPS</span>
-      </div>
-      <div class="kpi-value-row">
-        <span class="kpi-hero-val" id="kpiTotalLatencyVal">-- ms</span>
-      </div>
-      <div class="kpi-meta" id="kpiLatencyBreakdown">Last Frame: YOLO -- | Emotion --</div>
-      <div class="kpi-meta" id="kpiLatencyPercentiles" style="color:var(--text-tertiary)">Mean -- | Med -- | p95 -- | Cls/s --</div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-header">
-        <span>Session Progress</span>
-        <span id="sessionDurationBadge" style="font-family:'JetBrains Mono',monospace;color:#10B981">60s TARGET</span>
-      </div>
-      <div class="kpi-value-row">
-        <span class="kpi-hero-val" id="kpiSessionTimer">00:00</span>
-      </div>
-      <div class="kpi-meta" id="kpiSessionSamplesCount">0 session predictions (IDLE — click Start Session)</div>
-    </div>
-  </div>
-
   <!-- ============================================================ -->
-  <!-- TAB 1: LIVE WEBCAM + LIVE DIAGNOSTICS + CONTROLLED TESTING   -->
+  <!-- TAB 1: LIVE WEBCAM + PREDICTION INTELLIGENCE WORKSPACE       -->
   <!-- ============================================================ -->
-  <div id="viewLiveSection">
-    <div class="main-stage-grid">
-      <!-- Left Video Stage -->
-      <div class="stage-viewport-card">
-        <div class="video-container">
-          <video id="webcamVideo" autoplay playsinline muted></video>
-          <canvas id="hudCanvas"></canvas>
-          <div class="cam-placeholder-overlay" id="camPlaceholder">
-            <p id="camPlaceholderText">Camera feed inactive. Click <strong>Start Camera</strong> below to begin live analysis.</p>
-            <p id="camErrorHint" style="color:#F59E0B;font-size:0.82rem;max-width:520px;text-align:center;display:none;"></p>
+  <div id="viewLiveSection" style="display:flex;flex-direction:column;gap:18px;">
+    <!-- Prediction Gauge + KPI & Session Deck -->
+    <div class="pred-overview-grid">
+      <!-- Prominent Current Expression & Circular Confidence Ring -->
+      <section class="pred-gauge-card" aria-labelledby="predGaugeTitle">
+        <div class="pred-kicker">
+          <span id="predGaugeTitle">LIVE PREDICTION INTELLIGENCE</span>
+          <span class="pred-status-pill" id="predStatusPill">STANDBY</span>
+        </div>
+
+        <div class="pred-gauge-main">
+          <div class="conf-ring-wrap" aria-label="Prediction confidence gauge">
+            <svg class="conf-ring-svg" viewBox="0 0 132 132">
+              <circle class="conf-ring-track" cx="66" cy="66" r="56"></circle>
+              <circle class="conf-ring-fill" id="confRingCircle" cx="66" cy="66" r="56"></circle>
+            </svg>
+            <div class="conf-ring-center">
+              <div id="predGaugeIconBox" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="pred-readout">
+            <div class="pred-hero-title-row">
+              <h2 class="pred-hero-emotion" id="predHeroEmotion">Awaiting Face</h2>
+              <span class="pred-hero-conf" id="predHeroConfPct">0.0%</span>
+            </div>
+            <div class="kpi-meta" id="predHeroAU">Confidence reflects softmax output, not ground-truth accuracy.</div>
+            <div class="uncertain-alert-strip" id="uncertainDetailBanner" role="status">
+              Low decision margin — prediction marked Uncertain.
+            </div>
           </div>
         </div>
 
-        <!-- Session Progress -->
+        <!-- Explicit Raw vs EMA Smoothed Comparison -->
+        <div class="raw-smooth-grid" aria-label="Raw versus smoothed model predictions">
+          <div class="rs-tile">
+            <span id="rawPredIcon" aria-hidden="true"></span>
+            <div style="min-width:0;">
+              <div class="rs-lbl">Raw Frame Prediction</div>
+              <div class="rs-val" id="rawPredLabel">--</div>
+              <div class="rs-lbl" id="rawPredPct" style="color:var(--text-secondary);">--%</div>
+            </div>
+          </div>
+          <div class="rs-tile">
+            <span id="smoothPredIcon" aria-hidden="true"></span>
+            <div style="min-width:0;">
+              <div class="rs-lbl">EMA Smoothed Output</div>
+              <div class="rs-val" id="smoothPredLabel">--</div>
+              <div class="rs-lbl" id="smoothPredPct" style="color:var(--text-secondary);">--%</div>
+            </div>
+          </div>
+          <span class="divergence-pill" id="divergencePill">SYNCED</span>
+        </div>
+      </section>
+
+      <!-- Right: 2x2 KPI Deck + Session Progress -->
+      <div class="right-summary-col">
+        <div class="kpi-deck">
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span>Active Facial Expression</span>
+              <span id="kpiEmojiIcon" style="display:inline-flex;align-items:center;"></span>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-hero-val" id="kpiActiveEmotion" style="color:#94A3B8">Waiting...</span>
+            </div>
+            <div class="kpi-meta" id="kpiAUDescription">Raw: -- | Smoothed: -- | Top-2 Δ: --</div>
+            <div class="kpi-meta" id="kpiUncertaintyStatus" style="color:#06B6D4; margin-top:2px;">Status: Standby</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span>Inference Confidence</span>
+              <span id="kpiCropDims" style="font-family:'JetBrains Mono',monospace;color:#06B6D4">Crop: --</span>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-hero-val" id="kpiConfidenceVal">0.0%</span>
+            </div>
+            <div class="kpi-meta" id="kpiRawConfMeta">Raw Conf: --% | Smoothed Conf: --%</div>
+            <div class="kpi-meta" id="kpiConfSub">Lifetime Success: 0 | Failed: 0</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span>Pipeline Latency &amp; FPS</span>
+              <span id="kpiActualFps" style="font-family:'JetBrains Mono',monospace;color:#10B981">-- FPS</span>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-hero-val" id="kpiTotalLatencyVal">-- ms</span>
+            </div>
+            <div class="kpi-meta" id="kpiLatencyBreakdown">Last Frame: YOLO -- | Emotion --</div>
+            <div class="kpi-meta" id="kpiLatencyPercentiles" style="color:var(--text-tertiary)">Med -- | p95 -- | Cls/s --</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span>Session Progress</span>
+              <span id="sessionDurationBadge" style="font-family:'JetBrains Mono',monospace;color:#10B981">60s TARGET</span>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-hero-val" id="kpiSessionTimer">00:00</span>
+            </div>
+            <div class="kpi-meta" id="kpiSessionSamplesCount">0 session predictions (IDLE — click Start Session)</div>
+          </div>
+        </div>
+
         <div class="session-meter-wrap">
-          <div class="session-meter-labels">
+          <div class="session-meter-labels" style="flex-wrap:wrap;gap:8px;">
             <span id="sessionStatusText" style="color:var(--text-secondary)">SESSION: STANDBY</span>
+            <span id="sessionElapsedText" style="color:var(--text-secondary)">ELAPSED: 0.0s</span>
             <span id="sessionRemainingText" style="color:#10B981">REMAINING: 60.0s</span>
           </div>
           <div class="meter-track"><div class="meter-bar" id="sessionProgressBar"></div></div>
         </div>
+      </div>
+    </div>
 
-        <!-- Chronological Timeline -->
-        <div class="timeline-ribbon">
-          <span class="timeline-label">Expression Log:</span>
-          <div class="timeline-chips" id="timelineChipsContainer">
-            <span style="font-size:0.75rem; color:var(--text-tertiary)">Expressions will stream dynamically as detected...</span>
+    <div class="main-stage-grid">
+      <!-- Left Video Stage -->
+      <div class="stage-viewport-card">
+        <div class="stage-topbar">
+          <span class="stage-mode-badge" id="stageTrackingPill">● CAMERA STANDBY</span>
+          <span style="color:var(--text-tertiary);" id="stageRoiSpec">YOLO11n-face + 0.73×0.73 ROI • 160×160 RGB</span>
+          <span style="color:#10B981;font-weight:700;" id="stageFpsPill">-- FPS</span>
+        </div>
+
+        <div class="video-container">
+          <div class="viewfinder-corner vf-tl" aria-hidden="true"></div>
+          <div class="viewfinder-corner vf-tr" aria-hidden="true"></div>
+          <div class="viewfinder-corner vf-bl" aria-hidden="true"></div>
+          <div class="viewfinder-corner vf-br" aria-hidden="true"></div>
+          <div class="cam-scan-line" id="camScanLine" aria-hidden="true"></div>
+          <video id="webcamVideo" autoplay playsinline muted></video>
+          <canvas id="hudCanvas"></canvas>
+          <div class="cam-placeholder-overlay" id="camPlaceholder">
+            <svg width="56" height="56" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <circle cx="32" cy="32" r="26" fill="rgba(16,185,129,0.08)" stroke="rgba(16,185,129,0.45)" stroke-width="2" stroke-dasharray="5 4"/>
+              <circle cx="32" cy="32" r="14" stroke="#06B6D4" stroke-width="2"/>
+              <circle cx="32" cy="32" r="5" fill="#10B981"/>
+              <path d="M12 20V14H18 M46 14H52V20 M12 44V50H18 M46 50H52V44" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <p id="camPlaceholderText">Camera feed inactive. Click <strong>Start Camera</strong> below to begin live facial expression analysis.</p>
+            <p id="camErrorHint" style="color:#F59E0B;font-size:0.82rem;max-width:520px;text-align:center;display:none;"></p>
           </div>
         </div>
 
@@ -500,47 +912,67 @@
           <div class="btn-cluster">
             <button class="action-btn btn-accent" id="sessionActionBtn" onclick="toggleSessionState()" disabled>▶ Start Session</button>
             <button class="action-btn btn-outline" onclick="resetActiveSession()">↺ Reset</button>
-            <button class="action-btn btn-outline" id="abCompareBtn" onclick="runLivePreprocessingABTest()" disabled>🔬 A/B/C Gamma Check</button>
-            <button class="action-btn btn-outline" id="viewReportBtn" onclick="openEvaluationModal()" style="display:none;color:#10B981;">📊 View Report</button>
+            <button class="action-btn btn-outline" id="abCompareBtn" onclick="runLivePreprocessingABTest()" disabled>A/B/C Gamma Check</button>
+            <button class="action-btn btn-outline" id="viewReportBtn" onclick="openEvaluationModal()" style="display:none;color:#10B981;">View Report</button>
+          </div>
+        </div>
+
+        <!-- Chronological Timeline -->
+        <div class="timeline-ribbon">
+          <span class="timeline-label">Expression Log:</span>
+          <div class="timeline-chips" id="timelineChipsContainer">
+            <span style="font-size:0.75rem; color:var(--text-tertiary)">Expressions will stream dynamically as detected...</span>
           </div>
         </div>
       </div>
 
-      <!-- Right Sidebar -->
+      <!-- Right Intelligence Sidebar -->
       <div class="intelligence-sidebar">
         <div class="side-glass-panel">
           <div class="side-panel-header">
-            <h3>YOLO Extracted Crop</h3>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <button class="action-btn btn-outline" id="inputDebugToggleBtn" onclick="toggleInputDiagCapture()" style="padding:3px 8px;font-size:0.68rem;">Input Debug: OFF</button>
-              <span id="sideCropShape" style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--text-tertiary)">--</span>
-            </div>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <div class="face-crop-display" style="flex:1;">
-              <span class="crop-empty-msg" id="cropPlaceholderMsg">Awaiting face acquisition</span>
-              <img id="faceThumbnail" style="display:none" alt="YOLO Face Crop" />
-            </div>
-            <div class="face-crop-display" id="modelInputWrap" style="flex:1; display:none; flex-direction:column; gap:2px; padding:4px;">
-              <span style="font-size:0.62rem; color:#06B6D4; font-family:'JetBrains Mono',monospace;">MODEL 160x160</span>
-              <img id="modelInputThumbnail" style="max-height:138px;" alt="Actual 160x160 Model Input" />
-            </div>
-          </div>
-          <div id="inputDebugSummary" style="display:none; margin-top:6px; font-family:'JetBrains Mono',monospace; font-size:0.70rem; color:var(--text-secondary);">--</div>
-        </div>
-
-        <div class="side-glass-panel">
-          <div class="side-panel-header">
             <h3>7-Emotion Probability Spectrum</h3>
-            <span id="sideProfileTag" style="font-size:0.72rem;color:#10B981">improved_v6</span>
+            <span id="sideProfileTag" style="font-family:'JetBrains Mono',monospace;font-size:0.70rem;color:#10B981">v7_crossdomain_finetuned</span>
           </div>
           <div class="emotion-spectrum-list" id="spectrumList"></div>
+        </div>
+
+        <div class="side-glass-panel" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="side-panel-header" style="margin-bottom:0;">
+            <h3>Facial ROI &amp; Model Input</h3>
+            <span id="sideCropShape" style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#06B6D4">Idle</span>
+          </div>
+
+          <div class="roi-grid">
+            <div class="roi-scope-box">
+              <div class="roi-scope-head"><span>YOLO ROI CROP</span><span>BGR</span></div>
+              <div class="face-crop-display">
+                <span class="crop-empty-msg" id="cropPlaceholderMsg">Awaiting face acquisition</span>
+                <img id="faceThumbnail" style="display:none" alt="YOLO Face Crop" />
+              </div>
+            </div>
+            <div class="roi-scope-box">
+              <div class="roi-scope-head"><span>TENSOR INPUT</span><span id="roiInputStatus">160×160</span></div>
+              <div class="face-crop-display" id="modelInputWrap" style="flex-direction:column;gap:2px;">
+                <span class="crop-empty-msg" id="modelInputPlaceholder">0.73×0.73 RGB [-1,1]</span>
+                <img id="modelInputThumbnail" style="display:none;max-height:118px;" alt="Actual 160x160 Model Input" />
+              </div>
+            </div>
+          </div>
+
+          <details class="roi-adv-drawer" id="roiAdvancedDetails">
+            <summary>Advanced ROI &amp; Preprocessing Debug</summary>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <button class="action-btn btn-outline" id="inputDebugToggleBtn" onclick="toggleInputDiagCapture()" style="padding:4px 10px;font-size:0.70rem;">Input Debug: OFF</button>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--text-tertiary);">Norm: (x/255 - 0.5) / 0.5</span>
+            </div>
+            <div id="inputDebugSummary" style="display:none; margin-top:8px; font-family:'JetBrains Mono',monospace; font-size:0.70rem; color:var(--text-secondary);">--</div>
+          </details>
         </div>
 
         <div class="side-glass-panel">
           <div class="side-panel-header">
             <h3>Performance Telemetry</h3>
-            <span style="font-size:0.72rem;color:#10B981" id="fpsLiveBadge">-- FPS</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#10B981" id="fpsLiveBadge">-- FPS</span>
           </div>
           <div class="telemetry-grid">
             <div class="telemetry-item"><span class="tel-key">YOLO (avg/med/p95):</span><span class="tel-val" id="telAvgYolo">-- ms</span></div>
@@ -997,16 +1429,115 @@
 <script>
 const EKMAN_CLASSES = ['Happy', 'Sad', 'Disgust', 'Surprise', 'Fear', 'Angry', 'Neutral'];
 
-const EMOTION_THEMES = {
-  'Happy':     { color: '#10B981', emoji: '😊', au: 'AU12 (Lip Corner Puller)' },
-  'Sad':       { color: '#3B82F6', emoji: '😢', au: 'AU1+AU4 (Inner Brow & Lowerer)' },
-  'Disgust':   { color: '#84CC16', emoji: '🤢', au: 'AU9 (Nose Wrinkler)' },
-  'Surprise':  { color: '#EC4899', emoji: '😲', au: 'AU1+AU2+AU5 (Brow & Lid Raiser)' },
-  'Fear':      { color: '#F59E0B', emoji: '😨', au: 'AU20 (Lip Stretcher)' },
-  'Angry':     { color: '#EF4444', emoji: '😠', au: 'AU4 (Brow Lowerer)' },
-  'Neutral':   { color: '#94A3B8', emoji: '😐', au: 'AU0 (Resting Baseline)' },
-  'Uncertain': { color: '#06B6D4', emoji: '🤔', au: 'Transition / Low Margin' }
+const EMOTION_COLORS = {
+  'Happy': '#10B981',
+  'Sad': '#3B82F6',
+  'Disgust': '#84CC16',
+  'Surprise': '#EC4899',
+  'Fear': '#F59E0B',
+  'Angry': '#EF4444',
+  'Neutral': '#94A3B8',
+  'Uncertain': '#06B6D4'
 };
+
+function getEmotionSvg(name, size = 20) {
+  const col = EMOTION_COLORS[name] || EMOTION_COLORS.Neutral;
+  if (name === 'Uncertain') {
+    // Dedicated uncertainty calibration ring symbol (distinct from the 7 emotion faces)
+    return `<svg class="sw-emo-svg" width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="24" cy="24" r="18" stroke-dasharray="6 5" fill="${col}" fill-opacity="0.10"/>
+      <path d="M18.5 19.5a5.5 5.5 0 0 1 10.6 2c0 3.2-5.1 4-5.1 6.8"/>
+      <circle cx="24" cy="34.2" r="1.7" fill="${col}" stroke="none"/>
+    </svg>`;
+  }
+  const features = {
+    // Happy: smiling crescent mouth, raised cheek curves & joyful eyes
+    'Happy': `
+      <path d="M14.5 20.5c1.5-2 3.8-2 5.3 0M28.2 20.5c1.5-2 3.8-2 5.3 0"/>
+      <path d="M12.5 26.5c1.6-.6 3-.2 3.8.6M35.5 26.5c-1.6-.6-3-.2-3.8.6" stroke-opacity="0.6"/>
+      <path d="M15.5 29c2.4 4.8 14.6 4.8 17 0"/>`,
+    // Sad: inner eyebrows raised and lowered mouth corners
+    'Sad': `
+      <path d="M13.5 18l5.8-2.6M34.5 18l-5.8-2.6"/>
+      <circle cx="17.8" cy="22.5" r="1.7" fill="${col}" stroke="none"/>
+      <circle cx="30.2" cy="22.5" r="1.7" fill="${col}" stroke="none"/>
+      <path d="M16.5 34c2.4-3.6 12.6-3.6 15 0"/>`,
+    // Disgust: wrinkled nose bridge & raised upper lip
+    'Disgust': `
+      <path d="M14 17.5l5.5 1.8M34 17.5l-5.5 1.8"/>
+      <path d="M15.5 22.2h4M28.5 22.2h4"/>
+      <path d="M21 25.5c1.6-1.5 4.4-1.5 6 0"/>
+      <path d="M16.5 32.5c2.2-2.6 5.2 0 7.5-1.5 2.3 1.5 5.3-1.1 7.5 1.5"/>`,
+    // Surprise: raised high brows, widened eyes & vertical O-mouth
+    'Surprise': `
+      <path d="M14 14.8c2-2 4.8-2 6.8 0M27.2 14.8c2-2 4.8-2 6.8 0"/>
+      <circle cx="17.5" cy="21.5" r="2.6"/>
+      <circle cx="30.5" cy="21.5" r="2.6"/>
+      <ellipse cx="24" cy="32" rx="3.8" ry="5"/>`,
+    // Fear: widened eyes with tense horizontal-angled brows & stretched mouth
+    'Fear': `
+      <path d="M13.8 16.5l5.6-1.5M34.2 16.5l-5.6-1.5"/>
+      <circle cx="17.5" cy="22" r="2.4"/>
+      <circle cx="30.5" cy="22" r="2.4"/>
+      <rect x="17" y="29.8" width="14" height="4.4" rx="2.2"/>`,
+    // Angry: sharply lowered V-brows & tense frown
+    'Angry': `
+      <path d="M13.8 15.8l6.8 3.6M34.2 15.8l-6.8 3.6"/>
+      <circle cx="18" cy="22.5" r="1.7" fill="${col}" stroke="none"/>
+      <circle cx="30" cy="22.5" r="1.7" fill="${col}" stroke="none"/>
+      <path d="M16.8 33c2.5-2.6 11.9-2.6 14.4 0"/>`,
+    // Neutral: calm level brows, even eyes & relaxed flat mouth
+    'Neutral': `
+      <path d="M14.5 17h6M27.5 17h6"/>
+      <circle cx="17.8" cy="22" r="1.7" fill="${col}" stroke="none"/>
+      <circle cx="30.2" cy="22" r="1.7" fill="${col}" stroke="none"/>
+      <line x1="17.5" y1="31" x2="30.5" y2="31"/>`
+  };
+  return `<svg class="sw-emo-svg" width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="24" cy="24" r="18" fill="${col}" fill-opacity="0.11"/>
+    ${features[name] || features.Neutral}
+  </svg>`;
+}
+
+function drawEmotionCanvasEmblem(ctx, em, isUnc, cx, cy, r, col) {
+  ctx.save();
+  ctx.strokeStyle = col;
+  ctx.fillStyle = col;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (isUnc) ctx.setLineDash([3, 3]);
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (isUnc) {
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.28, 0, Math.PI * 2); ctx.fill();
+  } else if (em === 'Happy') {
+    ctx.beginPath(); ctx.arc(cx, cy + 1, r * 0.52, 0.2, Math.PI - 0.2); ctx.stroke();
+  } else if (em === 'Sad' || em === 'Angry') {
+    ctx.beginPath(); ctx.arc(cx, cy + r * 0.55, r * 0.45, Math.PI + 0.25, -0.25); ctx.stroke();
+  } else if (em === 'Surprise') {
+    ctx.beginPath(); ctx.arc(cx, cy + 2, r * 0.34, 0, Math.PI * 2); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy + 2); ctx.lineTo(cx + r * 0.45, cy + 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+const EMOTION_THEMES = {
+  'Happy':     { color: EMOTION_COLORS.Happy,     emoji: getEmotionSvg('Happy', 18),     iconSvg: (s = 18) => getEmotionSvg('Happy', s),     au: 'AU12 (Lip Corner Puller)' },
+  'Sad':       { color: EMOTION_COLORS.Sad,       emoji: getEmotionSvg('Sad', 18),       iconSvg: (s = 18) => getEmotionSvg('Sad', s),       au: 'AU1+AU4 (Inner Brow & Lowerer)' },
+  'Disgust':   { color: EMOTION_COLORS.Disgust,   emoji: getEmotionSvg('Disgust', 18),   iconSvg: (s = 18) => getEmotionSvg('Disgust', s),   au: 'AU9 (Nose Wrinkler)' },
+  'Surprise':  { color: EMOTION_COLORS.Surprise,  emoji: getEmotionSvg('Surprise', 18),  iconSvg: (s = 18) => getEmotionSvg('Surprise', s),  au: 'AU1+AU2+AU5 (Brow & Lid Raiser)' },
+  'Fear':      { color: EMOTION_COLORS.Fear,      emoji: getEmotionSvg('Fear', 18),      iconSvg: (s = 18) => getEmotionSvg('Fear', s),      au: 'AU20 (Lip Stretcher)' },
+  'Angry':     { color: EMOTION_COLORS.Angry,     emoji: getEmotionSvg('Angry', 18),     iconSvg: (s = 18) => getEmotionSvg('Angry', s),     au: 'AU4 (Brow Lowerer)' },
+  'Neutral':   { color: EMOTION_COLORS.Neutral,   emoji: getEmotionSvg('Neutral', 18),   iconSvg: (s = 18) => getEmotionSvg('Neutral', s),   au: 'AU0 (Resting Baseline)' },
+  'Uncertain': { color: EMOTION_COLORS.Uncertain, emoji: getEmotionSvg('Uncertain', 18), iconSvg: (s = 18) => getEmotionSvg('Uncertain', s), au: 'Transition / Low Margin' }
+};
+
+document.getElementById('kpiEmojiIcon').innerHTML = EMOTION_THEMES.Neutral.iconSvg(22);
+document.getElementById('predGaugeIconBox').innerHTML = EMOTION_THEMES.Neutral.iconSvg(56);
+document.getElementById('rawPredIcon').innerHTML = EMOTION_THEMES.Neutral.iconSvg(22);
+document.getElementById('smoothPredIcon').innerHTML = EMOTION_THEMES.Neutral.iconSvg(22);
 
 const AUTHENTIC_SAMPLES = [
   { id: 's1', filename: 'test_photos/WIN_20260901_17_11_36_Pro.jpg', title: 'Sample #1: Brow Furrow / Stern Focus', au: 'AU4 (Brow Lowerer)' },
@@ -1085,19 +1616,26 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', () => logLayoutScaling('visualViewport'));
 }
 
-function buildSpectrumUI() {
+function buildSpectrumUI(ordered = EKMAN_CLASSES, probsMap = null) {
   const container = document.getElementById('spectrumList');
+  if (!container) return;
   container.innerHTML = '';
-  EKMAN_CLASSES.forEach(c => {
+  ordered.forEach((c, idx) => {
     const theme = EMOTION_THEMES[c];
+    const p = probsMap ? (probsMap[c] || 0) : 0;
+    const isTop = Boolean(probsMap && idx === 0 && p > 0);
     container.innerHTML += `
-      <div class="spectrum-item">
+      <div class="spectrum-item ${isTop ? 'is-leading' : ''}" id="specRow_${c}" data-emotion="${c}">
         <div class="spectrum-info">
-          <span style="color:var(--text-secondary)">${theme.emoji} ${c}</span>
-          <span id="specPct_${c}" style="font-family:'JetBrains Mono',monospace;color:#fff">0.0%</span>
+          <span class="spectrum-label-wrap" style="color:${isTop ? '#F8FAFC' : 'var(--text-secondary)'}">
+            ${theme.iconSvg(22)}
+            <span>${c}</span>
+            <span class="spectrum-rank-tag">#1 LEADING</span>
+          </span>
+          <span id="specPct_${c}" style="font-family:'JetBrains Mono',monospace;color:${isTop ? theme.color : '#F8FAFC'}">${(p * 100).toFixed(1)}%</span>
         </div>
         <div class="spectrum-channel-track">
-          <div class="spectrum-channel-fill" id="specBar_${c}" style="background:${theme.color}"></div>
+          <div class="spectrum-channel-fill" id="specBar_${c}" style="width:${(p * 100).toFixed(2)}%;background:linear-gradient(90deg, ${theme.color}, ${theme.color}CC)"></div>
         </div>
       </div>
     `;
@@ -1106,13 +1644,17 @@ function buildSpectrumUI() {
 buildSpectrumUI();
 
 const facePrefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lastHeroGaugeEmotion = null;
 function initFacePageAnimations() {
   if (facePrefersReducedMotion || !window.gsap) return;
-  const tl = window.gsap.timeline({ defaults: { ease: 'power3.out', clearProps: 'transform' } });
-  tl.from('header.top-header', { y: -12, opacity: 0, duration: 0.42 })
-    .from('.view-nav', { y: 10, opacity: 0, duration: 0.35 }, '-=0.22')
-    .from('.kpi-deck > .kpi-card', { y: 14, opacity: 0, duration: 0.4, stagger: 0.06 }, '-=0.2')
-    .from('#viewLiveSection', { y: 14, opacity: 0, duration: 0.42 }, '-=0.24');
+  window.gsap.from('header.top-header, .view-nav, .pred-gauge-card, .kpi-deck > .kpi-card, .main-stage-grid > *', {
+    y: 12,
+    opacity: 0,
+    duration: 0.35,
+    stagger: 0.03,
+    ease: 'power2.out',
+    clearProps: 'transform,opacity'
+  });
 }
 
 function switchMainTab(tab) {
@@ -1313,6 +1855,10 @@ async function startCamera() {
 
     isCamActive = true;
     document.getElementById('camPlaceholder').style.display = 'none';
+    const trackPill = document.getElementById('stageTrackingPill');
+    if (trackPill) { trackPill.textContent = '● TRACKING LIVE'; trackPill.classList.add('live'); }
+    const scanLine = document.getElementById('camScanLine');
+    if (scanLine) scanLine.style.display = 'block';
     startBtn.disabled = true;
     document.getElementById('stopCamBtn').disabled = false;
     document.getElementById('sessionActionBtn').disabled = false;
@@ -1346,6 +1892,16 @@ function stopCamera() {
   document.getElementById('abCompareBtn').disabled = true;
   document.getElementById('cropPlaceholderMsg').style.display = 'block';
   document.getElementById('faceThumbnail').style.display = 'none';
+  const miThumb = document.getElementById('modelInputThumbnail');
+  const miEmpty = document.getElementById('modelInputPlaceholder');
+  if (miThumb) miThumb.style.display = 'none';
+  if (miEmpty) miEmpty.style.display = 'block';
+  const trackPill = document.getElementById('stageTrackingPill');
+  if (trackPill) { trackPill.textContent = '● CAMERA STANDBY'; trackPill.classList.remove('live'); }
+  const scanLine = document.getElementById('camScanLine');
+  if (scanLine) scanLine.style.display = 'none';
+  const stageFps = document.getElementById('stageFpsPill');
+  if (stageFps) stageFps.textContent = '-- FPS';
   lerpBox = null;
 }
 
@@ -1531,9 +2087,17 @@ function drawSciFiHUD(data, updateDom = true) {
     if (updateDom) {
       document.getElementById('cropPlaceholderMsg').style.display = 'block';
       document.getElementById('faceThumbnail').style.display = 'none';
+      document.getElementById('sideCropShape').textContent = 'Searching...';
+      const scanLine = document.getElementById('camScanLine');
+      if (scanLine && isCamActive) scanLine.style.display = 'block';
     }
     lerpBox = null;
     return;
+  }
+
+  if (updateDom) {
+    const scanLine = document.getElementById('camScanLine');
+    if (scanLine) scanLine.style.display = 'none';
   }
 
   const scaleX = hudCanvas.width / 640;
@@ -1563,7 +2127,7 @@ function drawSciFiHUD(data, updateDom = true) {
     const isUnc = Boolean(f.is_uncertain);
     const col = isUnc ? '#06B6D4' : theme.color;
 
-    hudCtx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    hudCtx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
     hudCtx.lineWidth = 1.0;
     hudCtx.strokeRect(x1, y1, fw, fh);
 
@@ -1576,19 +2140,20 @@ function drawSciFiHUD(data, updateDom = true) {
 
     const pct = Math.round(f.confidence * 100);
     const badgeText = isUnc
-      ? `🤔 UNCERTAIN (${em.toUpperCase()} ${pct}% | Δ${((f.top2_margin||0)*100).toFixed(0)}%)`
-      : `${theme.emoji}  ${em.toUpperCase()}  ${pct}%`;
-    hudCtx.font = '700 15px "Plus Jakarta Sans", sans-serif';
-    const badgeW = hudCtx.measureText(badgeText).width + 26;
+      ? `UNCERTAIN (${em.toUpperCase()} ${pct}% | Δ${((f.top2_margin||0)*100).toFixed(0)}%)`
+      : `${em.toUpperCase()}  ${pct}%`;
+    hudCtx.font = '700 14px "Plus Jakarta Sans", sans-serif';
+    const badgeW = hudCtx.measureText(badgeText).width + 44;
     const badgeH = 34;
     const badgeX = Math.max(10, Math.min(hudCanvas.width - badgeW - 10, x1 + (fw - badgeW) / 2));
     const badgeY = Math.max(10, y1 - badgeH - 10);
 
-    hudCtx.fillStyle = 'rgba(10, 15, 24, 0.88)';
-    hudCtx.beginPath(); hudCtx.roundRect(badgeX, badgeY, badgeW, badgeH, 8); hudCtx.fill();
+    hudCtx.fillStyle = 'rgba(8, 12, 22, 0.90)';
+    hudCtx.beginPath(); hudCtx.roundRect(badgeX, badgeY, badgeW, badgeH, 9); hudCtx.fill();
     hudCtx.strokeStyle = col; hudCtx.lineWidth = 1.5; hudCtx.stroke();
+    drawEmotionCanvasEmblem(hudCtx, em, isUnc, badgeX + 18, badgeY + 17, 8.5, col);
     hudCtx.fillStyle = '#FFFFFF';
-    hudCtx.fillText(badgeText, badgeX + 13, badgeY + 22);
+    hudCtx.fillText(badgeText, badgeX + 33, badgeY + 22);
 
     if (!updateDom) return;
 
@@ -1598,8 +2163,10 @@ function drawSciFiHUD(data, updateDom = true) {
       img.src = f.crop_thumb; img.style.display = 'block';
       document.getElementById('sideCropShape').textContent = f.crop_dimensions || '--';
       if (f.model_input_thumb) {
-        document.getElementById('modelInputWrap').style.display = 'flex';
-        document.getElementById('modelInputThumbnail').src = f.model_input_thumb;
+        const miThumb = document.getElementById('modelInputThumbnail');
+        const miEmpty = document.getElementById('modelInputPlaceholder');
+        if (miEmpty) miEmpty.style.display = 'none';
+        if (miThumb) { miThumb.src = f.model_input_thumb; miThumb.style.display = 'block'; }
         const secStr = f.second_emotion ? `2nd: ${f.second_emotion} (${((f.second_confidence||0)*100).toFixed(1)}%)` : '';
         const trimStr = f.preprocessing_config?.trim_fractions ? `ROI: ${f.preprocessing_config.trim_fractions.join('x')}` : '';
         const sumEl = document.getElementById('inputDebugSummary');
@@ -1614,9 +2181,68 @@ function drawSciFiHUD(data, updateDom = true) {
     const marginPct = typeof f.top2_margin === 'number' ? (f.top2_margin * 100).toFixed(1) : '--';
     const uncText = f.uncertainty_status || (isUnc ? 'Uncertain' : 'Confident');
 
+    // Update Primary Prediction Intelligence Gauge & Confidence Ring
+    const ring = document.getElementById('confRingCircle');
+    if (ring) {
+      const circ = 351.86;
+      const frac = Math.min(1, Math.max(0, Number(f.confidence) || 0));
+      ring.style.strokeDashoffset = (circ * (1 - frac)).toFixed(2);
+      ring.style.stroke = col;
+    }
+    const heroIconBox = document.getElementById('predGaugeIconBox');
+    const heroStateKey = isUnc ? 'Uncertain' : em;
+    if (heroIconBox && lastHeroGaugeEmotion !== heroStateKey) {
+      heroIconBox.innerHTML = getEmotionSvg(heroStateKey, 56);
+      if (!facePrefersReducedMotion && window.gsap) {
+        window.gsap.fromTo(heroIconBox, { scale: 0.86, opacity: 0.65 }, { scale: 1, opacity: 1, duration: 0.24, ease: 'back.out(1.6)', clearProps: 'transform' });
+      }
+      lastHeroGaugeEmotion = heroStateKey;
+    }
+    document.getElementById('predHeroEmotion').textContent = isUnc ? 'Uncertain' : em;
+    document.getElementById('predHeroEmotion').style.color = col;
+    document.getElementById('predHeroConfPct').textContent = `${smPct}%`;
+    document.getElementById('predHeroConfPct').style.color = col;
+    document.getElementById('predHeroAU').textContent = isUnc
+      ? `Candidate: ${em} | ${theme.au} | Top-2 Δ: ${marginPct}%`
+      : `${theme.au} • Top-2 Margin Δ: ${marginPct}%`;
+
+    const statusPill = document.getElementById('predStatusPill');
+    if (statusPill) {
+      statusPill.textContent = isUnc ? 'UNCERTAIN' : 'CONFIDENT';
+      statusPill.style.color = isUnc ? '#FBBF24' : '#34D399';
+      statusPill.style.borderColor = isUnc ? 'rgba(245,158,11,0.45)' : 'rgba(16,185,129,0.40)';
+      statusPill.style.background = isUnc ? 'rgba(245,158,11,0.14)' : 'rgba(16,185,129,0.14)';
+    }
+    const uncBanner = document.getElementById('uncertainDetailBanner');
+    if (uncBanner) {
+      uncBanner.style.display = isUnc ? 'block' : 'none';
+      if (isUnc) {
+        uncBanner.textContent = `${uncText} — Top candidate: ${em} (${smPct}%), Raw frame candidate: ${rawEm} (${rawPct}%)`;
+      }
+    }
+
+    // Update Raw vs Smoothed Comparison Strip
+    const rawTheme = EMOTION_THEMES[rawEm] || EMOTION_THEMES.Neutral;
+    document.getElementById('rawPredIcon').innerHTML = rawTheme.iconSvg(22);
+    document.getElementById('rawPredLabel').textContent = rawEm;
+    document.getElementById('rawPredLabel').style.color = rawTheme.color;
+    document.getElementById('rawPredPct').textContent = `${rawPct}% raw`;
+
+    document.getElementById('smoothPredIcon').innerHTML = theme.iconSvg(22);
+    document.getElementById('smoothPredLabel').textContent = isUnc ? `${em} (Uncertain)` : em;
+    document.getElementById('smoothPredLabel').style.color = col;
+    document.getElementById('smoothPredPct').textContent = `${smPct}% smoothed`;
+
+    const divPill = document.getElementById('divergencePill');
+    if (divPill) {
+      const differs = rawEm !== em;
+      divPill.textContent = differs ? `DIVERGENT (${rawEm} ≠ ${em})` : 'SYNCED';
+      divPill.classList.toggle('divergent', differs);
+    }
+
     document.getElementById('kpiActiveEmotion').textContent = isUnc ? `${em} (Uncertain)` : em;
     document.getElementById('kpiActiveEmotion').style.color = col;
-    document.getElementById('kpiEmojiIcon').textContent = isUnc ? '🤔' : theme.emoji;
+    document.getElementById('kpiEmojiIcon').innerHTML = (isUnc ? EMOTION_THEMES.Uncertain : theme).iconSvg(22);
     document.getElementById('kpiAUDescription').textContent = `Raw: ${rawEm} | Smoothed: ${em} | Top-2 Δ: ${marginPct}%`;
     document.getElementById('kpiUncertaintyStatus').textContent = `Status: ${uncText}`;
     document.getElementById('kpiUncertaintyStatus').style.color = isUnc ? '#F59E0B' : '#10B981';
@@ -1628,12 +2254,26 @@ function drawSciFiHUD(data, updateDom = true) {
     logTimelineTransition(em, theme, rawEm, isUnc);
 
     if (f.probabilities) {
-      EKMAN_CLASSES.forEach(c => {
+      const sorted = [...EKMAN_CLASSES].sort((a, b) => (f.probabilities[b] || 0) - (f.probabilities[a] || 0));
+      const specContainer = document.getElementById('spectrumList');
+      sorted.forEach((c, rankIdx) => {
         const p = f.probabilities[c] || 0.0;
+        const rowEl = document.getElementById(`specRow_${c}`);
         const barEl = document.getElementById(`specBar_${c}`);
         const pctEl = document.getElementById(`specPct_${c}`);
-        if (barEl) barEl.style.width = `${p * 100}%`;
-        if (pctEl) pctEl.textContent = `${(p * 100).toFixed(1)}%`;
+        const cTheme = EMOTION_THEMES[c] || EMOTION_THEMES.Neutral;
+        const isTop = rankIdx === 0 && p > 0;
+        if (rowEl) {
+          rowEl.classList.toggle('is-leading', isTop);
+          if (specContainer && specContainer.children[rankIdx] !== rowEl) {
+            specContainer.appendChild(rowEl);
+          }
+        }
+        if (barEl) barEl.style.width = `${(p * 100).toFixed(2)}%`;
+        if (pctEl) {
+          pctEl.textContent = `${(p * 100).toFixed(1)}%`;
+          pctEl.style.color = isTop ? cTheme.color : '#F8FAFC';
+        }
       });
     }
   });
@@ -1656,8 +2296,8 @@ function renderTimelineChips() {
     return;
   }
   container.innerHTML = recentTransitions.map(t => `
-    <div class="timeline-chip" style="background:rgba(15,23,42,0.8);border-color:${t.isUnc ? '#06B6D4' : t.theme.color};color:#fff">
-      <span>${t.isUnc ? '🤔' : t.theme.emoji}</span><span>${t.emotion}${t.isUnc ? ' (Low Δ)' : ''}</span>
+    <div class="timeline-chip" style="background:rgba(15,23,42,0.85);border-color:${t.isUnc ? '#06B6D4' : t.theme.color};color:#fff">
+      <span style="display:inline-flex;align-items:center;">${t.isUnc ? EMOTION_THEMES.Uncertain.iconSvg(16) : t.theme.iconSvg(16)}</span><span>${t.emotion}${t.isUnc ? ' (Uncertain)' : ''}</span>
       <span style="color:var(--text-tertiary);font-size:0.68rem;font-family:'JetBrains Mono'">${t.time.toTimeString().split(' ')[0]}</span>
     </div>
   `).join('');
@@ -1676,6 +2316,8 @@ function updateTelemetryMeters(data, roundtrip) {
     document.getElementById('kpiConfSub').textContent = `Lifetime Success: ${pf.successful_classifications} | Failed: ${pf.failed_classifications}`;
     document.getElementById('kpiActualFps').textContent = `${pf.completed_fps} FPS (win)`;
     document.getElementById('fpsLiveBadge').textContent = `${pf.completed_fps} FPS (${pf.fps_window_sec}s win)`;
+    const stFps = document.getElementById('stageFpsPill');
+    if (stFps) stFps.textContent = `${pf.completed_fps} FPS`;
   } else {
     document.getElementById('kpiTotalLatencyVal').textContent = `${roundtrip} ms`;
     document.getElementById('kpiLatencyBreakdown').textContent = `YOLO: ${data.det_latency_ms} ms | Emotion: ${data.cls_latency_ms} ms`;
@@ -1938,11 +2580,13 @@ function renderControlledReport(rep) {
     const stabStr = (typeof t.prediction_stability_pct === 'number') ? ` | Stab:${t.prediction_stability_pct}%` : '';
     const uncPctStr = (typeof t.uncertain_pct === 'number') ? ` (${t.uncertain_pct}%)` : '';
     const intTag = (t.expression_intensity && t.expression_intensity !== 'standard') ? ` (${t.expression_intensity})` : '';
+    const attIcon = EMOTION_THEMES[t.manual_attempted_expression]?.iconSvg(16) || '';
+    const smIcon = EMOTION_THEMES[t.most_frequently_predicted_smoothed]?.iconSvg(16) || '';
     return `
       <tr>
-        <td><strong>${t.manual_attempted_expression}${intTag}</strong><div style="color:var(--text-tertiary)">${t.profile}${stabStr}</div></td>
+        <td><strong style="display:inline-flex;align-items:center;gap:5px;">${attIcon}${t.manual_attempted_expression}${intTag}</strong><div style="color:var(--text-tertiary)">${t.profile}${stabStr}</div></td>
         <td>${t.prediction_count}<div style="color:var(--text-tertiary);font-size:0.70rem;">Unc:${t.uncertain_count ?? 0}${uncPctStr} | Disc:${t.discarded_count ?? 0}</div></td>
-        <td>${t.most_frequently_predicted_raw} / <strong>${t.most_frequently_predicted_smoothed}</strong></td>
+        <td>${t.most_frequently_predicted_raw} / <strong style="display:inline-flex;align-items:center;gap:4px;">${smIcon}${t.most_frequently_predicted_smoothed}</strong></td>
         <td>Raw:${t.attempted_label_agreement_raw_pct}% (${t.attempted_match_raw_count ?? 0}/${t.prediction_count})<br>Sm:${t.attempted_label_agreement_smoothed_pct}%</td>
         <td><div><strong>Raw Avg:</strong> ${rawAvgStr}</div><div style="color:var(--text-secondary);margin-top:2px;">Sm Avg: ${avgStr}</div><div style="color:var(--text-tertiary);margin-top:2px;">Dist: ${distStr}</div></td>
       </tr>
@@ -2001,11 +2645,14 @@ function renderControlledReport(rep) {
 
 function updateSessionProgress(session) {
   if (!session) return;
-  const mins = Math.floor((session.elapsed || 0) / 60).toString().padStart(2, '0');
-  const secs = Math.floor((session.elapsed || 0) % 60).toString().padStart(2, '0');
+  const elap = Number(session.elapsed || 0);
+  const mins = Math.floor(elap / 60).toString().padStart(2, '0');
+  const secs = Math.floor(elap % 60).toString().padStart(2, '0');
   document.getElementById('kpiSessionTimer').textContent = `${mins}:${secs}`;
+  const elapEl = document.getElementById('sessionElapsedText');
+  if (elapEl) elapEl.textContent = `ELAPSED: ${elap.toFixed(1)}s`;
   if (session.state === 'RUNNING') {
-    const pct = Math.min(100, Math.round((session.elapsed / session.duration) * 100));
+    const pct = Math.min(100, Math.round((elap / session.duration) * 100));
     document.getElementById('kpiSessionSamplesCount').textContent = `● REC: ${session.samples} session predictions`;
     document.getElementById('kpiSessionSamplesCount').style.color = '#10B981';
     document.getElementById('sessionStatusText').textContent = `SESSION: RECORDING (${pct}%)`;
@@ -2018,7 +2665,7 @@ function updateSessionProgress(session) {
     document.getElementById('sessionRemainingText').textContent = 'REMAINING: 0.0s';
     document.getElementById('sessionProgressBar').style.width = '100%';
   } else {
-    document.getElementById('kpiSessionSamplesCount').textContent = `${session.samples || 0} session predictions (IDLE — click ▶ Start Session)`;
+    document.getElementById('kpiSessionSamplesCount').textContent = `${session.samples || 0} session predictions (IDLE — click Start Session)`;
     document.getElementById('kpiSessionSamplesCount').style.color = 'var(--text-tertiary)';
     document.getElementById('sessionStatusText').textContent = 'SESSION: STANDBY';
     document.getElementById('sessionRemainingText').textContent = `REMAINING: ${session.duration || selectedSessionDuration}.0s`;
@@ -2055,9 +2702,9 @@ async function evaluatePhotoSample(id, filename) {
     const em = f.emotion || 'Neutral';
     const theme = EMOTION_THEMES[em] || EMOTION_THEMES['Neutral'];
     resDiv.innerHTML = `
-      <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
         <span>YOLO: <strong>${(f.det_conf * 100).toFixed(1)}%</strong> (${f.crop_dimensions})</span>
-        <span style="color:${theme.color};font-weight:700">${theme.emoji} ${em.toUpperCase()} (${(f.confidence * 100).toFixed(1)}%)</span>
+        <span style="color:${theme.color};font-weight:700;display:inline-flex;align-items:center;gap:6px;">${theme.iconSvg(18)} ${em.toUpperCase()} (${(f.confidence * 100).toFixed(1)}%)</span>
       </div>
       <div style="font-size:0.74rem;">YOLO ${data.det_latency_ms}ms | Emotion ${data.cls_latency_ms}ms | Total ${data.total_latency_ms}ms</div>
     `;
@@ -2066,12 +2713,13 @@ async function evaluatePhotoSample(id, filename) {
     const ctx = cEl.getContext('2d'); ctx.clearRect(0, 0, cEl.width, cEl.height);
     const b = f.box;
     ctx.strokeStyle = theme.color; ctx.lineWidth = 4; ctx.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
-    const badgeTxt = `${theme.emoji} ${em.toUpperCase()} (${Math.round(f.confidence * 100)}%)`;
+    const badgeTxt = `${em.toUpperCase()} (${Math.round(f.confidence * 100)}%)`;
     ctx.font = 'bold 28px "Plus Jakarta Sans"';
     const tw = ctx.measureText(badgeTxt).width;
-    ctx.fillStyle = 'rgba(10,15,24,0.92)'; ctx.beginPath(); ctx.roundRect(b[0], Math.max(10, b[1] - 52), tw + 32, 46, 8); ctx.fill();
+    ctx.fillStyle = 'rgba(10,15,24,0.92)'; ctx.beginPath(); ctx.roundRect(b[0], Math.max(10, b[1] - 52), tw + 64, 46, 8); ctx.fill();
     ctx.strokeStyle = theme.color; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#FFFFFF'; ctx.fillText(badgeTxt, b[0] + 16, Math.max(40, b[1] - 20));
+    drawEmotionCanvasEmblem(ctx, em, false, b[0] + 24, Math.max(33, b[1] - 29), 11, theme.color);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillText(badgeTxt, b[0] + 44, Math.max(40, b[1] - 20));
     refreshLiveDiagnosticsPanel();
   } catch(e) { resDiv.innerHTML = `<span style="color:#EF4444">Error: ${e.message}</span>`; }
 }
@@ -2140,7 +2788,7 @@ function openEvaluationModal() {
   const rec = lastSessionReport.reconciliation || {};
   document.getElementById('modalReportTitle').textContent = `Affective Intelligence Report [${info.sessionId}]`;
   document.getElementById('modalReportSub').textContent = `Duration: ${info.actualDurationSeconds}s | Valid Predictions: ${info.totalValidPredictions} | Confident: ${info.totalConfidentPredictions ?? info.totalValidPredictions}`;
-  document.getElementById('modalDominantVal').textContent = `${EMOTION_THEMES[mf.emotion]?.emoji || ''} ${mf.emotion}`;
+  document.getElementById('modalDominantVal').innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;">${EMOTION_THEMES[mf.emotion]?.iconSvg(22) || ''}<span>${mf.emotion}</span></span>`;
   document.getElementById('modalDominantSub').textContent = `${mf.percentage}% of raw session frames`;
   document.getElementById('modalMeanConfVal').textContent = `${Math.round(ca.overallAverageConfidence * 100)}%`;
   document.getElementById('modalUncertainVal').textContent = `${info.uncertainPredictionsCount ?? 0}`;

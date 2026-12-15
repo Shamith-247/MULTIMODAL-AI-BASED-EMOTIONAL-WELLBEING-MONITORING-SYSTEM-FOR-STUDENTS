@@ -91,8 +91,14 @@
 <script>
 const voiceReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!voiceReducedMotion && window.gsap) {
-  window.gsap.from('.topbar', { y: -10, opacity: 0, duration: 0.36, ease: 'power3.out', clearProps: 'transform' });
-  window.gsap.from('main.card', { y: 14, opacity: 0, duration: 0.42, delay: 0.08, ease: 'power3.out', clearProps: 'transform' });
+  window.gsap.from('.topbar, main.card', {
+    y: 12,
+    opacity: 0,
+    duration: 0.32,
+    stagger: 0.05,
+    ease: 'power2.out',
+    clearProps: 'transform,opacity'
+  });
 }
 
 fetch('/api/registry').then((r) => r.json()).then((d) => {
