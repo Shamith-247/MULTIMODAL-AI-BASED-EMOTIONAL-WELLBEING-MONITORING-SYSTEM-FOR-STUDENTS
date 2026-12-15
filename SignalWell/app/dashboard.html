@@ -8,28 +8,30 @@
 <title>SIGNALWELL — Multimodal AI-Based Emotional Wellbeing Monitoring Platform</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="/emotion_icons.js"></script>
 <style>
   :root {
     color-scheme: dark;
-    --bg-primary: #060911;
-    --bg-surface: #0B111E;
-    --bg-card: rgba(12, 18, 32, 0.80);
-    --bg-card-hover: rgba(17, 26, 46, 0.92);
-    --bg-inset: rgba(6, 10, 18, 0.82);
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-bright: rgba(16, 185, 129, 0.45);
+    --bg-midnight: #060713;
+    --bg-indigo: #0D0F24;
+    --bg-card: rgba(13, 15, 36, 0.72);
+    --bg-card-hover: rgba(20, 22, 50, 0.86);
+    --bg-inset: rgba(7, 8, 22, 0.78);
+    --border-subtle: rgba(167, 139, 250, 0.14);
+    --border-bright: rgba(34, 211, 238, 0.45);
     --text-primary: #F8FAFC;
-    --text-secondary: #94A3B8;
-    --text-muted: #64748B;
-    --accent-emerald: #10B981;
-    --accent-cyan: #06B6D4;
-    --accent-indigo: #6366F1;
-    --accent-amber: #F59E0B;
-    --accent-rose: #F43F5E;
+    --text-secondary: #B4BDD6;
+    --text-muted: #7C86A8;
+    --aurora-violet: #7C3AED;
+    --aurora-lavender: #C4B5FD;
+    --aurora-cyan: #22D3EE;
+    --aurora-emerald: #34D399;
+    --aurora-amber: #FBBF24;
+    --aurora-rose: #FB7185;
     --radius-xl: 22px;
     --radius-lg: 18px;
     --radius-md: 12px;
-    --shadow-card: 0 24px 52px -18px rgba(0, 0, 0, 0.78);
+    --shadow-aurora: 0 24px 60px -18px rgba(4, 5, 18, 0.86), 0 0 1px rgba(196, 181, 253, 0.14);
   }
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -40,21 +42,22 @@
   }
 
   body {
+    /* Static Aurora Neural Flow fallback when WebGL / motion is off */
     background:
-      radial-gradient(circle at 12% 6%, rgba(16, 185, 129, 0.14) 0%, transparent 42%),
-      radial-gradient(circle at 88% 10%, rgba(6, 182, 212, 0.14) 0%, transparent 44%),
-      radial-gradient(circle at 50% 90%, rgba(99, 102, 241, 0.08) 0%, transparent 48%),
-      linear-gradient(180deg, #080D18 0%, var(--bg-primary) 100%);
+      radial-gradient(ellipse 65% 50% at 15% 10%, rgba(124, 58, 237, 0.24) 0%, transparent 62%),
+      radial-gradient(ellipse 55% 45% at 85% 18%, rgba(34, 211, 238, 0.18) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 45% at 52% 92%, rgba(52, 211, 153, 0.12) 0%, transparent 60%),
+      linear-gradient(170deg, #070816 0%, #0A0B1D 52%, #050610 100%);
     background-attachment: fixed;
     color: var(--text-primary);
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     line-height: 1.55;
     min-block-size: 100dvb;
-    padding: clamp(14px, 2.6vw, 28px);
+    padding: clamp(14px, 2.5vw, 28px);
     overflow-x: clip;
   }
 
-  /* Decorative Vanta.js backdrop — strictly behind content, static grid+gradient fallback */
+  /* Decorative Vanta.js FOG layer + Flowing Neural Wave Ribbons (strictly non-interactive background) */
   #vanta-bg {
     position: fixed;
     inset: 0;
@@ -63,26 +66,47 @@
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
-    background-image:
-      linear-gradient(rgba(16, 185, 129, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(6, 182, 212, 0.03) 1px, transparent 1px);
-    background-size: 44px 44px;
   }
 
-  #vanta-bg::after {
+  .aurora-waves-overlay {
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100dvb;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.55;
+    overflow: hidden;
+  }
+
+  .aurora-waves-overlay::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at 50% 30%, rgba(6, 9, 17, 0.18) 0%, rgba(6, 9, 17, 0.88) 100%);
-    pointer-events: none;
+    background: radial-gradient(circle at 50% 30%, rgba(6, 7, 19, 0.15) 0%, rgba(6, 7, 19, 0.80) 100%);
+  }
+
+  .aurora-wave-path {
+    animation: auroraDrift 14s ease-in-out infinite alternate;
+  }
+  .aurora-wave-path.alt {
+    animation: auroraDriftAlt 18s ease-in-out infinite alternate;
+  }
+  @keyframes auroraDrift {
+    0% { transform: translateY(0px) scaleY(1); }
+    100% { transform: translateY(-14px) scaleY(1.04); }
+  }
+  @keyframes auroraDriftAlt {
+    0% { transform: translateY(0px); }
+    100% { transform: translateY(16px); }
   }
 
   .skip-link {
     position: absolute;
     inset-inline-start: -9999px;
     padding: 10px 16px;
-    background: var(--accent-emerald);
-    color: #03150E;
+    background: var(--aurora-cyan);
+    color: #03131A;
     font-weight: 700;
     border-radius: 8px;
     text-decoration: none;
@@ -101,11 +125,11 @@
     min-inline-size: 0;
   }
 
-  /* Navigation Topbar */
+  /* Navigation Header */
   .site-header {
     background: var(--bg-card);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     padding: 14px 22px;
@@ -114,7 +138,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 14px;
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-aurora);
   }
 
   .brand {
@@ -128,17 +152,17 @@
     inline-size: 42px;
     block-size: 42px;
     border-radius: 12px;
-    background: linear-gradient(135deg, var(--accent-emerald), var(--accent-cyan));
+    background: linear-gradient(135deg, var(--aurora-violet), var(--aurora-cyan) 62%, var(--aurora-emerald));
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    box-shadow: 0 0 24px rgba(16, 185, 129, 0.34);
+    box-shadow: 0 0 24px rgba(124, 58, 237, 0.42);
   }
 
   .brand-title {
     font-size: 1.12rem;
     font-weight: 800;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.08em;
     color: var(--text-primary);
   }
 
@@ -150,7 +174,7 @@
   .top-nav {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     flex-wrap: wrap;
   }
 
@@ -159,29 +183,31 @@
     color: var(--text-secondary);
     font-size: 0.84rem;
     font-weight: 600;
-    padding: 8px 12px;
+    padding: 8px 13px;
     border-radius: 9px;
     transition: color 0.16s ease, background-color 0.16s ease;
   }
-  .top-nav a:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
+  .top-nav a:hover { color: var(--text-primary); background: rgba(196, 181, 253, 0.10); }
 
   .header-meta {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   .status-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 7px 12px;
+    padding: 7px 13px;
     border-radius: 999px;
     background: var(--bg-inset);
     border: 1px solid var(--border-subtle);
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.74rem;
+    font-size: 0.73rem;
     color: var(--text-secondary);
     max-inline-size: 100%;
     overflow-wrap: anywhere;
@@ -191,68 +217,84 @@
     inline-size: 8px;
     block-size: 8px;
     border-radius: 50%;
-    background: var(--accent-emerald);
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);
+    background: var(--aurora-emerald);
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.9);
     flex-shrink: 0;
   }
 
-  /* Compact Commercial Hero Showcase */
+  /* Compact Balanced Aurora Hero */
   .hero-panel {
     position: relative;
-    background: linear-gradient(135deg, rgba(13, 21, 38, 0.84), rgba(8, 13, 24, 0.74));
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: linear-gradient(135deg, rgba(16, 17, 42, 0.82), rgba(9, 11, 28, 0.74));
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(196, 181, 253, 0.18);
     border-radius: var(--radius-xl);
-    padding: clamp(18px, 3vw, 34px);
+    padding: clamp(22px, 3vw, 34px);
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
     align-items: center;
-    gap: 24px;
-    box-shadow: var(--shadow-card);
+    gap: 26px;
+    box-shadow: var(--shadow-aurora);
     overflow: hidden;
     min-inline-size: 0;
   }
-  .hero-panel > * { min-inline-size: 0; max-inline-size: 100%; }
 
-  @media (max-width: 960px) {
-    .hero-panel { grid-template-columns: 1fr; }
+  .hero-panel::before {
+    content: "";
+    position: absolute;
+    inset-block-start: -90px;
+    inset-inline-end: -60px;
+    inline-size: 320px;
+    block-size: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(124, 58, 237, 0.24) 0%, rgba(34, 211, 238, 0.10) 45%, transparent 72%);
+    pointer-events: none;
   }
 
-  .hero-eyebrow {
-    display: inline-flex;
+  .hero-panel > * { min-inline-size: 0; max-inline-size: 100%; position: relative; z-index: 1; }
+
+  @media (max-width: 960px) {
+    .hero-panel { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .hero-kicker-row {
+    display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.34);
-    color: #34D399;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    margin-block-end: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-block-end: 10px;
   }
 
   .hero-wordmark {
-    display: block;
-    font-size: clamp(0.84rem, 0.8rem + 0.3vw, 0.98rem);
     font-family: 'JetBrains Mono', monospace;
-    letter-spacing: 0.24em;
-    color: var(--accent-cyan);
+    font-size: 0.86rem;
+    letter-spacing: 0.26em;
     font-weight: 700;
-    margin-block-end: 6px;
+    color: var(--aurora-cyan);
+  }
+
+  .hero-tagline-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(124, 58, 237, 0.18);
+    border: 1px solid rgba(196, 181, 253, 0.34);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #EDE9FE;
+    letter-spacing: 0.03em;
   }
 
   .hero-panel h1 {
-    font-size: clamp(1.72rem, 1.25rem + 1.8vw, 2.55rem);
+    font-size: clamp(1.75rem, 1.25rem + 1.85vw, 2.65rem);
     font-weight: 800;
     letter-spacing: -0.03em;
-    line-height: 1.15;
+    line-height: 1.13;
     margin-block-end: 12px;
-    background: linear-gradient(115deg, #FFFFFF 35%, #A7F3D0 72%, #67E8F9 100%);
+    background: linear-gradient(115deg, #FFFFFF 28%, #DDD6FE 62%, #67E8F9 88%, #6EE7B7 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -260,7 +302,7 @@
 
   .hero-panel p {
     color: var(--text-secondary);
-    max-inline-size: 58ch;
+    max-inline-size: 56ch;
     font-size: 0.95rem;
     margin-block-end: 18px;
   }
@@ -268,7 +310,7 @@
   .hero-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
     align-items: center;
   }
 
@@ -278,36 +320,40 @@
     justify-content: center;
     gap: 8px;
     min-block-size: 44px;
-    padding: 10px 18px;
-    border-radius: 11px;
+    padding: 10px 20px;
+    border-radius: 12px;
     font-weight: 700;
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     text-decoration: none;
-    transition: filter 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+    transition: filter 0.18s ease, transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
   }
 
   .hero-cta-primary {
-    background: linear-gradient(135deg, var(--accent-emerald), var(--accent-cyan));
-    color: #03150E;
+    background: linear-gradient(135deg, #22D3EE, #34D399);
+    color: #03151B;
+    box-shadow: 0 10px 24px -8px rgba(34, 211, 238, 0.55);
   }
-  .hero-cta-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .hero-cta-primary:hover { filter: brightness(1.08); transform: translateY(-2px); }
 
   .hero-cta-secondary {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(196, 181, 253, 0.08);
+    border: 1px solid rgba(196, 181, 253, 0.25);
     color: var(--text-primary);
   }
-  .hero-cta-secondary:hover { border-color: var(--accent-cyan); background: rgba(6, 182, 212, 0.10); }
+  .hero-cta-secondary:hover {
+    border-color: var(--aurora-cyan);
+    background: rgba(34, 211, 238, 0.12);
+  }
 
-  /* Hero Focal Schematic Card */
+  /* Hero Neural Constellation Box */
   .hero-focal {
-    background: rgba(6, 10, 18, 0.82);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(7, 8, 22, 0.78);
+    border: 1px solid rgba(196, 181, 253, 0.16);
     border-radius: 16px;
     padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
     min-inline-size: 0;
   }
 
@@ -316,7 +362,7 @@
     justify-content: space-between;
     align-items: center;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
+    font-size: 0.70rem;
     color: var(--text-secondary);
   }
 
@@ -331,15 +377,15 @@
   }
 
   .metric-chip {
-    background: rgba(15, 23, 42, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(18, 20, 44, 0.72);
+    border: 1px solid rgba(196, 181, 253, 0.12);
     border-radius: 10px;
     padding: 10px 12px;
     min-inline-size: 0;
   }
 
   .metric-chip .lbl {
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--text-muted);
@@ -354,7 +400,7 @@
     margin-block-start: 2px;
   }
 
-  /* Catalog Section */
+  /* Section Headings */
   .section-bar {
     display: flex;
     justify-content: space-between;
@@ -365,13 +411,13 @@
   }
 
   .section-bar h2 {
-    font-size: 1.22rem;
+    font-size: 1.24rem;
     font-weight: 800;
     letter-spacing: -0.015em;
   }
 
   .section-bar span {
-    font-size: 0.80rem;
+    font-size: 0.78rem;
     color: var(--text-secondary);
     font-family: 'JetBrains Mono', monospace;
   }
@@ -388,19 +434,13 @@
     .models-grid { grid-template-columns: minmax(0, 1fr); }
   }
 
-  .model-card-item {
-    display: grid;
-    min-inline-size: 0;
-  }
-
-  .model-card-item.featured {
-    grid-column: 1 / -1;
-  }
+  .model-card-item { display: grid; min-inline-size: 0; }
+  .model-card-item.featured { grid-column: 1 / -1; }
 
   article.model-card {
     background: var(--bg-card);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-xl);
     padding: clamp(20px, 2.5vw, 28px);
@@ -408,34 +448,50 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 18px;
-    box-shadow: var(--shadow-card);
-    transition: transform 0.22s ease, border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+    box-shadow: var(--shadow-aurora);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, background-color 0.24s ease, box-shadow 0.24s ease;
     position: relative;
     overflow: hidden;
+  }
+
+  article.model-card::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: 2px;
+    background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.7), rgba(167, 139, 250, 0.7), transparent);
+    opacity: 0.35;
+    transition: opacity 0.24s ease;
   }
 
   article.model-card:hover {
     transform: translateY(-4px);
     border-color: var(--border-bright);
     background: var(--bg-card-hover);
-    box-shadow: 0 28px 56px -18px rgba(0, 0, 0, 0.86), 0 0 0 1px rgba(16, 185, 129, 0.16);
+    box-shadow: 0 30px 64px -18px rgba(4, 6, 20, 0.92), 0 0 0 1px rgba(34, 211, 238, 0.22);
   }
+  article.model-card:hover::before { opacity: 1; }
 
   article.model-card.face-product {
-    border-color: rgba(16, 185, 129, 0.28);
-    background: linear-gradient(135deg, rgba(11, 22, 34, 0.90), rgba(10, 16, 28, 0.86));
+    border-color: rgba(34, 211, 238, 0.26);
+    background: linear-gradient(135deg, rgba(12, 18, 42, 0.88), rgba(14, 15, 36, 0.84));
   }
 
+  article.model-card.text-product::before {
+    background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.85), rgba(34, 211, 238, 0.75), transparent);
+  }
   article.model-card.text-product:hover {
-    border-color: rgba(6, 182, 212, 0.45);
-    box-shadow: 0 28px 56px -18px rgba(0, 0, 0, 0.86), 0 0 0 1px rgba(6, 182, 212, 0.18);
+    border-color: rgba(167, 139, 250, 0.50);
   }
 
+  article.model-card.voice-product::before {
+    background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.75), transparent);
+  }
   article.model-card.voice-product:hover {
-    border-color: rgba(245, 158, 11, 0.42);
+    border-color: rgba(251, 191, 36, 0.45);
   }
 
-  /* Featured Face Split Layout */
   .face-showcase-split {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
@@ -444,17 +500,16 @@
     min-inline-size: 0;
   }
   .face-showcase-split > * { min-inline-size: 0; max-inline-size: 100%; }
-  .visual-stage-box svg, .hero-focal svg { max-inline-size: 100%; block-size: auto; }
 
   @media (max-width: 900px) {
     .face-showcase-split { grid-template-columns: minmax(0, 1fr); }
   }
 
   .visual-stage-box {
-    background: rgba(5, 8, 15, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(6, 7, 20, 0.84);
+    border: 1px solid rgba(196, 181, 253, 0.14);
     border-radius: 16px;
-    padding: 16px;
+    padding: 15px;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -462,13 +517,16 @@
     overflow: hidden;
   }
 
+  .visual-stage-box svg, .hero-focal svg { max-inline-size: 100%; block-size: auto; }
+
   .stage-caption-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.70rem;
+    font-size: 0.68rem;
     color: var(--text-secondary);
   }
 
@@ -478,9 +536,9 @@
     gap: 5px;
     padding: 3px 9px;
     border-radius: 999px;
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.30);
-    color: #34D399;
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.34);
+    color: #67E8F9;
     font-weight: 700;
   }
 
@@ -495,8 +553,8 @@
   }
 
   .emo-chip {
-    background: rgba(15, 23, 42, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(15, 18, 42, 0.78);
+    border: 1px solid rgba(196, 181, 253, 0.12);
     border-radius: 9px;
     padding: 6px 4px;
     display: flex;
@@ -504,9 +562,11 @@
     align-items: center;
     gap: 4px;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.62rem;
+    font-size: 0.60rem;
     color: var(--text-secondary);
+    transition: border-color 0.18s ease, transform 0.18s ease;
   }
+  article.model-card:hover .emo-chip { border-color: rgba(196, 181, 253, 0.25); }
 
   .card-top {
     display: flex;
@@ -521,15 +581,14 @@
     align-items: center;
     gap: 8px;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--accent-emerald);
+    color: var(--aurora-cyan);
   }
-
-  .modality-kicker.text { color: var(--accent-cyan); }
-  .modality-kicker.voice { color: var(--accent-amber); }
+  .modality-kicker.text { color: var(--aurora-lavender); }
+  .modality-kicker.voice { color: var(--aurora-amber); }
 
   .badge-status {
     display: inline-flex;
@@ -537,47 +596,47 @@
     gap: 6px;
     padding: 5px 12px;
     border-radius: 999px;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 700;
     font-family: 'JetBrains Mono', monospace;
   }
 
   .badge-available {
-    background: rgba(16, 185, 129, 0.15);
-    color: #34D399;
-    border: 1px solid rgba(16, 185, 129, 0.42);
+    background: rgba(52, 211, 153, 0.14);
+    color: #6EE7B7;
+    border: 1px solid rgba(52, 211, 153, 0.42);
   }
 
   .badge-not-configured {
-    background: rgba(245, 158, 11, 0.14);
-    color: #FBBF24;
-    border: 1px solid rgba(245, 158, 11, 0.42);
+    background: rgba(251, 191, 36, 0.14);
+    color: #FCD34D;
+    border: 1px solid rgba(251, 191, 36, 0.42);
   }
 
   .card-title {
-    font-size: clamp(1.22rem, 1.05rem + 0.5vw, 1.52rem);
+    font-size: clamp(1.22rem, 1.05rem + 0.5vw, 1.54rem);
     font-weight: 800;
     letter-spacing: -0.02em;
     color: var(--text-primary);
-    margin-block: 4px 6px;
+    margin-block: 4px 4px;
   }
 
   .card-arch {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.76rem;
-    color: var(--accent-cyan);
+    font-size: 0.74rem;
+    color: var(--aurora-lavender);
     overflow-wrap: anywhere;
   }
 
   .card-desc {
     color: var(--text-secondary);
-    font-size: 0.92rem;
+    font-size: 0.91rem;
     margin-block: 10px 12px;
   }
 
   .active-spec {
     background: var(--bg-inset);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(196, 181, 253, 0.12);
     border-radius: 12px;
     padding: 11px 14px;
     font-size: 0.78rem;
@@ -585,7 +644,7 @@
 
   .active-spec .spec-lbl {
     color: var(--text-muted);
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     font-weight: 700;
@@ -599,47 +658,10 @@
     overflow-wrap: anywhere;
   }
 
-  .cap-pills {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-block-start: 12px;
-  }
-
-  @media (max-width: 600px) {
-    .cap-pills { grid-template-columns: 1fr; }
-  }
-
-  .cap-pills li {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 9px;
-    padding: 8px 10px;
-    font-size: 0.80rem;
-    color: var(--text-secondary);
-    display: flex;
-    align-items: flex-start;
-    gap: 7px;
-  }
-
-  .cap-pills li::before {
-    content: "";
-    inline-size: 6px;
-    block-size: 6px;
-    border-radius: 50%;
-    background: var(--accent-emerald);
-    margin-block-start: 7px;
-    flex-shrink: 0;
-  }
-
-  .text-product .cap-pills li::before { background: var(--accent-cyan); }
-  .voice-product .cap-pills li::before { background: var(--accent-amber); }
-
-  /* Text Card Custom Preview */
+  /* Text Discourse Preview */
   .discourse-preview {
-    background: rgba(5, 9, 17, 0.88);
-    border: 1px solid rgba(6, 182, 212, 0.22);
+    background: rgba(6, 7, 20, 0.84);
+    border: 1px solid rgba(167, 139, 250, 0.24);
     border-radius: 14px;
     padding: 14px;
     display: flex;
@@ -649,39 +671,39 @@
 
   .discourse-sample-quote {
     font-size: 0.82rem;
-    color: #CBD5E1;
-    line-height: 1.5;
+    color: #E2E8F0;
+    line-height: 1.55;
   }
 
   .token-premise {
     padding: 2px 7px;
     border-radius: 6px;
-    background: rgba(244, 63, 94, 0.14);
+    background: rgba(251, 113, 133, 0.14);
     color: #FDA4AF;
-    border: 1px solid rgba(244, 63, 94, 0.25);
+    border: 1px solid rgba(251, 113, 133, 0.28);
   }
 
   .token-pivot {
     padding: 2px 7px;
     border-radius: 6px;
-    background: rgba(6, 182, 212, 0.18);
-    color: #67E8F9;
+    background: rgba(167, 139, 250, 0.20);
+    color: #DDD6FE;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     font-weight: 700;
   }
 
   .token-res {
     padding: 2px 7px;
     border-radius: 6px;
-    background: rgba(16, 185, 129, 0.16);
+    background: rgba(52, 211, 153, 0.16);
     color: #6EE7B7;
-    border: 1px solid rgba(16, 185, 129, 0.30);
+    border: 1px solid rgba(52, 211, 153, 0.30);
   }
 
   .card-footer {
     padding-block-start: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(196, 181, 253, 0.12);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -691,7 +713,7 @@
 
   .route-tag {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     color: var(--text-muted);
   }
 
@@ -706,24 +728,24 @@
     font-weight: 700;
     font-size: 0.88rem;
     text-decoration: none;
-    background: linear-gradient(135deg, var(--accent-emerald), #059669);
-    color: #03150E;
+    background: linear-gradient(135deg, #22D3EE, #34D399);
+    color: #03151B;
     transition: filter 0.18s ease, transform 0.18s ease;
   }
   .open-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
-  .open-btn.cyan {
-    background: linear-gradient(135deg, var(--accent-cyan), #0284C7);
-    color: #02131D;
+  .open-btn.violet {
+    background: linear-gradient(135deg, #A78BFA, #22D3EE);
+    color: #09061A;
   }
 
   .open-btn.secondary {
-    background: rgba(245, 158, 11, 0.14);
+    background: rgba(251, 191, 36, 0.14);
     color: #FCD34D;
-    border: 1px solid rgba(245, 158, 11, 0.45);
+    border: 1px solid rgba(251, 191, 36, 0.45);
   }
 
-  /* Architecture Info Cards */
+  /* Architecture Overview Cards */
   .info-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
@@ -732,15 +754,15 @@
 
   .info-card {
     background: var(--bg-card);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     padding: 22px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-aurora);
   }
 
   .info-card .info-tag {
@@ -748,7 +770,7 @@
     font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--accent-cyan);
+    color: var(--aurora-lavender);
     font-weight: 700;
   }
 
@@ -766,23 +788,13 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 1.5rem;
     font-weight: 800;
-    color: var(--accent-emerald);
+    color: var(--aurora-cyan);
   }
 
   .stat-label { font-size: 0.8rem; color: var(--text-muted); }
 
-  /* Subtle scanning beam animation on Face preview SVG */
-  .scan-sweep {
-    transform-box: fill-box;
-    animation: scanSweep 3.2s ease-in-out infinite;
-  }
-  @keyframes scanSweep {
-    0%, 100% { transform: translateY(0px); opacity: 0.35; }
-    50% { transform: translateY(84px); opacity: 0.85; }
-  }
-
   :where(a, button):focus-visible {
-    outline: 3px solid var(--accent-cyan);
+    outline: 3px solid var(--aurora-cyan);
     outline-offset: 3px;
   }
 
@@ -798,7 +810,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .scan-sweep { animation: none; opacity: 0.4; }
+    .aurora-wave-path, .aurora-wave-path.alt { animation: none; }
     article.model-card, .open-btn, .hero-cta-primary, .hero-cta-secondary {
       transition: background-color 0.15s ease, border-color 0.15s ease;
     }
@@ -808,13 +820,39 @@
 </head>
 <body>
 <div id="vanta-bg" aria-hidden="true"></div>
+<div class="aurora-waves-overlay" aria-hidden="true">
+  <svg viewBox="0 0 1440 720" width="100%" height="100%" preserveAspectRatio="none" fill="none">
+    <defs>
+      <linearGradient id="auroraRibbon1" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#7C3AED" stop-opacity="0"/>
+        <stop offset="35%" stop-color="#A78BFA" stop-opacity="0.22"/>
+        <stop offset="68%" stop-color="#22D3EE" stop-opacity="0.24"/>
+        <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="auroraRibbon2" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#22D3EE" stop-opacity="0"/>
+        <stop offset="45%" stop-color="#7C3AED" stop-opacity="0.18"/>
+        <stop offset="80%" stop-color="#C4B5FD" stop-opacity="0.20"/>
+        <stop offset="100%" stop-color="#7C3AED" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path class="aurora-wave-path" d="M-40 240 C 320 120, 620 340, 1020 200 C 1240 120, 1380 180, 1480 230" stroke="url(#auroraRibbon1)" stroke-width="2.5"/>
+    <path class="aurora-wave-path alt" d="M-40 420 C 280 510, 680 290, 1060 410 C 1260 470, 1380 390, 1480 360" stroke="url(#auroraRibbon2)" stroke-width="2"/>
+    <circle cx="290" cy="182" r="2.2" fill="#C4B5FD" fill-opacity="0.55"/>
+    <circle cx="760" cy="242" r="2.5" fill="#22D3EE" fill-opacity="0.6"/>
+    <circle cx="1110" cy="176" r="2" fill="#34D399" fill-opacity="0.55"/>
+    <circle cx="480" cy="410" r="2" fill="#A78BFA" fill-opacity="0.45"/>
+    <circle cx="1020" cy="404" r="2.4" fill="#22D3EE" fill-opacity="0.5"/>
+  </svg>
+</div>
+
 <a href="#main-content" class="skip-link">Skip to AI models</a>
 
 <div class="shell">
   <header class="site-header" id="topHeader">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#03150E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F8FAFC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 2L2 7l10 5 10-5-10-5z"/>
           <path d="M2 17l10 5 10-5"/>
           <path d="M2 12l10 5 10-5"/>
@@ -822,14 +860,14 @@
       </div>
       <div>
         <div class="brand-title">SIGNALWELL</div>
-        <div class="brand-sub">Multimodal AI Platform</div>
+        <div class="brand-sub">Understand. Monitor. Care.</div>
       </div>
     </div>
 
     <nav class="top-nav" aria-label="Primary sections">
       <a href="#models-catalog">AI Models</a>
       <a href="#platform-architecture">Architecture</a>
-      <a href="/console" target="_blank" rel="noopener noreferrer">Unified Console ↗</a>
+      <a href="/console" target="_blank" rel="noopener noreferrer">Multimodal Console ↗</a>
     </nav>
 
     <div class="header-meta">
@@ -846,53 +884,53 @@
   <main id="main-content" tabindex="-1" style="display:flex;flex-direction:column;gap:26px;">
     <section class="hero-panel" id="heroSection" aria-labelledby="hub-heading">
       <div>
-        <span class="hero-wordmark" id="heroEyebrow">SIGNALWELL</span>
+        <div class="hero-kicker-row" id="heroEyebrow">
+          <span class="hero-wordmark">SIGNALWELL</span>
+          <span class="hero-tagline-chip">Understand. Monitor. Care.</span>
+        </div>
         <h1 id="hub-heading">Multimodal AI-Based Emotional Wellbeing Monitoring Platform.</h1>
         <p id="heroDesc">
-          Unified multimodal intelligence spanning real-time facial expression analysis, contextual student discourse parsing, and acoustic speech readiness. Every model operates from its own isolated route in a dedicated browser tab with webcam hardware remaining idle until started.
+          Aurora Neural Flow unifies real-time facial expression vision, contextual discourse NLP, and acoustic speech readiness inside dedicated browser workspaces. Each modality stays isolated on its own route with camera hardware idle until started.
         </p>
         <div class="hero-actions" id="heroActions">
-          <a class="hero-cta-primary" href="/models/face-cam" target="_blank" rel="noopener noreferrer">Open Face Emotion AI ↗</a>
-          <a class="hero-cta-secondary" href="#models-catalog">View All Registered Models &darr;</a>
+          <a class="hero-cta-primary" href="#models-catalog">Explore Models &darr;</a>
+          <a class="hero-cta-secondary" href="/models/face-cam" target="_blank" rel="noopener noreferrer">Launch Face Recognition ↗</a>
         </div>
       </div>
 
       <div class="hero-focal">
         <div class="focal-head">
-          <span>MULTIMODAL TOPOLOGY</span>
-          <span style="color:var(--accent-emerald);">LIVE REGISTRY TELEMETRY</span>
+          <span>AURORA NEURAL TOPOLOGY</span>
+          <span style="color:var(--aurora-cyan);">LIVE /API/REGISTRY</span>
         </div>
 
-        <!-- Custom Platform Topology SVG -->
-        <svg viewBox="0 0 420 128" width="100%" height="118" fill="none" role="img" aria-label="Multimodal SignalWell pipeline connecting Vision, Discourse NLP, and Acoustics to Affective Telemetry">
+        <svg viewBox="0 0 420 124" width="100%" height="114" fill="none" role="img" aria-label="Multimodal topology linking Vision, Language, and Acoustics into SignalWell">
           <defs>
-            <linearGradient id="pipeGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#10B981" stop-opacity="0.8"/>
-              <stop offset="55%" stop-color="#06B6D4" stop-opacity="0.85"/>
-              <stop offset="100%" stop-color="#6366F1" stop-opacity="0.85"/>
+            <linearGradient id="neuralFlowGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#34D399"/>
+              <stop offset="50%" stop-color="#22D3EE"/>
+              <stop offset="100%" stop-color="#A78BFA"/>
             </linearGradient>
           </defs>
-          <!-- Signal paths -->
-          <path d="M126 24 C 190 24, 210 64, 274 64" stroke="url(#pipeGrad)" stroke-width="2" stroke-dasharray="4 4"/>
-          <path d="M126 64 L 274 64" stroke="#06B6D4" stroke-width="2"/>
-          <path d="M126 104 C 190 104, 210 64, 274 64" stroke="#F59E0B" stroke-width="1.6" stroke-opacity="0.55" stroke-dasharray="3 4"/>
-          <!-- Input Nodes -->
-          <rect x="8" y="8" width="118" height="32" rx="8" fill="#0B1322" stroke="rgba(16,185,129,0.55)"/>
-          <circle cx="23" cy="24" r="4" fill="#10B981"/>
-          <text x="34" y="28" fill="#E2E8F0" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">FACE VISION</text>
+          <path d="M126 24 C 192 24, 206 62, 272 62" stroke="url(#neuralFlowGrad)" stroke-width="2.2"/>
+          <path d="M126 62 L 272 62" stroke="#A78BFA" stroke-width="2"/>
+          <path d="M126 100 C 192 100, 206 62, 272 62" stroke="#FBBF24" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="4 4"/>
 
-          <rect x="8" y="48" width="118" height="32" rx="8" fill="#0B1322" stroke="rgba(6,182,212,0.55)"/>
-          <circle cx="23" cy="64" r="4" fill="#06B6D4"/>
-          <text x="34" y="68" fill="#E2E8F0" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">TEXT NLP</text>
+          <rect x="8" y="8" width="118" height="32" rx="9" fill="#0B0D22" stroke="rgba(52,211,153,0.55)"/>
+          <circle cx="24" cy="24" r="4" fill="#34D399"/>
+          <text x="35" y="28" fill="#F8FAFC" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">FACE VISION</text>
 
-          <rect x="8" y="88" width="118" height="32" rx="8" fill="#0B1322" stroke="rgba(245,158,11,0.45)"/>
-          <circle cx="23" cy="104" r="4" fill="#F59E0B"/>
-          <text x="34" y="108" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">VOICE SER</text>
+          <rect x="8" y="46" width="118" height="32" rx="9" fill="#0B0D22" stroke="rgba(167,139,250,0.55)"/>
+          <circle cx="24" cy="62" r="4" fill="#A78BFA"/>
+          <text x="35" y="66" fill="#F8FAFC" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">TEXT NLP</text>
 
-          <!-- Hub Node -->
-          <rect x="274" y="34" width="138" height="60" rx="12" fill="#0E1729" stroke="rgba(16,185,129,0.55)" stroke-width="1.5"/>
-          <text x="343" y="58" text-anchor="middle" fill="#34D399" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">SIGNALWELL HUB</text>
-          <text x="343" y="76" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="9.5">7 Ekman + Telemetry</text>
+          <rect x="8" y="84" width="118" height="32" rx="9" fill="#0B0D22" stroke="rgba(251,191,36,0.45)"/>
+          <circle cx="24" cy="100" r="4" fill="#FBBF24"/>
+          <text x="35" y="104" fill="#B4BDD6" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">VOICE SER</text>
+
+          <rect x="272" y="30" width="140" height="64" rx="14" fill="rgba(20,22,48,0.92)" stroke="rgba(34,211,238,0.55)" stroke-width="1.5"/>
+          <text x="342" y="56" text-anchor="middle" fill="#67E8F9" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">SIGNALWELL AI</text>
+          <text x="342" y="75" text-anchor="middle" fill="#C4B5FD" font-family="JetBrains Mono, monospace" font-size="9.5">Aurora Telemetry</text>
         </svg>
 
         <div class="summary-strip" aria-label="Registry summary">
@@ -902,11 +940,11 @@
           </div>
           <div class="metric-chip">
             <div class="lbl">Operational</div>
-            <div class="val" id="sumAvailable" data-count-target="0" style="color:var(--accent-emerald)">--</div>
+            <div class="val" id="sumAvailable" data-count-target="0" style="color:var(--aurora-emerald)">--</div>
           </div>
           <div class="metric-chip">
             <div class="lbl">Pending</div>
-            <div class="val" id="sumMissing" data-count-target="0" style="color:var(--accent-amber)">--</div>
+            <div class="val" id="sumMissing" data-count-target="0" style="color:var(--aurora-amber)">--</div>
           </div>
         </div>
       </div>
@@ -914,27 +952,27 @@
 
     <section id="models-catalog" aria-labelledby="catalog-heading">
       <div class="section-bar">
-        <h2 id="catalog-heading">SignalWell AI Products</h2>
-        <span id="registrySourceLabel">Registry: /api/registry • Dedicated Tab Routing</span>
+        <h2 id="catalog-heading">Registered AI Modalities</h2>
+        <span id="registrySourceLabel">Source: /api/registry • Dedicated Tab Routing</span>
       </div>
 
       <ul class="models-grid" id="modelsGrid">
-        <li class="model-card-item featured"><p style="color:var(--text-secondary)">Loading registered SignalWell AI products...</p></li>
+        <li class="model-card-item featured"><p style="color:var(--text-secondary)">Loading registered SignalWell models...</p></li>
       </ul>
     </section>
 
     <section id="platform-architecture" class="reveal-section" aria-labelledby="arch-heading">
       <div class="section-bar">
-        <h2 id="arch-heading">Platform Architecture &amp; Reliability Design</h2>
-        <span>Lazy Initialization • Tab Isolation • Non-Diagnostic Telemetry</span>
+        <h2 id="arch-heading">Architecture &amp; Responsible Design</h2>
+        <span>Tab Isolation • Preserved Inference • Non-Diagnostic</span>
       </div>
 
       <div class="info-grid">
         <article class="info-card">
-          <span class="info-tag">01 / Computer Vision</span>
-          <h3>Isolated Webcam &amp; Tight Facial ROI</h3>
+          <span class="info-tag">01 / Facial Vision</span>
+          <h3>Privacy-First Camera Isolation</h3>
           <p>
-            Webcam capture remains inactive on the hub and initializes only inside <code>/models/face-cam</code>. Each frame runs YOLO face detection and <code>0.73&times;0.73</code> tight ROI extraction into normalized <code>[1, 3, 160, 160]</code> ONNX inference.
+            Webcam acquisition activates strictly when you enter <code>/models/face-cam</code> and click Start Camera. Tight <code>0.73&times;0.73</code> YOLO ROI crops feed normalized <code>160&times;160</code> RGB ONNX inference.
           </p>
           <div class="stat-row">
             <span class="stat-num" data-stat-num="7">7</span>
@@ -944,25 +982,25 @@
 
         <article class="info-card">
           <span class="info-tag">02 / Discourse NLP</span>
-          <h3>Contrastive &amp; Negation Resolution</h3>
+          <h3>Contrastive Pivot Resolution</h3>
           <p>
-            The dedicated <code>/models/text-analysis</code> workspace evaluates multi-clause narratives with SignalWell's Contextual Situational Discourse Engine, tracking negation scope, contrastive pivots, and session history.
+            <code>/models/text-analysis</code> interprets nuanced student narratives across negations, sarcasm, and contrastive pivots using the Contextual Situational Discourse Engine.
           </p>
           <div class="stat-row">
             <span class="stat-num" data-stat-num="75">75%</span>
-            <span class="stat-label">Post-pivot clause weighting</span>
+            <span class="stat-label">Post-pivot resolution weighting</span>
           </div>
         </article>
 
         <article class="info-card">
-          <span class="info-tag">03 / Honest Registry</span>
-          <h3>Live Artifact &amp; Dependency Verification</h3>
+          <span class="info-tag">03 / Verified Registry</span>
+          <h3>Honest Artifact Telemetry</h3>
           <p>
-            Model availability badges verify real model artifacts and Python packages on disk via <code>/api/registry</code>. Unconfigured modules report exact missing dependencies rather than fabricating synthetic scores.
+            Every card reflects real disk checkpoints and Python dependencies via <code>/api/registry</code>, ensuring unconfigured pipelines never display fabricated confidence scores.
           </p>
           <div class="stat-row">
             <span class="stat-num" data-stat-num="100">100%</span>
-            <span class="stat-label">Registry-verified status</span>
+            <span class="stat-label">Backend-verified operational status</span>
           </div>
         </article>
       </div>
@@ -975,15 +1013,16 @@
   </footer>
 </div>
 
-<!-- Pinned Library CDNs: Three.js r134 + Vanta 0.5.24 + GSAP 3.15.1 + ScrollTrigger + Lenis 1.3.30 -->
+<!-- Pinned CDNs: Three.js r134 + Vanta 0.5.24 FOG + GSAP 3.15.1 + ScrollTrigger + Lenis 1.3.30 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.net.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.fog.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js"></script>
 
 <script>
 const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Emo = window.SignalWellEmotions;
 let vantaInstance = null;
 let lenisInstance = null;
 let gsapTickerFn = null;
@@ -994,23 +1033,6 @@ function escHtml(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
-
-/* Custom Inline SVG Emotion Set (consistent 48x48 geometry shared with Face page) */
-function emotionMiniSvg(name, color, size = 22) {
-  const faces = {
-    Happy: '<path d="M16 20c1.4-1.6 3.6-1.6 5 0M27 20c1.4-1.6 3.6-1.6 5 0"/><path d="M16.5 29c2.2 4.2 12.8 4.2 15 0"/>',
-    Sad: '<path d="M15 17l5-2M33 17l-5-2"/><circle cx="18.5" cy="21.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="29.5" cy="21.5" r="1.6" fill="currentColor" stroke="none"/><path d="M17.5 32.5c2.2-3 10.8-3 13 0"/>',
-    Disgust: '<path d="M15 17.5l5 1.5M33 17.5l-5 1.5"/><path d="M21.5 25c1.5-1.2 3.5-1.2 5 0"/><path d="M17 31.5c2.5-2.5 5.5 0 7-1.2 1.5 1.2 4.5-1.3 7 1.2"/>',
-    Surprise: '<path d="M15 15.5c2-1.8 4.5-1.8 6.5 0M26.5 15.5c2-1.8 4.5-1.8 6.5 0"/><circle cx="18.5" cy="21.5" r="2.2"/><circle cx="29.5" cy="21.5" r="2.2"/><ellipse cx="24" cy="31.5" rx="3.4" ry="4.5"/>',
-    Fear: '<path d="M15 16.5l5.5-1.5M33 16.5l-5.5-1.5"/><circle cx="18.5" cy="22" r="2.2"/><circle cx="29.5" cy="22" r="2.2"/><path d="M17.5 31.5c2-2 11-2 13 0"/>',
-    Angry: '<path d="M15 16l6 3.2M33 16l-6 3.2"/><circle cx="18.5" cy="22" r="1.6" fill="currentColor" stroke="none"/><circle cx="29.5" cy="22" r="1.6" fill="currentColor" stroke="none"/><path d="M17.5 32c2.5-2.4 10.5-2.4 13 0"/>',
-    Neutral: '<path d="M15.5 17h5.5M27 17h5.5"/><circle cx="18.5" cy="22" r="1.6" fill="currentColor" stroke="none"/><circle cx="29.5" cy="22" r="1.6" fill="currentColor" stroke="none"/><line x1="18" y1="30.5" x2="30" y2="30.5"/>'
-  };
-  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="24" cy="24" r="18" fill="${color}" fill-opacity="0.10"/>
-    ${faces[name] || faces.Neutral}
-  </svg>`;
 }
 
 function hasWebGL() {
@@ -1024,25 +1046,24 @@ function hasWebGL() {
 
 function initVantaBackground() {
   if (prefersReducedMotion || vantaInstance) return;
-  if (!window.VANTA || !window.VANTA.NET || !window.THREE || !hasWebGL()) return;
+  if (!window.VANTA || !window.VANTA.FOG || !window.THREE || !hasWebGL()) return;
   const el = document.getElementById('vanta-bg');
   if (!el) return;
   try {
-    vantaInstance = window.VANTA.NET({
+    vantaInstance = window.VANTA.FOG({
       el,
       mouseControls: true,
       touchControls: false,
       gyroControls: false,
       minHeight: 200.0,
       minWidth: 200.0,
-      scale: 1.0,
-      scaleMobile: 1.0,
-      color: 0x10b981,
-      backgroundColor: 0x060911,
-      points: 9.0,
-      maxDistance: 19.0,
-      spacing: 19.0,
-      showDots: true
+      highlightColor: 0x22d3ee,
+      midtoneColor: 0x6d28d9,
+      lowlightColor: 0x100b29,
+      baseColor: 0x060713,
+      blurFactor: 0.65,
+      speed: 0.85,
+      zoom: 0.85
     });
   } catch (err) {
     vantaInstance = null;
@@ -1085,21 +1106,21 @@ function initSmoothScrollAndAnimations() {
   if (prefersReducedMotion || !window.gsap) return;
 
   const tl = window.gsap.timeline({ defaults: { ease: 'power3.out', clearProps: 'transform,opacity' } });
-  tl.from('#topHeader', { y: -10, opacity: 0, duration: 0.3 })
-    .from('#heroEyebrow, #hub-heading, #heroDesc, #heroActions > a', { y: 12, opacity: 0, duration: 0.35, stagger: 0.04 }, 0.05)
-    .from('.hero-focal', { y: 12, opacity: 0, duration: 0.35 }, 0.08);
+  tl.from('#topHeader', { y: -10, opacity: 0, duration: 0.30 })
+    .from('#heroEyebrow, #hub-heading, #heroDesc, #heroActions > a', { y: 12, opacity: 0, duration: 0.34, stagger: 0.04 }, 0.05)
+    .from('.hero-focal', { y: 12, opacity: 0, duration: 0.34 }, 0.08);
 
   if (window.ScrollTrigger) {
     window.gsap.from('#platform-architecture .info-card', {
-      y: 20,
+      y: 18,
       opacity: 0,
-      duration: 0.5,
-      stagger: 0.1,
+      duration: 0.45,
+      stagger: 0.08,
       ease: 'power2.out',
-      clearProps: 'transform',
+      clearProps: 'transform,opacity',
       scrollTrigger: {
         trigger: '#platform-architecture',
-        start: 'top 86%',
+        start: 'top 88%',
         once: true
       }
     });
@@ -1110,7 +1131,7 @@ function initSmoothScrollAndAnimations() {
       const counter = { val: 0 };
       window.gsap.to(counter, {
         val: target,
-        duration: 0.85,
+        duration: 0.8,
         ease: 'power2.out',
         scrollTrigger: { trigger: el, start: 'top 90%', once: true },
         onUpdate: () => { el.textContent = `${Math.round(counter.val)}${suffix}`; }
@@ -1125,8 +1146,8 @@ function animateRegistryCardsAndMetrics() {
   if (items.length) {
     window.gsap.fromTo(
       items,
-      { y: 20, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.48, stagger: 0.12, ease: 'power3.out', clearProps: 'transform' }
+      { y: 18, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.42, stagger: 0.1, ease: 'power3.out', clearProps: 'transform,opacity' }
     );
   }
   document.querySelectorAll('[data-count-target]').forEach((el) => {
@@ -1134,7 +1155,7 @@ function animateRegistryCardsAndMetrics() {
     const proxy = { v: 0 };
     window.gsap.to(proxy, {
       v: endVal,
-      duration: 0.5,
+      duration: 0.48,
       ease: 'power2.out',
       onUpdate: () => { el.textContent = String(Math.round(proxy.v)); }
     });
@@ -1168,65 +1189,55 @@ function renderFaceFeaturedCard(m) {
   const statusCls = isAvail ? 'badge-available' : 'badge-not-configured';
   const btnCls = isAvail ? 'open-btn' : 'open-btn secondary';
   const extraNote = m.runtime_details?.v7_pt_note || '';
-  const emList = [
-    ['Angry', '#EF4444'], ['Disgust', '#84CC16'], ['Fear', '#F59E0B'],
-    ['Happy', '#10B981'], ['Neutral', '#94A3B8'], ['Sad', '#3B82F6'], ['Surprise', '#EC4899']
-  ];
+  const emNames = ['Angry', 'Disgust', 'Fear', 'Happy', 'Neutral', 'Sad', 'Surprise'];
 
   return `
     <li class="model-card-item featured">
       <article class="model-card face-product">
         <div class="face-showcase-split">
-          <!-- Left Visual Preview Stage -->
           <div class="visual-stage-box">
             <div class="stage-caption-bar">
-              <span class="stage-pill">FEATURED VISION WORKSPACE</span>
-              <span>ROI 0.73×0.73 • [1, 3, 160, 160]</span>
+              <span class="stage-pill">FEATURED VISION PRODUCT</span>
+              <span>YOLO ROI 0.73×0.73 • [1, 3, 160, 160]</span>
             </div>
 
-            <!-- Custom Facial ROI & Tracking SVG Illustration -->
-            <svg viewBox="0 0 380 185" width="100%" height="168" fill="none" role="img" aria-label="Facial ROI extraction and corner tracking bracket schematic">
-              <rect x="4" y="4" width="372" height="177" rx="12" fill="#070B13" stroke="rgba(255,255,255,0.06)"/>
-              <!-- Subtle coordinate grid -->
-              <line x1="190" y1="12" x2="190" y2="173" stroke="rgba(6,182,212,0.10)" stroke-dasharray="3 4"/>
-              <line x1="16" y1="92" x2="364" y2="92" stroke="rgba(6,182,212,0.10)" stroke-dasharray="3 4"/>
-
-              <!-- Stylized Head & Facial Silhouette -->
-              <ellipse cx="145" cy="94" rx="46" ry="58" fill="rgba(16,185,129,0.08)" stroke="rgba(148,163,184,0.45)" stroke-width="1.8"/>
-              <path d="M123 76 Q131 71 139 76 M151 76 Q159 71 167 76" stroke="#34D399" stroke-width="2" stroke-linecap="round"/>
-              <circle cx="131" cy="84" r="3" fill="#67E8F9"/>
-              <circle cx="159" cy="84" r="3" fill="#67E8F9"/>
-              <path d="M145 86 L142 103 L148 103" stroke="rgba(148,163,184,0.65)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M132 117 Q145 127 158 117" stroke="#10B981" stroke-width="2.4" stroke-linecap="round"/>
-
+            <svg viewBox="0 0 380 182" width="100%" height="164" fill="none" role="img" aria-label="Facial tracking bracket and 7-class inference preview">
+              <defs>
+                <linearGradient id="faceFrameBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#0A0D22"/>
+                  <stop offset="100%" stop-color="#070816"/>
+                </linearGradient>
+              </defs>
+              <rect x="4" y="4" width="372" height="174" rx="12" fill="url(#faceFrameBg)" stroke="rgba(196,181,253,0.14)"/>
+              <ellipse cx="136" cy="92" rx="44" ry="56" fill="rgba(34,211,238,0.07)" stroke="rgba(196,181,253,0.45)" stroke-width="1.8"/>
+              <path d="M115 74 Q123 69 131 74 M142 74 Q150 69 158 74" stroke="#67E8F9" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="123" cy="83" r="3" fill="#22D3EE"/>
+              <circle cx="150" cy="83" r="3" fill="#22D3EE"/>
+              <path d="M124 114 Q136 125 148 114" stroke="#34D399" stroke-width="2.4" stroke-linecap="round"/>
               <!-- Corner Tracking Brackets -->
-              <path d="M90 50 V32 H108 M182 32 H200 V50 M90 136 V154 H108 M182 154 H200 V136" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Smooth scan sweep line -->
-              <rect class="scan-sweep" x="92" y="42" width="106" height="2" rx="1" fill="#06B6D4"/>
-
-              <!-- Output Telemetry Readout Panel inside schematic -->
-              <rect x="220" y="28" width="142" height="128" rx="10" fill="rgba(13,20,34,0.92)" stroke="rgba(16,185,129,0.30)"/>
-              <text x="232" y="48" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">CLASSIFIER OUTPUT</text>
-              <text x="232" y="68" fill="#34D399" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="800">7 EKMAN CLASSES</text>
-              <rect x="232" y="80" width="118" height="6" rx="3" fill="rgba(255,255,255,0.07)"/>
-              <rect x="232" y="80" width="96" height="6" rx="3" fill="#10B981"/>
-              <rect x="232" y="95" width="118" height="6" rx="3" fill="rgba(255,255,255,0.07)"/>
-              <rect x="232" y="95" width="42" height="6" rx="3" fill="#06B6D4"/>
-              <text x="232" y="124" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="9">Raw + EMA Smoothed</text>
-              <text x="232" y="140" fill="#67E8F9" font-family="JetBrains Mono, monospace" font-size="9">Confidence Ring &amp; AUC</text>
+              <path d="M82 48 V30 H100 M172 30 H190 V48 M82 134 V152 H100 M172 152 H190 V134" stroke="#22D3EE" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Output Summary Card -->
+              <rect x="212" y="26" width="150" height="130" rx="12" fill="rgba(13,15,36,0.94)" stroke="rgba(34,211,238,0.34)"/>
+              <text x="226" y="47" fill="#7C86A8" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">CONFIDENCE RING</text>
+              <text x="226" y="68" fill="#34D399" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="800">7 EKMAN CLASSES</text>
+              <rect x="226" y="80" width="122" height="7" rx="3.5" fill="rgba(255,255,255,0.08)"/>
+              <rect x="226" y="80" width="98" height="7" rx="3.5" fill="#34D399"/>
+              <rect x="226" y="96" width="122" height="7" rx="3.5" fill="rgba(255,255,255,0.08)"/>
+              <rect x="226" y="96" width="54" height="7" rx="3.5" fill="#A78BFA"/>
+              <text x="226" y="124" fill="#B4BDD6" font-family="JetBrains Mono, monospace" font-size="9">Raw + EMA Smoothed</text>
+              <text x="226" y="140" fill="#67E8F9" font-family="JetBrains Mono, monospace" font-size="9">Uncertainty Margin Δ</text>
             </svg>
 
-            <div class="emotion-mini-strip" aria-label="Seven supported facial expressions">
-              ${emList.map(([name, col]) => `
+            <div class="emotion-mini-strip" aria-label="Seven custom emotion illustrations">
+              ${emNames.map((name) => `
                 <div class="emo-chip">
-                  ${emotionMiniSvg(name, col, 22)}
+                  ${Emo ? Emo.getEmotionSvg(name, 22) : ''}
                   <span>${name}</span>
                 </div>
               `).join('')}
             </div>
           </div>
 
-          <!-- Right Details Column -->
           <div style="display:flex;flex-direction:column;gap:12px;">
             <div class="card-top">
               <span class="modality-kicker">01 / ${escHtml(m.model_type)} • FLAGSHIP</span>
@@ -1241,16 +1252,12 @@ function renderFaceFeaturedCard(m) {
             <p class="card-desc">${escHtml(m.short_description)}</p>
 
             <div class="active-spec">
-              <div class="spec-lbl">Active Model &amp; Runtime</div>
+              <div class="spec-lbl">Active Face Model</div>
               <div class="spec-val">${escHtml(m.active_model_name)}</div>
               ${extraNote ? `<div style="color:var(--text-muted);margin-top:4px;font-size:0.74rem">${escHtml(extraNote)}</div>` : ''}
             </div>
 
-            <ul class="cap-pills">
-              ${(m.capabilities || []).map((c) => `<li>${escHtml(c)}</li>`).join('')}
-            </ul>
-
-            <footer class="card-footer" style="margin-top:4px;">
+            <footer class="card-footer">
               <span class="route-tag">${escHtml(m.route)}</span>
               <a
                 class="${btnCls}"
@@ -1269,7 +1276,7 @@ function renderFaceFeaturedCard(m) {
 function renderTextCard(m) {
   const isAvail = m.status === 'Available';
   const statusCls = isAvail ? 'badge-available' : 'badge-not-configured';
-  const btnCls = isAvail ? 'open-btn cyan' : 'open-btn secondary';
+  const btnCls = isAvail ? 'open-btn violet' : 'open-btn secondary';
   const extraNote = m.runtime_details?.engine_note || '';
 
   return `
@@ -1285,37 +1292,32 @@ function renderTextCard(m) {
           <div class="card-arch">${escHtml(m.architecture || m.model_type)}</div>
           <p class="card-desc">${escHtml(m.short_description)}</p>
 
-          <!-- Custom Text Discourse Visual Identity -->
-          <div class="discourse-preview" aria-label="Contrastive discourse parsing example">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:#67E8F9;">
-              <span>DISCOURSE PIVOT PARSER</span>
+          <div class="discourse-preview" aria-label="Language signal and contrastive pivot visual">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:#DDD6FE;">
+              <span>LANGUAGE SIGNAL ENGINE</span>
               <span>PREMISE 25% → RESOLUTION 75%</span>
             </div>
             <div class="discourse-sample-quote">
               <span class="token-premise">Overwhelmed before finals,</span>
               <span class="token-pivot">but</span>
-              <span class="token-res">passing felt like relief.</span>
+              <span class="token-res">finishing felt like huge relief.</span>
             </div>
-            <svg viewBox="0 0 320 42" width="100%" height="36" fill="none" aria-hidden="true">
-              <rect x="2" y="14" width="76" height="12" rx="6" fill="rgba(244,63,94,0.28)" stroke="rgba(244,63,94,0.5)"/>
-              <line x1="82" y1="20" x2="112" y2="20" stroke="#06B6D4" stroke-width="2"/>
-              <rect x="114" y="8" width="44" height="24" rx="7" fill="rgba(6,182,212,0.18)" stroke="#06B6D4"/>
-              <text x="136" y="23" text-anchor="middle" fill="#67E8F9" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">PIVOT</text>
-              <line x1="162" y1="20" x2="190" y2="20" stroke="#10B981" stroke-width="2"/>
-              <rect x="192" y="10" width="124" height="20" rx="8" fill="rgba(16,185,129,0.18)" stroke="#10B981"/>
-              <text x="254" y="23" text-anchor="middle" fill="#34D399" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">HAPPY / RELIEF</text>
+            <svg viewBox="0 0 320 44" width="100%" height="38" fill="none" aria-hidden="true">
+              <path d="M8 22 C 60 8, 90 36, 136 22 C 175 10, 215 32, 312 22" stroke="rgba(196,181,253,0.45)" stroke-width="2" stroke-dasharray="4 4"/>
+              <rect x="6" y="12" width="76" height="20" rx="6" fill="rgba(251,113,133,0.18)" stroke="rgba(251,113,133,0.45)"/>
+              <text x="44" y="25" text-anchor="middle" fill="#FDA4AF" font-family="JetBrains Mono, monospace" font-size="9">PREMISE</text>
+              <rect x="112" y="10" width="52" height="24" rx="7" fill="rgba(167,139,250,0.22)" stroke="#A78BFA"/>
+              <text x="138" y="25" text-anchor="middle" fill="#EDE9FE" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">PIVOT</text>
+              <rect x="194" y="10" width="118" height="24" rx="8" fill="rgba(52,211,153,0.18)" stroke="#34D399"/>
+              <text x="253" y="25" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">RELIEF / HAPPY</text>
             </svg>
           </div>
 
           <div class="active-spec" style="margin-top:12px;">
-            <div class="spec-lbl">Active NLP Engine</div>
+            <div class="spec-lbl">Active Discourse Engine</div>
             <div class="spec-val">${escHtml(m.active_model_name)}</div>
             ${extraNote ? `<div style="color:var(--text-muted);margin-top:4px;font-size:0.74rem">${escHtml(extraNote)}</div>` : ''}
           </div>
-
-          <ul class="cap-pills">
-            ${(m.capabilities || []).map((c) => `<li>${escHtml(c)}</li>`).join('')}
-          </ul>
         </div>
 
         <footer class="card-footer">
@@ -1336,7 +1338,7 @@ function renderVoiceCard(m) {
   const isAvail = m.status === 'Available';
   const statusCls = isAvail ? 'badge-available' : 'badge-not-configured';
   const btnCls = isAvail ? 'open-btn' : 'open-btn secondary';
-  const btnLabel = isAvail ? 'Open Voice Model ↗' : 'View Setup Status ↗';
+  const btnLabel = isAvail ? 'Open Voice Model ↗' : 'View Model Status ↗';
   const extraNote = m.runtime_details?.missing_requirements?.length
     ? 'Missing: ' + m.runtime_details.missing_requirements.join(', ')
     : '';
@@ -1354,17 +1356,17 @@ function renderVoiceCard(m) {
           <div class="card-arch">${escHtml(m.architecture || m.model_type)}</div>
           <p class="card-desc">${escHtml(m.short_description)}</p>
 
-          <!-- Custom Acoustic Waveform SVG Illustration -->
-          <div class="visual-stage-box" style="border-color:rgba(245,158,11,0.22);" aria-label="Speech acoustics pipeline illustration">
+          <div class="visual-stage-box" style="border-color:rgba(251,191,36,0.22);" aria-label="Speech acoustics pipeline illustration">
             <div class="stage-caption-bar">
-              <span style="color:#FBBF24;font-weight:700;">ACOUSTIC SPECTROGRAM STAGE</span>
-              <span>${isAvail ? 'READY' : 'AWAITING WEIGHTS'}</span>
+              <span style="color:#FCD34D;font-weight:700;">ACOUSTIC WAVEFORM STAGE</span>
+              <span>${isAvail ? 'READY' : 'UNCONFIGURED'}</span>
             </div>
-            <svg viewBox="0 0 320 66" width="100%" height="58" fill="none" aria-hidden="true">
-              <rect x="2" y="2" width="316" height="62" rx="10" fill="#070B14" stroke="rgba(255,255,255,0.05)"/>
-              <line x1="14" y1="33" x2="306" y2="33" stroke="rgba(245,158,11,0.22)" stroke-dasharray="4 4"/>
-              <path d="M24 33 L36 22 L48 44 L60 18 L72 48 L84 26 L96 40 L108 14 L120 52 L132 24 L144 42 L156 28 L168 38 L180 19 L192 47 L204 25 L216 41 L228 29 L240 37 L252 24 L264 42 L276 30 L288 36 L298 33"
-                stroke="#F59E0B" stroke-opacity="${isAvail ? '0.9' : '0.45'}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg viewBox="0 0 320 68" width="100%" height="60" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="316" height="64" rx="10" fill="#070816" stroke="rgba(255,255,255,0.06)"/>
+              <circle cx="34" cy="34" r="16" fill="rgba(251,191,36,0.12)" stroke="rgba(251,191,36,0.45)"/>
+              <path d="M34 25a4 4 0 0 0-4 4v5a4 4 0 0 0 8 0v-5a4 4 0 0 0-4-4z M27 33v1a7 7 0 0 0 14 0v-1 M34 41v4" stroke="#FBBF24" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M64 34 L76 23 L88 45 L100 18 L112 49 L124 27 L136 41 L148 16 L160 52 L172 25 L184 43 L196 29 L208 39 L220 20 L232 47 L244 26 L256 41 L268 29 L280 37 L292 26 L304 34"
+                stroke="#FBBF24" stroke-opacity="${isAvail ? '0.9' : '0.45'}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
 
@@ -1373,10 +1375,6 @@ function renderVoiceCard(m) {
             <div class="spec-val">${escHtml(m.active_model_name)}</div>
             ${extraNote ? `<div style="color:#FBBF24;margin-top:4px;font-size:0.74rem">${escHtml(extraNote)}</div>` : ''}
           </div>
-
-          <ul class="cap-pills">
-            ${(m.capabilities || []).map((c) => `<li>${escHtml(c)}</li>`).join('')}
-          </ul>
         </div>
 
         <footer class="card-footer">
@@ -1430,7 +1428,7 @@ async function loadRegistry() {
   } catch (err) {
     document.getElementById('serverHealthText').textContent = 'OFFLINE';
     document.getElementById('activeFaceHeaderLabel').textContent = 'Registry Offline';
-    grid.innerHTML = `<li class="model-card-item featured"><p style="color:#F43F5E">Failed to load model registry: ${escHtml(err.message)}</p></li>`;
+    grid.innerHTML = `<li class="model-card-item featured"><p style="color:#FB7185">Failed to load model registry: ${escHtml(err.message)}</p></li>`;
   }
 }
 

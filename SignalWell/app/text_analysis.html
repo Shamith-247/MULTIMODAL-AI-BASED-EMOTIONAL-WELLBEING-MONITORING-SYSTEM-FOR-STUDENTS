@@ -1,619 +1,1184 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="dark">
-<meta name="text-scale" content="scale">
-<title>Text Emotion Recognition | SignalWell</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
-<style>
-  :root {
-    color-scheme: dark;
-    --bg-primary: #070A0F;
-    --bg-card: rgba(15, 22, 36, 0.90);
-    --bg-inset: #090E17;
-    --border: rgba(255, 255, 255, 0.09);
-    --text-primary: #F8FAFC;
-    --text-secondary: #94A3B8;
-    --text-muted: #64748B;
-    --accent-emerald: #10B981;
-    --accent-cyan: #06B6D4;
-    --accent-amber: #F59E0B;
-    --danger-rose: #F43F5E;
-    --radius-lg: 18px;
-    --radius-md: 12px;
-  }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="text-scale" content="scale" />
+  <title>SignalWell — Text Emotion Recognition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #070515;
+      --bg-violet: #0f0a26;
+      --surface-1: rgba(20, 15, 44, 0.72);
+      --surface-2: rgba(28, 21, 60, 0.62);
+      --surface-inset: rgba(10, 7, 24, 0.68);
+      --border-soft: rgba(196, 181, 253, 0.14);
+      --border-glow: rgba(167, 139, 250, 0.34);
+      --text-primary: #f5f3ff;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --violet: #a78bfa;
+      --lavender: #c4b5fd;
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --rose: #f87171;
+      --amber: #fbbf24;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-display: 'Space Grotesk', 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scrollbar-gutter: stable; overflow-x: clip; }
+    *, *::before, *::after { box-sizing: border-box; }
 
-  body {
-    background:
-      radial-gradient(circle at 18% 0%, rgba(6, 182, 212, 0.12) 0%, transparent 45%),
-      radial-gradient(circle at 84% 12%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
-      linear-gradient(180deg, #090E1A 0%, var(--bg-primary) 100%);
-    color: var(--text-primary);
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    line-height: 1.55;
-    min-block-size: 100dvb;
-    padding: clamp(16px, 3vw, 28px);
-    overflow-x: clip;
-  }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      background:
+        radial-gradient(65% 55% at 15% 12%, rgba(124, 58, 237, 0.24), transparent 70%),
+        radial-gradient(55% 45% at 88% 18%, rgba(34, 211, 238, 0.14), transparent 65%),
+        radial-gradient(60% 50% at 50% 95%, rgba(167, 139, 250, 0.16), transparent 70%),
+        linear-gradient(160deg, #070515 0%, #0d0822 48%, #080b1c 100%);
+      background-attachment: fixed;
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
 
-  .shell {
-    max-inline-size: 1240px;
-    margin-inline: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    min-inline-size: 0;
-  }
+    /* Distinct Aurora Neural Flow background for Text: Deep Violet + Flowing Signal Ribbons */
+    .text-aurora-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
 
-  header.topbar {
-    background: var(--bg-card);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 16px 22px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 14px;
-    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65);
-  }
+    .text-aurora-backdrop svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      opacity: 0.78;
+    }
 
-  .brand-row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
+    .ribbon-flow-a {
+      animation: ribbonDriftA 22s ease-in-out infinite alternate;
+      transform-origin: center;
+    }
 
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-block-size: 40px;
-    padding: 8px 14px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    text-decoration: none;
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
+    .ribbon-flow-b {
+      animation: ribbonDriftB 28s ease-in-out infinite alternate;
+      transform-origin: center;
+    }
 
-  .back-link:hover { border-color: var(--accent-cyan); }
+    @keyframes ribbonDriftA {
+      from { transform: translate3d(-1.5%, 0%, 0); }
+      to   { transform: translate3d(1.5%, -1.2%, 0); }
+    }
 
-  .engine-pill {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.76rem;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: rgba(6, 182, 212, 0.14);
-    border: 1px solid rgba(6, 182, 212, 0.35);
-    color: #67E8F9;
-  }
+    @keyframes ribbonDriftB {
+      from { transform: translate3d(1.5%, 0.8%, 0); }
+      to   { transform: translate3d(-1.2%, -0.8%, 0); }
+    }
 
-  .disclosure-banner {
-    background: rgba(6, 182, 212, 0.08);
-    border: 1px solid rgba(6, 182, 212, 0.25);
-    border-radius: var(--radius-md);
-    padding: 12px 16px;
-    font-size: 0.86rem;
-    color: var(--text-secondary);
-  }
+    /* Page container */
+    .page-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px clamp(16px, 3vw, 36px) 56px;
+    }
 
-  .disclosure-banner strong { color: var(--text-primary); }
+    /* Top Navigation Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 12px 18px;
+      margin-bottom: 22px;
+      border-radius: var(--radius-md);
+      background: rgba(16, 11, 36, 0.76);
+      border: 1px solid var(--border-soft);
+      backdrop-filter: blur(18px);
+    }
 
-  .workspace-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-  }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      min-width: 0;
+    }
 
-  @media (max-width: 920px) {
-    .workspace-grid { grid-template-columns: 1fr; }
-  }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(167, 139, 250, 0.1);
+      border: 1px solid rgba(167, 139, 250, 0.25);
+      color: var(--lavender);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
 
-  .panel {
-    background: var(--bg-card);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65);
-    min-inline-size: 0;
-  }
+    .back-link:hover {
+      background: rgba(167, 139, 250, 0.18);
+      border-color: rgba(196, 181, 253, 0.45);
+      transform: translateX(-2px);
+    }
 
-  .panel h2 {
-    font-size: 1.05rem;
-    font-weight: 700;
-  }
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
 
-  label {
-    display: block;
-    font-size: 0.86rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    margin-block-end: 6px;
-  }
+    .brand-title h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.05rem, 1.8vw, 1.32rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
 
-  textarea {
-    width: 100%;
-    min-block-size: 140px;
-    background: var(--bg-inset);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 14px;
-    color: var(--text-primary);
-    font: inherit;
-    font-size: 1rem;
-    line-height: 1.5;
-    resize: vertical;
-  }
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
 
-  .helper-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    font-size: 0.78rem;
-    color: var(--text-muted);
-  }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
 
-  .presets-wrap {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      color: #a7f3d0;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
 
-  button {
-    font: inherit;
-    cursor: pointer;
-    border: none;
-  }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
 
-  .preset-btn {
-    min-block-size: 36px;
-    padding: 6px 12px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border);
-    color: var(--text-secondary);
-    font-size: 0.78rem;
-    font-weight: 600;
-  }
+    .nav-tab-link {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 500;
+      transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+    }
 
-  .preset-btn:hover { border-color: var(--accent-cyan); color: var(--text-primary); }
+    .nav-tab-link:hover {
+      border-color: rgba(34, 211, 238, 0.4);
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.08);
+    }
 
-  .btn-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
+    /* Subtle Honest Scope Disclosure */
+    .disclosure-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 16px;
+      margin-bottom: 22px;
+      border-radius: var(--radius-sm);
+      background: rgba(139, 92, 246, 0.09);
+      border: 1px solid rgba(167, 139, 250, 0.22);
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
 
-  .btn-primary {
-    min-block-size: 46px;
-    padding: 10px 22px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, var(--accent-emerald), #059669);
-    color: #03150E;
-    font-weight: 800;
-    font-size: 0.92rem;
-    transition: filter 0.18s ease, transform 0.18s ease;
-  }
-  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
-  .btn-primary:disabled { opacity: 0.65; cursor: wait; }
+    .disclosure-banner strong {
+      color: var(--lavender);
+      font-weight: 600;
+    }
 
-  .btn-secondary {
-    min-block-size: 46px;
-    padding: 10px 18px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    font-weight: 600;
-    font-size: 0.88rem;
-    transition: border-color 0.18s ease, background-color 0.18s ease;
-  }
-  .btn-secondary:hover { border-color: var(--accent-cyan); background: rgba(6, 182, 212, 0.08); }
+    /* Main 2-Column Writing + Telemetry Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+      gap: 22px;
+      align-items: stretch;
+      margin-bottom: 22px;
+    }
 
-  @media (prefers-reduced-motion: reduce) {
-    .btn-primary, .btn-secondary, .prob-fill { transition: none; }
-    .btn-primary:hover:not(:disabled) { transform: none; }
-  }
+    .aurora-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 24px;
+      border-radius: var(--radius-lg);
+      background: var(--surface-1);
+      border: 1px solid var(--border-soft);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 22px 48px -28px rgba(4, 3, 18, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
 
-  .error-msg {
-    color: #FDA4AF;
-    font-size: 0.85rem;
-    display: none;
-  }
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
 
-  .crisis-alert {
-    display: none;
-    background: rgba(244, 63, 94, 0.16);
-    border: 1px solid rgba(244, 63, 94, 0.55);
-    border-radius: var(--radius-md);
-    padding: 14px;
-    font-size: 0.88rem;
-    color: #FFE4E6;
-  }
+    .card-kicker {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--violet);
+      margin-bottom: 4px;
+    }
 
-  .result-hero {
-    background: var(--bg-inset);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 16px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
+    .card-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.24rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
 
-  .pred-emotion {
-    font-size: 1.65rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: var(--accent-emerald);
-  }
+    .card-hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin: 4px 0 0;
+    }
 
-  .pred-meta {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.84rem;
-    color: var(--text-secondary);
-  }
+    /* Left Panel: Text Form */
+    .textarea-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
 
-  .prob-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
+    textarea#textInput {
+      width: 100%;
+      min-height: 220px;
+      resize: vertical;
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      background: var(--surface-inset);
+      border: 1px solid rgba(196, 181, 253, 0.18);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.98rem;
+      line-height: 1.65;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
 
-  .prob-row {
-    display: grid;
-    grid-template-columns: 82px 1fr 56px;
-    align-items: center;
-    gap: 10px;
-    font-size: 0.84rem;
-  }
+    textarea#textInput::placeholder {
+      color: rgba(148, 163, 184, 0.65);
+    }
 
-  .prob-track {
-    block-size: 10px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    overflow: hidden;
-  }
+    textarea#textInput:focus {
+      outline: none;
+      border-color: var(--violet);
+      box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.18);
+    }
 
-  .prob-fill {
-    block-size: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-emerald));
-    transition: width 0.25s ease;
-  }
+    .input-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
 
-  .kv-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
-  }
+    #charCount {
+      font-family: var(--font-mono);
+      color: var(--lavender);
+    }
 
-  .kv-item {
-    background: var(--bg-inset);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 10px;
-    padding: 10px 12px;
-  }
+    #inputError {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #fecaca;
+      font-size: 0.84rem;
+    }
 
-  .kv-item .k { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
-  .kv-item .v { font-family: 'JetBrains Mono', monospace; font-size: 0.86rem; font-weight: 600; margin-block-start: 2px; }
+    .preset-section {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(196, 181, 253, 0.1);
+    }
 
-  .table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-  }
+    .preset-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 9px;
+    }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.84rem;
-  }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
 
-  th, td {
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  }
+    .preset-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(167, 139, 250, 0.08);
+      border: 1px solid rgba(167, 139, 250, 0.2);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+    }
 
-  th {
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--text-secondary);
-    font-weight: 700;
-  }
+    .preset-btn:hover {
+      background: rgba(167, 139, 250, 0.18);
+      border-color: rgba(196, 181, 253, 0.45);
+      color: var(--text-primary);
+      transform: translateY(-1px);
+    }
 
-  :where(a, button, textarea):focus-visible {
-    outline: 3px solid var(--accent-cyan);
-    outline-offset: 2px;
-  }
-</style>
+    .action-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 11px 22px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      box-shadow: 0 10px 24px -10px rgba(139, 92, 246, 0.65);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.07);
+      box-shadow: 0 14px 28px -10px rgba(34, 211, 238, 0.45);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-soft);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(196, 181, 253, 0.3);
+      color: var(--text-primary);
+    }
+
+    .loading-spinner {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .is-loading .loading-spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Right Panel: Emotion Result & 7-Class Visualization */
+    #crisisBanner {
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 15px;
+      margin-bottom: 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.48);
+      color: #fee2e2;
+      font-size: 0.84rem;
+    }
+
+    #crisisBanner strong {
+      display: block;
+      color: #fca5a5;
+      margin-bottom: 2px;
+    }
+
+    .result-hero {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 18px;
+      border-radius: var(--radius-md);
+      background: var(--surface-inset);
+      border: 1px solid rgba(196, 181, 253, 0.14);
+      margin-bottom: 16px;
+    }
+
+    .result-icon-badge {
+      flex-shrink: 0;
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 30% 30%, rgba(167, 139, 250, 0.22), rgba(15, 10, 38, 0.9));
+      border: 1px solid rgba(196, 181, 253, 0.25);
+    }
+
+    .result-primary-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .result-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .result-emotion-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    #resEmotion {
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 2.5vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .confidence-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.26);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--cyan);
+    }
+
+    .result-au-note {
+      margin-top: 4px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    /* Concise Discourse Context Pills (strictly from backend fields) */
+    .discourse-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .discourse-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-soft);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .discourse-pill strong {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* 7-Class Probability Spectrum */
+    .spectrum-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    #probBarsContainer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .prob-empty-state {
+      padding: 26px 18px;
+      border-radius: var(--radius-md);
+      border: 1px dashed rgba(196, 181, 253, 0.22);
+      background: rgba(10, 7, 24, 0.42);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .prob-row {
+      display: grid;
+      grid-template-columns: 122px minmax(0, 1fr) 56px;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .prob-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      min-width: 0;
+    }
+
+    .prob-row.is-top .prob-label {
+      color: var(--text-primary);
+    }
+
+    .prob-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .prob-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .prob-pct {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* Analysis History Section */
+    .history-card {
+      padding: 22px 24px;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .history-table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(196, 181, 253, 0.12);
+      background: var(--surface-inset);
+    }
+
+    table.history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    table.history-table th {
+      text-align: left;
+      padding: 11px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      border-bottom: 1px solid rgba(196, 181, 253, 0.12);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    table.history-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid rgba(196, 181, 253, 0.07);
+      color: var(--text-secondary);
+      vertical-align: middle;
+    }
+
+    table.history-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .hist-emotion-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .hist-preview {
+      max-width: 520px;
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hist-empty {
+      text-align: center;
+      padding: 24px;
+      color: var(--text-muted);
+    }
+
+    /* Accessible focus rings */
+    a:focus-visible, button:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 980px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .aurora-card {
+        padding: 18px;
+      }
+      .result-hero {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .prob-row {
+        grid-template-columns: 105px minmax(0, 1fr) 48px;
+        gap: 8px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ribbon-flow-a, .ribbon-flow-b, .loading-spinner {
+        animation: none !important;
+      }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
 </head>
 <body>
-<div class="shell">
-  <header class="topbar">
-    <div class="brand-row">
-      <a class="back-link" href="/">&larr; Back to Dashboard</a>
-      <div>
-        <h1 style="font-size:1.25rem; font-weight:800;">SignalWell Text Emotion Recognition</h1>
-        <p style="font-size:0.82rem; color:var(--text-secondary);">Dedicated NLP interface powered by the project's Contextual Situational Discourse Engine</p>
-      </div>
-    </div>
-    <span class="engine-pill" id="engineStatusPill">Engine: Contextual Situational Discourse v8.0</span>
-  </header>
-
-  <div class="disclosure-banner">
-    <strong>Implemented Model Scope:</strong> This workspace runs SignalWell's verified 7-class discourse parser (<code>text_model/configs/text_config.json</code> &amp; <code>text_model/situational_discourse_engine.js</code>) via <code>POST /api/text/analyze</code>. Fine-tuned RoBERTa/GoEmotions transformer checkpoints (<code>train_text_situational_model.py</code>) are not locally stored in this workspace.
+  <!-- Aurora Neural Flow: Deep Violet & Flowing Signal Ribbons -->
+  <div class="text-aurora-backdrop" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="ribbonGradA" x1="0%" y1="0%" x2="100%" y2="30%">
+          <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.34" />
+          <stop offset="50%" stop-color="#c084fc" stop-opacity="0.16" />
+          <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.22" />
+        </linearGradient>
+        <linearGradient id="ribbonGradB" x1="100%" y1="10%" x2="0%" y2="85%">
+          <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.24" />
+          <stop offset="55%" stop-color="#6d28d9" stop-opacity="0.12" />
+          <stop offset="100%" stop-color="#34d399" stop-opacity="0.14" />
+        </linearGradient>
+        <filter id="ribbonBlur" x="-15%" y="-15%" width="130%" height="130%">
+          <feGaussianBlur stdDeviation="24" />
+        </filter>
+      </defs>
+      <g class="ribbon-flow-a" filter="url(#ribbonBlur)">
+        <path d="M-80 260 C 260 120, 560 400, 920 210 C 1180 70, 1340 240, 1540 160 L 1540 310 C 1320 390, 1140 210, 900 350 C 540 550, 240 270, -80 410 Z" fill="url(#ribbonGradA)" />
+      </g>
+      <g class="ribbon-flow-b" filter="url(#ribbonBlur)">
+        <path d="M-60 660 C 280 510, 620 790, 990 590 C 1220 470, 1390 610, 1520 530 L 1520 700 C 1350 780, 1170 620, 950 750 C 580 930, 260 670, -60 800 Z" fill="url(#ribbonGradB)" />
+      </g>
+      <!-- Subtle Semantic Signal Trace Lines -->
+      <path d="M0 190 Q 360 115, 720 215 T 1440 175" fill="none" stroke="rgba(196,181,253,0.14)" stroke-width="1.2" />
+      <path d="M0 715 Q 410 625, 810 730 T 1440 675" fill="none" stroke="rgba(34,211,238,0.11)" stroke-width="1" />
+      <circle cx="360" cy="158" r="3" fill="rgba(196,181,253,0.45)" />
+      <circle cx="810" cy="730" r="3" fill="rgba(34,211,238,0.4)" />
+    </svg>
   </div>
 
-  <main class="workspace-grid">
-    <section class="panel" aria-labelledby="input-heading">
-      <h2 id="input-heading">Enter Text or Student Narrative</h2>
-
-      <form id="textAnalyzeForm" novalidate>
-        <div style="margin-bottom:12px;">
-          <label for="textInput">Narrative / Journal Entry</label>
-          <textarea
-            id="textInput"
-            name="text"
-            maxlength="10000"
-            required
-            aria-describedby="inputHelp inputError"
-            placeholder="Write or paste text here (supports contrastive pivots like 'but'/'however', negations, and situational tone)..."
-          ></textarea>
-          <div class="helper-row">
-            <span id="inputHelp">Supports English multi-clause narratives up to 10,000 characters.</span>
-            <span id="charCount" style="font-family:'JetBrains Mono',monospace;">0 chars</span>
-          </div>
-          <p id="inputError" class="error-msg" role="alert"></p>
+  <div class="page-shell">
+    <!-- Navigation Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="/" class="back-link" aria-label="Back to SignalWell Dashboard">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <div class="brand-title">
+          <h1>Text Emotion Recognition</h1>
+          <span class="brand-sub">Contrastive Discourse &amp; Seven-Class Emotional Signal Analysis</span>
         </div>
-
-        <div style="margin-bottom:14px;">
-          <span style="display:block;font-size:0.78rem;color:var(--text-muted);margin-bottom:6px;font-weight:700;">Quick Real-World Examples:</span>
-          <div class="presets-wrap">
-            <button type="button" class="preset-btn" data-sample="I am not happy with my exam score at all, but I am not hopeless either.">Negation + Pivot</button>
-            <button type="button" class="preset-btn" data-sample="I stayed up until 4 AM fixing this bug, but seeing all unit tests pass cleanly is the greatest weight off my shoulders.">Relief After Crisis</button>
-            <button type="button" class="preset-btn" data-sample="The professor announced my project won first place. Everyone clapped, but my stomach instantly sank and I felt like a complete fraud.">Impostor Syndrome</button>
-            <button type="button" class="preset-btn" data-sample="Oh fantastic, my laptop just blue-screened right before saving my draft.">Sarcastic Frustration</button>
-            <button type="button" class="preset-btn" data-sample="I have been staring at this blank cursor for three hours. I don't even feel anxious anymore, just hollow and empty.">Burnout / Sadness</button>
-          </div>
-        </div>
-
-        <div class="btn-actions">
-          <button type="submit" class="btn-primary" id="analyzeBtn">Analyse Emotion</button>
-          <button type="button" class="btn-secondary" id="clearInputBtn">Clear</button>
-        </div>
-      </form>
-
-      <div id="crisisBanner" class="crisis-alert" role="alert">
-        <strong>Support Resource Triggered:</strong> Language in this entry matched crisis-safety keywords configured in <code>text_model/configs/text_config.json</code>. Automated wellbeing scores are non-diagnostic. If you or someone you know is in distress, please contact a counselor or crisis helpline (988 in US/CA, 112/9152987821 in India, or local emergency services).
       </div>
-    </section>
+      <div class="topbar-right">
+        <span class="status-pill"><span class="status-dot" aria-hidden="true"></span>SignalWell Text Engine</span>
+        <a href="/models/face-cam" target="_blank" rel="noopener noreferrer" class="nav-tab-link">Open Face Model</a>
+      </div>
+    </header>
 
-    <section class="panel" aria-labelledby="output-heading" aria-live="polite">
-      <h2 id="output-heading">Prediction &amp; Discourse Breakdown</h2>
+    <!-- Honest Scope Note -->
+    <div class="disclosure-banner">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <span><strong>Discourse-Aware Lexicon Classifier:</strong> Evaluates contrastive pivots, negation scopes, and emotional markers directly on the backend. This engine assists reflection and is not a clinical diagnosis tool.</span>
+    </div>
 
-      <div class="result-hero">
+    <!-- Main 2-Column Workspace -->
+    <main class="workspace-grid">
+      <!-- LEFT: Writing Panel -->
+      <section class="aurora-card gs-card" aria-labelledby="writingHeading">
+        <div class="card-header">
+          <div>
+            <span class="card-kicker">Language Input</span>
+            <h2 class="card-title" id="writingHeading">Text Emotion Analysis</h2>
+            <p class="card-hint">Write or paste a reflection, message, or journal excerpt to inspect its dominant emotion signal.</p>
+          </div>
+        </div>
+
+        <form id="textAnalyzeForm" novalidate>
+          <div class="textarea-wrap">
+            <label for="textInput" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Enter text to analyze</label>
+            <textarea
+              id="textInput"
+              name="text"
+              maxlength="10000"
+              placeholder="Example: The launch started smoothly, but losing half the logs made me frustrated and worried about tomorrow..."
+            ></textarea>
+          </div>
+
+          <div class="input-meta-row">
+            <span>Supports multi-clause contrast &amp; negation shifts</span>
+            <span id="charCount">0 / 10000</span>
+          </div>
+
+          <div id="inputError" role="alert"></div>
+
+          <div class="preset-section">
+            <span class="preset-label">Quick Test Samples</span>
+            <div class="preset-row">
+              <button type="button" class="preset-btn" data-sample="I felt overwhelmed earlier, though once we solved the bug together I felt deeply relieved and proud of our team.">Relieved &amp; Proud (Pivot)</button>
+              <button type="button" class="preset-btn" data-sample="I am so exhausted and heartbroken that nobody listened when it actually mattered.">Sad Reflection</button>
+              <button type="button" class="preset-btn" data-sample="It makes me furious when people ignore safety checks and blame everyone else afterwards.">Frustrated &amp; Angry</button>
+              <button type="button" class="preset-btn" data-sample="Wait, they actually approved the entire research grant overnight without any revisions?">Sudden Surprise</button>
+              <button type="button" class="preset-btn" data-sample="I keep worrying about what could go wrong during tomorrow's live presentation.">Anxious &amp; Fearful</button>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="submit" id="analyzeBtn" class="btn-primary">
+              <span class="loading-spinner" aria-hidden="true"></span>
+              <span class="btn-label">Analyse Text</span>
+            </button>
+            <button type="button" id="clearInputBtn" class="btn-ghost">Clear</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- RIGHT: Live Emotion Result & 7-Class Spectrum -->
+      <section class="aurora-card gs-card" aria-labelledby="resultHeading" aria-live="polite">
+        <div class="card-header">
+          <div>
+            <span class="card-kicker">Model Output</span>
+            <h2 class="card-title" id="resultHeading">Emotional Signal Profile</h2>
+            <p class="card-hint">Live seven-class probabilities returned by the SignalWell text classifier.</p>
+          </div>
+        </div>
+
+        <div id="crisisBanner" role="alert">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div>
+            <strong>Support Resources Notice</strong>
+            If you or someone you know is in distress, consider reaching out to a trusted person or local support helpline (such as 988 in the US/Canada or local crisis services).
+          </div>
+        </div>
+
+        <div class="result-hero" id="resultHero">
+          <div class="result-icon-badge" id="resIconBox" aria-hidden="true"></div>
+          <div class="result-primary-meta">
+            <div class="result-kicker">Dominant Emotion</div>
+            <div class="result-emotion-row">
+              <span id="resEmotion">Awaiting Analysis</span>
+              <span class="confidence-chip" id="resConfidenceWrap" style="display:none;">
+                Confidence <strong id="resConfidence">—</strong>
+              </span>
+            </div>
+            <div class="result-au-note" id="resNote">Submit text or choose a sample to inspect seven-class probabilities.</div>
+          </div>
+        </div>
+
+        <!-- Concise Discourse Summary (populated from backend only) -->
+        <div class="discourse-strip" id="discourseStrip">
+          <span class="discourse-pill">Pivot: <strong id="metaPivot">—</strong></span>
+          <span class="discourse-pill">Negation: <strong id="metaNegation">—</strong></span>
+          <span class="discourse-pill">Tone Pattern: <strong id="metaArchetype">—</strong></span>
+          <span class="discourse-pill">Valence: <strong id="metaValence">—</strong></span>
+        </div>
+
+        <div class="spectrum-header">
+          <span>7-Class Probability Distribution</span>
+          <span id="resEngineNote" style="font-family:var(--font-mono);color:var(--lavender);">Normalized %</span>
+        </div>
+
+        <div id="probBarsContainer">
+          <div class="prob-empty-state">
+            Probability bars will populate automatically from backend analysis output.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Panel: Clean Analysis History -->
+    <section class="aurora-card history-card gs-card" aria-labelledby="historyHeading">
+      <div class="history-header">
         <div>
-          <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Predicted Primary Emotion</div>
-          <div class="pred-emotion" id="resEmotion">Ready</div>
+          <span class="card-kicker">Session Log</span>
+          <h2 class="card-title" id="historyHeading">Analysis History</h2>
         </div>
-        <div style="text-align:right;">
-          <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Confidence Score</div>
-          <div class="pred-meta" id="resConfidence">--</div>
-        </div>
+        <button type="button" id="clearHistoryBtn" class="btn-ghost">Clear History</button>
       </div>
 
-      <div>
-        <h3 style="font-size:0.88rem; margin-bottom:10px; color:var(--text-secondary);">Seven-Class Probability Distribution</h3>
-        <div class="prob-list" id="probBarsContainer">
-          <p style="font-size:0.84rem; color:var(--text-muted);">Submit text to view all seven class probabilities.</p>
-        </div>
-      </div>
-
-      <div class="kv-list">
-        <div class="kv-item"><div class="k">Contrastive Pivot</div><div class="v" id="metaPivot">--</div></div>
-        <div class="kv-item"><div class="k">Negation Scope</div><div class="v" id="metaNegation">--</div></div>
-        <div class="kv-item"><div class="k">Archetype</div><div class="v" id="metaArchetype">--</div></div>
-        <div class="kv-item"><div class="k">Valence / Stress</div><div class="v" id="metaValence">--</div></div>
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Text Excerpt</th>
+              <th>Detected Emotion</th>
+              <th>Confidence</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="4" class="hist-empty">No analyses recorded yet in this session.</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
-  </main>
+  </div>
 
-  <section class="panel" aria-labelledby="history-heading">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <h2 id="history-heading">Analysis History (Current Server Session)</h2>
-      <button type="button" class="btn-secondary" id="clearHistoryBtn" style="min-block-size:38px; padding:6px 14px; font-size:0.82rem;">Clear History</button>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Time</th>
-            <th scope="col">Text Snippet</th>
-            <th scope="col">Emotion</th>
-            <th scope="col">Confidence</th>
-            <th scope="col">Archetype / Pivot</th>
-          </tr>
-        </thead>
-        <tbody id="historyBody">
-          <tr><td colspan="5" style="color:var(--text-muted);">No analyses recorded yet in this session.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-</div>
+  <script src="/emotion_icons.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+  <script>
+    (function () {
+      const SW = window.SignalWellEmotions || {
+        EMOTION_COLORS: {
+          Happy: '#34d399', Sad: '#60a5fa', Disgust: '#a3e635',
+          Surprise: '#f472b6', Fear: '#fbbf24', Angry: '#f87171', Neutral: '#c4b5fd', Uncertain: '#22d3ee'
+        },
+        EMOTION_AU: {},
+        normalizeEmotionKey: (k) => String(k || 'Neutral'),
+        getEmotionSvg: () => ''
+      };
 
-<script>
-const textPrefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const form = document.getElementById('textAnalyzeForm');
-const textInput = document.getElementById('textInput');
-const inputError = document.getElementById('inputError');
-const analyzeBtn = document.getElementById('analyzeBtn');
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const form = document.getElementById('textAnalyzeForm');
+      const textInput = document.getElementById('textInput');
+      const charCount = document.getElementById('charCount');
+      const inputError = document.getElementById('inputError');
+      const analyzeBtn = document.getElementById('analyzeBtn');
+      const analyzeLabel = analyzeBtn.querySelector('.btn-label');
+      const clearInputBtn = document.getElementById('clearInputBtn');
+      const crisisBanner = document.getElementById('crisisBanner');
+      const resIconBox = document.getElementById('resIconBox');
+      const resEmotion = document.getElementById('resEmotion');
+      const resConfidenceWrap = document.getElementById('resConfidenceWrap');
+      const resConfidence = document.getElementById('resConfidence');
+      const resNote = document.getElementById('resNote');
+      const probBarsContainer = document.getElementById('probBarsContainer');
+      const metaPivot = document.getElementById('metaPivot');
+      const metaNegation = document.getElementById('metaNegation');
+      const metaArchetype = document.getElementById('metaArchetype');
+      const metaValence = document.getElementById('metaValence');
+      const historyBody = document.getElementById('historyBody');
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
 
-if (!textPrefersReducedMotion && window.gsap) {
-  window.gsap.from('header.topbar, .disclosure-banner, .workspace-grid > .panel, section.panel:last-of-type', {
-    y: 12,
-    opacity: 0,
-    duration: 0.32,
-    stagger: 0.04,
-    ease: 'power2.out',
-    clearProps: 'transform,opacity'
-  });
-}
+      function setIdleState() {
+        resIconBox.innerHTML = SW.getEmotionSvg('Uncertain', 52);
+        resEmotion.textContent = 'Awaiting Analysis';
+        resEmotion.style.color = '#f5f3ff';
+        resConfidenceWrap.style.display = 'none';
+        resConfidence.textContent = '—';
+        resNote.textContent = 'Submit text or choose a sample to inspect seven-class probabilities.';
+        metaPivot.textContent = '—';
+        metaNegation.textContent = '—';
+        metaArchetype.textContent = '—';
+        metaValence.textContent = '—';
+        crisisBanner.style.display = 'none';
+        probBarsContainer.innerHTML = '<div class="prob-empty-state">Probability bars will populate automatically from backend analysis output.</div>';
+      }
 
-function escHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
+      function updateCharCount() {
+        charCount.textContent = `${textInput.value.length} / 10000`;
+      }
 
-function updateCharCount() {
-  document.getElementById('charCount').textContent = `${textInput.value.length} chars`;
-}
+      function showError(msg) {
+        inputError.textContent = msg;
+        inputError.style.display = msg ? 'block' : 'none';
+      }
 
-textInput.addEventListener('input', () => {
-  updateCharCount();
-  if (textInput.value.trim()) {
-    inputError.style.display = 'none';
-    textInput.removeAttribute('aria-invalid');
-  }
-});
+      function setLoading(isLoading) {
+        analyzeBtn.disabled = isLoading;
+        analyzeBtn.classList.toggle('is-loading', isLoading);
+        analyzeLabel.textContent = isLoading ? 'Analysing...' : 'Analyse Text';
+      }
 
-document.querySelectorAll('.preset-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    textInput.value = btn.dataset.sample || '';
-    updateCharCount();
-    inputError.style.display = 'none';
-    textInput.removeAttribute('aria-invalid');
-    textInput.focus();
-  });
-});
+      function renderResult(r) {
+        if (!r) return;
+        const topKey = SW.normalizeEmotionKey(r.top_emotion);
+        const topColor = SW.EMOTION_COLORS[topKey] || '#a78bfa';
 
-document.getElementById('clearInputBtn').addEventListener('click', () => {
-  textInput.value = '';
-  updateCharCount();
-  inputError.style.display = 'none';
-  textInput.removeAttribute('aria-invalid');
-  document.getElementById('crisisBanner').style.display = 'none';
-  document.getElementById('resEmotion').textContent = 'Ready';
-  document.getElementById('resConfidence').textContent = '--';
-  document.getElementById('probBarsContainer').innerHTML = '<p style="font-size:0.84rem; color:var(--text-muted);">Submit text to view all seven class probabilities.</p>';
-  document.getElementById('metaPivot').textContent = '--';
-  document.getElementById('metaNegation').textContent = '--';
-  document.getElementById('metaArchetype').textContent = '--';
-  document.getElementById('metaValence').textContent = '--';
-});
+        resIconBox.innerHTML = SW.getEmotionSvg(topKey, 56, topColor);
+        resIconBox.style.borderColor = topColor;
+        resEmotion.textContent = topKey;
+        resEmotion.style.color = topColor;
 
-function renderResult(r) {
-  document.getElementById('resEmotion').textContent = r.top_emotion;
-  document.getElementById('resConfidence').textContent = `${r.confidence_pct.toFixed(1)}%`;
-  document.getElementById('crisisBanner').style.display = r.crisis_triggered ? 'block' : 'none';
+        if (r.confidence_pct !== undefined && r.confidence_pct !== null) {
+          resConfidenceWrap.style.display = 'inline-flex';
+          resConfidence.textContent = `${Number(r.confidence_pct).toFixed(1)}%`;
+        } else {
+          resConfidenceWrap.style.display = 'none';
+        }
 
-  document.getElementById('probBarsContainer').innerHTML = (r.ranked || []).map((item) => `
-    <div class="prob-row">
-      <span>${escHtml(item.emotion)}</span>
-      <div class="prob-track"><div class="prob-fill" style="width:${Math.min(100, Math.max(0, item.score_pct))}%"></div></div>
-      <span style="font-family:'JetBrains Mono',monospace;text-align:right;">${item.score_pct.toFixed(1)}%</span>
-    </div>
-  `).join('');
+        resNote.textContent = SW.EMOTION_AU[topKey] || 'Primary emotional signal identified from text.';
 
-  const d = r.discourse || {};
-  document.getElementById('metaPivot').textContent = d.has_pivot ? `Yes (${d.pivot_word})` : 'None';
-  document.getElementById('metaNegation').textContent = d.has_negation ? 'Detected' : 'None';
-  document.getElementById('metaArchetype').textContent = d.archetype || 'standard';
-  document.getElementById('metaValence').textContent = `${r.valence >= 0 ? '+' : ''}${r.valence} / ${r.stress_index}%`;
+        const d = r.discourse || {};
+        metaPivot.textContent = d.has_pivot ? (d.pivot_word || 'Detected') : 'None';
+        metaNegation.textContent = d.has_negation ? 'Present' : 'None';
+        metaArchetype.textContent = d.archetype || 'Standard';
+        metaValence.textContent = r.valence !== undefined && r.valence !== null ? String(r.valence) : '—';
 
-  if (!textPrefersReducedMotion && window.gsap) {
-    window.gsap.fromTo('.result-hero', { y: 8, opacity: 0.7 }, { y: 0, opacity: 1, duration: 0.32, ease: 'power2.out', clearProps: 'transform' });
-    window.gsap.fromTo('#probBarsContainer .prob-row', { x: -8, opacity: 0 }, { x: 0, opacity: 1, duration: 0.28, stagger: 0.04, ease: 'power2.out', clearProps: 'transform' });
-    window.gsap.fromTo('.kv-list > .kv-item', { y: 8, opacity: 0 }, { y: 0, opacity: 1, duration: 0.28, stagger: 0.05, ease: 'power2.out', clearProps: 'transform' });
-  }
-}
+        crisisBanner.style.display = r.crisis_triggered ? 'flex' : 'none';
 
-function renderHistory(items) {
-  const body = document.getElementById('historyBody');
-  if (!items || !items.length) {
-    body.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);">No analyses recorded yet in this session.</td></tr>';
-    return;
-  }
-  body.innerHTML = items.map((h) => `
-    <tr>
-      <td style="font-family:'JetBrains Mono',monospace; white-space:nowrap;">${escHtml(h.timestamp)}</td>
-      <td>${escHtml(h.preview)}</td>
-      <td style="font-weight:700; color:var(--accent-emerald);">${escHtml(h.top_emotion)}</td>
-      <td style="font-family:'JetBrains Mono',monospace;">${Number(h.confidence_pct).toFixed(1)}%</td>
-      <td style="font-family:'JetBrains Mono',monospace;">${escHtml(h.discourse?.archetype || 'standard')}${h.discourse?.has_pivot ? ` (${escHtml(h.discourse.pivot_word)})` : ''}</td>
-    </tr>
-  `).join('');
-}
+        const ranked = Array.isArray(r.ranked) ? r.ranked : [];
+        if (!ranked.length) {
+          probBarsContainer.innerHTML = '<div class="prob-empty-state">No ranked probability vector returned by backend.</div>';
+        } else {
+          probBarsContainer.innerHTML = ranked.map((item, idx) => {
+            const label = SW.normalizeEmotionKey(item.emotion);
+            const pct = Math.max(0, Math.min(100, Number(item.score_pct || 0)));
+            const color = SW.EMOTION_COLORS[label] || '#a78bfa';
+            const topClass = idx === 0 ? ' is-top' : '';
+            return `
+              <div class="prob-row${topClass}">
+                <div class="prob-label">
+                  ${SW.getEmotionSvg(label, 20, color)}
+                  <span>${label}</span>
+                </div>
+                <div class="prob-track">
+                  <div class="prob-fill" style="width:${pct.toFixed(1)}%;background:${color};"></div>
+                </div>
+                <div class="prob-pct">${pct.toFixed(1)}%</div>
+              </div>
+            `;
+          }).join('');
+        }
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const txt = textInput.value.trim();
-  if (!txt) {
-    inputError.textContent = 'Please enter some text before running analysis.';
-    inputError.style.display = 'block';
-    textInput.setAttribute('aria-invalid', 'true');
-    textInput.focus();
-    return;
-  }
-  analyzeBtn.disabled = true;
-  analyzeBtn.textContent = 'Analysing...';
-  try {
-    const res = await fetch('/api/text/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: txt })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      inputError.textContent = data.error || 'Analysis failed.';
-      inputError.style.display = 'block';
-      return;
-    }
-    renderResult(data.result);
-    renderHistory(data.history);
-  } catch (err) {
-    inputError.textContent = `Request failed: ${err.message}`;
-    inputError.style.display = 'block';
-  } finally {
-    analyzeBtn.disabled = false;
-    analyzeBtn.textContent = 'Analyse Emotion';
-  }
-});
+        if (!prefersReducedMotion && window.gsap) {
+          gsap.fromTo('#resultHero', { opacity: 0.55, y: 6 }, { opacity: 1, y: 0, duration: 0.28, ease: 'power2.out', clearProps: 'transform,opacity' });
+        }
+      }
 
-document.getElementById('clearHistoryBtn').addEventListener('click', async () => {
-  await fetch('/api/text/clear_history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-  renderHistory([]);
-});
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+      }
 
-fetch('/api/text/history').then((r) => r.json()).then((d) => {
-  if (d.history) renderHistory(d.history);
-}).catch(() => {});
-</script>
+      function renderHistory(history) {
+        if (!Array.isArray(history) || !history.length) {
+          historyBody.innerHTML = '<tr><td colspan="4" class="hist-empty">No analyses recorded yet in this session.</td></tr>';
+          return;
+        }
+        historyBody.innerHTML = history.slice(0, 20).map((item) => {
+          const emo = SW.normalizeEmotionKey(item.top_emotion);
+          const color = SW.EMOTION_COLORS[emo] || '#a78bfa';
+          const conf = item.confidence_pct !== undefined && item.confidence_pct !== null ? `${Number(item.confidence_pct).toFixed(1)}%` : '—';
+          return `
+            <tr>
+              <td style="font-family:var(--font-mono);font-size:0.78rem;white-space:nowrap;">${escapeHtml(item.timestamp || '—')}</td>
+              <td><div class="hist-preview" title="${escapeHtml(item.preview || '')}">${escapeHtml(item.preview || '')}</div></td>
+              <td><span class="hist-emotion-cell">${SW.getEmotionSvg(emo, 18, color)}<span>${escapeHtml(emo)}</span></span></td>
+              <td style="font-family:var(--font-mono);font-weight:600;color:${color};">${escapeHtml(conf)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function analyzeText(event) {
+        if (event) event.preventDefault();
+        const text = textInput.value.trim();
+        if (!text) {
+          showError('Please enter some text before running analysis.');
+          return;
+        }
+        showError('');
+        setLoading(true);
+        try {
+          const res = await fetch('/api/text/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text })
+          });
+          const data = await res.json();
+          if (!res.ok || data.error) {
+            showError(data.error || `Request failed with status ${res.status}`);
+            return;
+          }
+          renderResult(data.result);
+          if (Array.isArray(data.history)) renderHistory(data.history);
+        } catch (err) {
+          showError(`Could not reach text analysis backend: ${err.message}`);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      textInput.addEventListener('input', updateCharCount);
+      form.addEventListener('submit', analyzeText);
+
+      clearInputBtn.addEventListener('click', () => {
+        textInput.value = '';
+        updateCharCount();
+        showError('');
+        setIdleState();
+        textInput.focus();
+      });
+
+      document.querySelectorAll('.preset-btn[data-sample]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          textInput.value = btn.getAttribute('data-sample') || '';
+          updateCharCount();
+          showError('');
+          analyzeText();
+        });
+      });
+
+      clearHistoryBtn.addEventListener('click', async () => {
+        try {
+          const res = await fetch('/api/text/clear_history', { method: 'POST' });
+          if (res.ok) renderHistory([]);
+        } catch (_) {}
+      });
+
+      async function loadHistory() {
+        try {
+          const res = await fetch('/api/text/history');
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.history)) renderHistory(data.history);
+          }
+        } catch (_) {}
+      }
+
+      setIdleState();
+      updateCharCount();
+      loadHistory();
+
+      if (!prefersReducedMotion && window.gsap) {
+        gsap.from('.gs-card', {
+          y: 14,
+          opacity: 0,
+          duration: 0.34,
+          stagger: 0.05,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity'
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

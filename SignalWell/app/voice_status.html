@@ -1,113 +1,271 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="dark">
-<meta name="text-scale" content="scale">
-<title>Voice Emotion Recognition Status | SignalWell</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
-<style>
-  :root {
-    color-scheme: dark;
-    --bg: #070A0F;
-    --card: rgba(13, 20, 34, 0.88);
-    --border: rgba(255, 255, 255, 0.10);
-    --text: #F8FAFC;
-    --muted: #94A3B8;
-    --amber: #F59E0B;
-    --cyan: #06B6D4;
-  }
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scrollbar-gutter: stable; overflow-x: clip; }
-  body {
-    background:
-      radial-gradient(circle at 22% 0%, rgba(245, 158, 11, 0.10) 0%, transparent 45%),
-      linear-gradient(180deg, #090E1A 0%, var(--bg) 100%);
-    color: var(--text);
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    min-block-size: 100dvb;
-    padding: clamp(20px, 4vw, 36px) clamp(16px, 3vw, 24px);
-    overflow-x: clip;
-  }
-  .wrap { max-inline-size: 860px; margin-inline: auto; display: flex; flex-direction: column; gap: 20px; }
-  .topbar {
-    background: var(--card);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 16px 22px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .back-link {
-    display: inline-flex; align-items: center; gap: 6px; min-block-size: 40px; padding: 8px 14px; border-radius: 10px;
-    background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text);
-    text-decoration: none; font-size: 0.85rem; font-weight: 600; inline-size: fit-content;
-  }
-  .back-link:hover { border-color: var(--cyan); }
-  .card {
-    background: var(--card);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 26px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65);
-  }
-  .badge { display: inline-block; padding: 5px 12px; border-radius: 999px; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.45); color: #FBBF24; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700; inline-size: fit-content; }
-  ul { padding-inline-start: 20px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; }
-  code { font-family: 'JetBrains Mono', monospace; color: #E2E8F0; overflow-wrap: anywhere; }
-  :where(a):focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="text-scale" content="scale" />
+  <title>SignalWell — Voice Emotion Model Status</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #060713;
+      --surface-1: rgba(16, 17, 38, 0.78);
+      --surface-inset: rgba(8, 9, 24, 0.72);
+      --border-soft: rgba(196, 181, 253, 0.14);
+      --text-primary: #f5f3ff;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --lavender: #c4b5fd;
+      --cyan: #22d3ee;
+      --amber: #fbbf24;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--text-primary);
+      background:
+        radial-gradient(60% 50% at 20% 15%, rgba(109, 40, 217, 0.2), transparent 68%),
+        radial-gradient(50% 45% at 85% 20%, rgba(251, 191, 36, 0.09), transparent 65%),
+        linear-gradient(160deg, #060713 0%, #0b0e24 55%, #070917 100%);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-shell {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px clamp(16px, 3vw, 32px) 48px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 18px;
+      margin-bottom: 24px;
+      border-radius: 14px;
+      background: rgba(14, 15, 34, 0.8);
+      border: 1px solid var(--border-soft);
+      backdrop-filter: blur(18px);
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(167, 139, 250, 0.1);
+      border: 1px solid rgba(167, 139, 250, 0.25);
+      color: var(--lavender);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .back-link:hover {
+      background: rgba(167, 139, 250, 0.18);
+      border-color: rgba(196, 181, 253, 0.45);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      color: #fde68a;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+
+    .status-card {
+      padding: clamp(22px, 3vw, 32px);
+      border-radius: 20px;
+      background: var(--surface-1);
+      border: 1px solid var(--border-soft);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 22px 48px -28px rgba(4, 3, 18, 0.85);
+    }
+
+    .kicker {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    p.lead {
+      margin: 0 0 22px;
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+      max-width: 66ch;
+    }
+
+    .wave-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      margin-bottom: 22px;
+      border-radius: 14px;
+      background: var(--surface-inset);
+      border: 1px dashed rgba(251, 191, 36, 0.25);
+    }
+
+    .panel-box {
+      padding: 18px 20px;
+      border-radius: 14px;
+      background: var(--surface-inset);
+      border: 1px solid rgba(196, 181, 253, 0.12);
+    }
+
+    .panel-box h2 {
+      margin: 0 0 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      color: var(--lavender);
+    }
+
+    ul#missingList {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    ul#missingList li {
+      margin-bottom: 6px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .btn-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.34);
+      color: #a5f3fc;
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .btn-nav:hover {
+      background: rgba(34, 211, 238, 0.2);
+    }
+
+    a:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="topbar">
-    <a class="back-link" href="/">&larr; Back to Dashboard</a>
-    <span class="badge">Not Configured</span>
-  </header>
-  <main class="card">
-    <h1 style="font-size:1.5rem; font-weight:800;">Voice Emotion Recognition (ECAN-SER)</h1>
-    <p style="color:var(--muted);">
-      Voice inference is listed honestly as <strong>Not Configured</strong> because neural weights and audio preprocessing libraries are missing in the active local environment. SignalWell refuses to fabricate acoustic confidence scores without real model weights.
-    </p>
-    <h2 style="font-size:1.05rem; margin-top:6px;">Missing Requirements</h2>
-    <ul id="missingList">
-      <li>Trained PyTorch checkpoint: <code>voice_model/models/SIGNALWELL_VOICE_BEST.pt</code></li>
-      <li>Audio DSP package: <code>librosa</code> in <code>.venv</code></li>
-    </ul>
-  </main>
-</div>
-<script>
-const voiceReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (!voiceReducedMotion && window.gsap) {
-  window.gsap.from('.topbar, main.card', {
-    y: 12,
-    opacity: 0,
-    duration: 0.32,
-    stagger: 0.05,
-    ease: 'power2.out',
-    clearProps: 'transform,opacity'
-  });
-}
+  <div class="page-shell">
+    <header class="topbar">
+      <a href="/" class="back-link">&larr; SignalWell Dashboard</a>
+      <span class="badge" id="statusBadge">Checking Registry...</span>
+    </header>
 
-fetch('/api/registry').then((r) => r.json()).then((d) => {
-  const vm = (d.models || []).find((m) => m.model_id === 'voice_emotion');
-  const reqs = vm?.runtime_details?.missing_requirements;
-  if (reqs && reqs.length) {
-    document.getElementById('missingList').innerHTML = reqs.map((x) => `<li><code>${x}</code></li>`).join('');
-  }
-}).catch(() => {});
-</script>
+    <main class="status-card gs-voice-card">
+      <span class="kicker">Acoustic Modality</span>
+      <h1>Voice Emotion Recognition</h1>
+      <p class="lead" id="voiceDesc">
+        Acoustic speech-emotion inference requires configured checkpoint weights and audio feature extraction dependencies. SignalWell reports runtime availability directly from the model registry without simulating unavailable predictions.
+      </p>
+
+      <div class="wave-banner" aria-hidden="true">
+        <svg viewBox="0 0 420 56" width="100%" height="56" style="max-width:420px;">
+          <path d="M10 28 H65 L82 14 L98 42 L114 20 L130 36 L146 28 H210 L226 10 L242 46 L258 18 L274 38 L290 28 H410" fill="none" stroke="rgba(251,191,36,0.45)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4" />
+        </svg>
+      </div>
+
+      <section class="panel-box" aria-labelledby="prereqHeading">
+        <h2 id="prereqHeading">Detected Missing Prerequisites</h2>
+        <ul id="missingList">
+          <li>Loading registry diagnostics...</li>
+        </ul>
+      </section>
+
+      <div class="actions">
+        <a href="/models/face-cam" target="_blank" rel="noopener noreferrer" class="btn-nav">Open Face Emotion Model</a>
+        <a href="/models/text-analysis" target="_blank" rel="noopener noreferrer" class="btn-nav">Open Text Emotion Model</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+  <script>
+    (async function () {
+      const badge = document.getElementById('statusBadge');
+      const desc = document.getElementById('voiceDesc');
+      const missingList = document.getElementById('missingList');
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      try {
+        const res = await fetch('/api/registry');
+        const data = await res.json();
+        const voice = (data.models || []).find((m) => m.id === 'voice-analysis');
+        if (voice) {
+          badge.textContent = voice.status_label || (voice.available ? 'Available' : 'Not Configured');
+          if (voice.description) desc.textContent = voice.description;
+          const reqs = Array.isArray(voice.missing_requirements) ? voice.missing_requirements : [];
+          if (voice.available) {
+            missingList.innerHTML = '<li>All declared voice dependencies are present in the registry.</li>';
+          } else if (reqs.length) {
+            missingList.innerHTML = reqs.map((item) => `<li>${String(item).replace(/[<>&"]/g, '')}</li>`).join('');
+          } else {
+            missingList.innerHTML = '<li>Voice emotion checkpoint weights and runtime predictor are not configured yet.</li>';
+          }
+        }
+      } catch (err) {
+        badge.textContent = 'Registry Unavailable';
+        missingList.innerHTML = `<li>Unable to query <code>/api/registry</code>: ${err.message}</li>`;
+      }
+
+      if (!prefersReducedMotion && window.gsap) {
+        gsap.from('.gs-voice-card', {
+          y: 12,
+          opacity: 0,
+          duration: 0.32,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity'
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

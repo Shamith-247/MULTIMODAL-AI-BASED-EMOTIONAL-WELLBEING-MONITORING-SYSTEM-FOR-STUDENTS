@@ -10,36 +10,38 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+<script src="/emotion_icons.js"></script>
 <style>
   :root {
-    --bg-primary: #070A0F;
-    --bg-surface: #0E1420;
-    --bg-surface-elevated: #151D2D;
-    --bg-glass: rgba(14, 20, 32, 0.78);
-    --border-glass: rgba(255, 255, 255, 0.08);
-    --border-glass-bright: rgba(255, 255, 255, 0.16);
+    --bg-primary: #060818;
+    --bg-surface: #0D1029;
+    --bg-surface-elevated: #141738;
+    --bg-glass: rgba(13, 15, 38, 0.74);
+    --border-glass: rgba(167, 139, 250, 0.16);
+    --border-glass-bright: rgba(34, 211, 238, 0.42);
     --text-primary: #F8FAFC;
-    --text-secondary: #94A3B8;
-    --text-tertiary: #64748B;
+    --text-secondary: #B4BDD6;
+    --text-tertiary: #7C86A8;
 
-    --color-happy: #10B981;
-    --color-sad: #3B82F6;
-    --color-disgust: #84CC16;
-    --color-surprise: #EC4899;
-    --color-fear: #F59E0B;
-    --color-angry: #EF4444;
-    --color-neutral: #94A3B8;
-    --color-uncertain: #06B6D4;
+    --color-happy: #34D399;
+    --color-sad: #60A5FA;
+    --color-disgust: #A3E635;
+    --color-surprise: #F472B6;
+    --color-fear: #FBBF24;
+    --color-angry: #F87171;
+    --color-neutral: #C4B5FD;
+    --color-uncertain: #22D3EE;
 
-    --accent-emerald: #10B981;
-    --accent-cyan: #06B6D4;
-    --danger-rose: #F43F5E;
+    --accent-emerald: #34D399;
+    --accent-cyan: #22D3EE;
+    --accent-violet: #A78BFA;
+    --danger-rose: #FB7185;
 
-    --radius-sm: 8px;
-    --radius-md: 12px;
+    --radius-sm: 10px;
+    --radius-md: 14px;
     --radius-lg: 18px;
-    --radius-xl: 24px;
-    --shadow-soft: 0 10px 30px -5px rgba(0, 0, 0, 0.5), 0 0 1px 1px rgba(255, 255, 255, 0.05);
+    --radius-xl: 22px;
+    --shadow-soft: 0 22px 48px -16px rgba(3, 4, 16, 0.84), 0 0 1px rgba(196, 181, 253, 0.15);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -54,15 +56,39 @@
 
   body {
     background:
-      radial-gradient(circle at 18% 0%, rgba(16, 185, 129, 0.11) 0%, transparent 45%),
-      radial-gradient(circle at 82% 8%, rgba(6, 182, 212, 0.10) 0%, transparent 45%),
-      linear-gradient(180deg, #090E1A 0%, var(--bg-primary) 100%);
+      radial-gradient(ellipse 65% 48% at 18% 0%, rgba(79, 70, 229, 0.22) 0%, transparent 60%),
+      radial-gradient(ellipse 55% 42% at 86% 6%, rgba(34, 211, 238, 0.16) 0%, transparent 58%),
+      linear-gradient(180deg, #080A1E 0%, #050714 100%);
+    background-attachment: fixed;
     color: var(--text-primary);
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    padding: clamp(14px, 2.5vw, 24px);
+    padding: clamp(14px, 2.4vw, 24px);
     min-block-size: 100dvb;
     width: 100%;
     overflow-x: clip;
+  }
+
+  /* Static Aurora Blue-Violet Flowing Contours Backdrop (NO WebGL / NO Vanta) */
+  .face-aurora-backdrop {
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100dvb;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.45;
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1440px;
+    min-width: 0;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
   }
 
   :where(a, button, select):focus-visible {
@@ -178,43 +204,57 @@
     border-color: rgba(16, 185, 129, 0.38); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
   }
 
-  /* Primary Prediction Intelligence + KPI Overview Row */
-  .pred-overview-grid {
+  /* Balanced 3-Column Primary Workspace: Camera (Left) | Expression & Ring (Center) | Probabilities (Right) */
+  .face-triptych-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr);
+    grid-template-columns: minmax(0, 1.38fr) minmax(260px, 0.92fr) minmax(280px, 1.02fr);
     gap: 18px;
     align-items: stretch;
   }
-  @media (max-width: 1120px) {
-    .pred-overview-grid { grid-template-columns: minmax(0, 1fr); }
+  .face-triptych-grid > * { min-width: 0; max-width: 100%; }
+  @media (max-width: 1180px) {
+    .face-triptych-grid { grid-template-columns: minmax(0, 1.2fr) minmax(260px, 1fr); }
+    .face-triptych-grid > .spectrum-panel { grid-column: 1 / -1; }
+  }
+  @media (max-width: 780px) {
+    .face-triptych-grid { grid-template-columns: minmax(0, 1fr); }
   }
 
   .pred-gauge-card {
-    background: linear-gradient(145deg, rgba(14, 22, 38, 0.90), rgba(8, 13, 24, 0.86));
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: linear-gradient(155deg, rgba(16, 19, 48, 0.86), rgba(8, 10, 26, 0.88));
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(196, 181, 253, 0.18);
     border-radius: var(--radius-lg);
     padding: 20px;
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    text-align: center;
+    gap: 14px;
     box-shadow: var(--shadow-soft);
     min-width: 0;
   }
 
-  .pred-gauge-main {
+  .pred-kicker {
+    width: 100%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.70rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
     display: flex;
     align-items: center;
-    gap: 20px;
+    justify-content: space-between;
+    gap: 8px;
     flex-wrap: wrap;
   }
 
   .conf-ring-wrap {
     position: relative;
-    width: 142px;
-    height: 142px;
+    width: 168px;
+    height: 168px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
@@ -229,18 +269,18 @@
   }
 
   .conf-ring-track {
-    fill: rgba(7, 10, 18, 0.72);
-    stroke: rgba(255, 255, 255, 0.08);
+    fill: rgba(7, 8, 22, 0.78);
+    stroke: rgba(196, 181, 253, 0.12);
     stroke-width: 9;
   }
 
   .conf-ring-fill {
     fill: none;
-    stroke: #10B981;
+    stroke: #34D399;
     stroke-width: 9;
     stroke-linecap: round;
-    stroke-dasharray: 351.86;
-    stroke-dashoffset: 351.86;
+    stroke-dasharray: 427.26;
+    stroke-dashoffset: 427.26;
     transition: stroke-dashoffset 0.35s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease;
   }
 
@@ -255,24 +295,11 @@
   }
 
   .pred-readout {
-    flex: 1;
-    min-width: 190px;
+    width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-  }
-
-  .pred-kicker {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.70rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-tertiary);
-    display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .pred-status-pill {
@@ -285,59 +312,93 @@
     border: 1px solid rgba(148, 163, 184, 0.3);
   }
 
-  .pred-hero-title-row {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
   .pred-hero-emotion {
-    font-size: clamp(1.55rem, 1.3rem + 0.8vw, 2.05rem);
+    font-size: clamp(1.45rem, 1.2rem + 0.7vw, 1.95rem);
     font-weight: 800;
-    letter-spacing: -0.025em;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     color: #F8FAFC;
   }
 
   .pred-hero-conf {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 1.35rem;
-    font-weight: 800;
-    color: var(--accent-emerald);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--accent-cyan);
   }
 
   .uncertain-alert-strip {
     display: none;
-    background: rgba(6, 182, 212, 0.12);
-    border: 1px solid rgba(6, 182, 212, 0.42);
+    width: 100%;
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.42);
     border-radius: 10px;
     padding: 8px 12px;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     color: #A5F3FC;
     line-height: 1.45;
   }
 
-  /* Explicit Raw vs Smoothed Comparison Strip */
-  .raw-smooth-grid {
+  .raw-smooth-stack {
+    width: 100%;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-    gap: 10px;
-    align-items: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    text-align: left;
   }
-  @media (max-width: 620px) {
-    .raw-smooth-grid { grid-template-columns: minmax(0, 1fr); }
-  }
+  @media (max-width: 440px) { .raw-smooth-stack { grid-template-columns: 1fr; } }
 
   .rs-tile {
-    background: rgba(7, 11, 19, 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(7, 8, 22, 0.76);
+    border: 1px solid rgba(167, 139, 250, 0.14);
     border-radius: 10px;
-    padding: 9px 12px;
+    padding: 8px 10px;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
+  }
+
+  .session-bar-card {
+    background: var(--bg-glass);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-lg);
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: var(--shadow-soft);
+  }
+
+  details.adv-diag-accordion {
+    background: rgba(10, 12, 30, 0.78);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(167, 139, 250, 0.18);
+    border-radius: var(--radius-lg);
+    padding: 16px 20px;
+    box-shadow: var(--shadow-soft);
+  }
+  details.adv-diag-accordion > summary {
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #C4B5FD;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    list-style: none;
+  }
+  details.adv-diag-accordion > summary::-webkit-details-marker { display: none; }
+  details.adv-diag-accordion[open] > summary {
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid rgba(167, 139, 250, 0.16);
   }
 
   .rs-lbl {
@@ -695,186 +756,63 @@
 </head>
 <body>
 
+<div class="face-aurora-backdrop" aria-hidden="true">
+  <svg viewBox="0 0 1440 800" width="100%" height="100%" preserveAspectRatio="none" fill="none">
+    <path d="M-40 210 C 340 120, 720 310, 1140 180 C 1280 140, 1390 175, 1480 205" stroke="rgba(34,211,238,0.16)" stroke-width="2"/>
+    <path d="M-40 480 C 310 560, 760 360, 1160 470 C 1310 510, 1410 440, 1480 420" stroke="rgba(167,139,250,0.14)" stroke-width="1.8"/>
+    <path d="M-40 660 C 420 600, 880 710, 1480 610" stroke="rgba(52,211,153,0.10)" stroke-width="1.4"/>
+  </svg>
+</div>
+
 <div class="app-shell">
-  <!-- Top Header -->
+  <!-- Clean Top Header -->
   <header class="top-header">
     <div class="brand-group">
-      <a href="/" style="display:inline-flex;align-items:center;gap:6px;min-block-size:40px;padding:8px 14px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid var(--border-glass);color:var(--text-primary);text-decoration:none;font-size:0.84rem;font-weight:700;">&larr; Dashboard</a>
-        <div class="brand-logo-hex">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#051A10" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
-            <path d="M12 12 2.1 12a10.1 10.1 0 0 0 1.9 4"></path>
-            <path d="M12 12v10"></path>
-          </svg>
-        </div>
-        <div class="brand-titles">
-          <h1>
-            SignalWell Face Emotion Recognition
-            <span class="model-pill" id="activeModelBadge">Active Model: SignalWell V7 – RAF-DB + FERPlus Fine-Tuned</span>
-          </h1>
-          <p>Live prediction diagnostics, controlled expression testing, and before/after classifier verification</p>
-        </div>
+      <a href="/" style="display:inline-flex;align-items:center;gap:6px;min-block-size:40px;padding:8px 14px;border-radius:10px;background:rgba(196,181,253,0.08);border:1px solid var(--border-glass);color:var(--text-primary);text-decoration:none;font-size:0.84rem;font-weight:700;">&larr; Dashboard</a>
+      <div class="brand-logo-hex">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#041218" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
+          <path d="M12 12 2.1 12a10.1 10.1 0 0 0 1.9 4"></path>
+          <path d="M12 12v10"></path>
+        </svg>
       </div>
+      <div class="brand-titles">
+        <h1>
+          SignalWell Face Emotion Recognition
+          <span class="model-pill" id="activeModelBadge">Loading active model...</span>
+        </h1>
+        <p>Spacious real-time facial expression workspace</p>
+      </div>
+    </div>
 
     <div class="header-actions">
       <div class="sys-badge" id="systemStatusBadge">
         <span class="pulse-dot"></span>
         <span id="backendStatusLabel">CONNECTING...</span>
       </div>
-      <div class="sys-badge" id="viewportZoomBadge" title="Viewport & Browser Zoom Monitor (Use Ctrl+0 in Chrome for 100% default zoom)">
-        <span style="color:var(--text-tertiary)">VIEW:</span>
-        <span id="viewportZoomText" style="color:#10B981">--</span>
-      </div>
-      <div class="sys-badge">
-        <span style="color:var(--text-tertiary)">PROFILE:</span>
-        <select id="profileSelect" class="profile-select" onchange="switchClassifierProfile(this.value)">
-          <option value="v7_crossdomain_finetuned" selected>Active: SignalWell V7 – RAF-DB + FERPlus Fine-Tuned (T=0.8962)</option>
-          <option value="v8_disgust_recovery">Candidate V8: Disgust Recovery ONNX (Colab Export)</option>
-          <option value="improved_v6">Rollback V6: Calibrated ONNX (Tight ROI + Fear Debias)</option>
-          <option value="baseline_v6">Before V6: Legacy Baseline (CLAHE + Pen=1.35)</option>
-          <option value="pure_raw_v6">Raw V6: Untouched face_model_v6_best.pt + Full Crop</option>
-        </select>
-      </div>
     </div>
   </header>
 
   <!-- View Switcher Tabs -->
   <div class="view-nav">
-    <button class="view-tab active" id="tabLiveBtn" onclick="switchMainTab('live')">Live Webcam &amp; Diagnostics</button>
+    <button class="view-tab active" id="tabLiveBtn" onclick="switchMainTab('live')">Live Facial Analysis</button>
     <button class="view-tab" id="tabDatasetBtn" onclick="switchMainTab('dataset')">Dataset Collection &amp; Validation</button>
     <button class="view-tab" id="tabAbcBtn" onclick="switchMainTab('abc')">Model A/B/C Comparison</button>
     <button class="view-tab" id="tabSampleBtn" onclick="switchMainTab('samples')">Sample Photos Benchmark</button>
-    <button class="view-tab" id="tabBenchBtn" onclick="switchMainTab('benchmark')">Classifier Report &amp; Before/After Matrix</button>
-    <a class="view-tab" href="/test_classifier_diagnostics.html">Saved Crops Testing Utility &rarr;</a>
+    <button class="view-tab" id="tabBenchBtn" onclick="switchMainTab('benchmark')">Classifier Report</button>
   </div>
 
   <!-- ============================================================ -->
-  <!-- TAB 1: LIVE WEBCAM + PREDICTION INTELLIGENCE WORKSPACE       -->
+  <!-- TAB 1: CLEAN 3-COLUMN FACIAL ANALYSIS WORKSPACE              -->
   <!-- ============================================================ -->
   <div id="viewLiveSection" style="display:flex;flex-direction:column;gap:18px;">
-    <!-- Prediction Gauge + KPI & Session Deck -->
-    <div class="pred-overview-grid">
-      <!-- Prominent Current Expression & Circular Confidence Ring -->
-      <section class="pred-gauge-card" aria-labelledby="predGaugeTitle">
-        <div class="pred-kicker">
-          <span id="predGaugeTitle">LIVE PREDICTION INTELLIGENCE</span>
-          <span class="pred-status-pill" id="predStatusPill">STANDBY</span>
-        </div>
-
-        <div class="pred-gauge-main">
-          <div class="conf-ring-wrap" aria-label="Prediction confidence gauge">
-            <svg class="conf-ring-svg" viewBox="0 0 132 132">
-              <circle class="conf-ring-track" cx="66" cy="66" r="56"></circle>
-              <circle class="conf-ring-fill" id="confRingCircle" cx="66" cy="66" r="56"></circle>
-            </svg>
-            <div class="conf-ring-center">
-              <div id="predGaugeIconBox" aria-hidden="true"></div>
-            </div>
-          </div>
-
-          <div class="pred-readout">
-            <div class="pred-hero-title-row">
-              <h2 class="pred-hero-emotion" id="predHeroEmotion">Awaiting Face</h2>
-              <span class="pred-hero-conf" id="predHeroConfPct">0.0%</span>
-            </div>
-            <div class="kpi-meta" id="predHeroAU">Confidence reflects softmax output, not ground-truth accuracy.</div>
-            <div class="uncertain-alert-strip" id="uncertainDetailBanner" role="status">
-              Low decision margin — prediction marked Uncertain.
-            </div>
-          </div>
-        </div>
-
-        <!-- Explicit Raw vs EMA Smoothed Comparison -->
-        <div class="raw-smooth-grid" aria-label="Raw versus smoothed model predictions">
-          <div class="rs-tile">
-            <span id="rawPredIcon" aria-hidden="true"></span>
-            <div style="min-width:0;">
-              <div class="rs-lbl">Raw Frame Prediction</div>
-              <div class="rs-val" id="rawPredLabel">--</div>
-              <div class="rs-lbl" id="rawPredPct" style="color:var(--text-secondary);">--%</div>
-            </div>
-          </div>
-          <div class="rs-tile">
-            <span id="smoothPredIcon" aria-hidden="true"></span>
-            <div style="min-width:0;">
-              <div class="rs-lbl">EMA Smoothed Output</div>
-              <div class="rs-val" id="smoothPredLabel">--</div>
-              <div class="rs-lbl" id="smoothPredPct" style="color:var(--text-secondary);">--%</div>
-            </div>
-          </div>
-          <span class="divergence-pill" id="divergencePill">SYNCED</span>
-        </div>
-      </section>
-
-      <!-- Right: 2x2 KPI Deck + Session Progress -->
-      <div class="right-summary-col">
-        <div class="kpi-deck">
-          <div class="kpi-card">
-            <div class="kpi-header">
-              <span>Active Facial Expression</span>
-              <span id="kpiEmojiIcon" style="display:inline-flex;align-items:center;"></span>
-            </div>
-            <div class="kpi-value-row">
-              <span class="kpi-hero-val" id="kpiActiveEmotion" style="color:#94A3B8">Waiting...</span>
-            </div>
-            <div class="kpi-meta" id="kpiAUDescription">Raw: -- | Smoothed: -- | Top-2 Δ: --</div>
-            <div class="kpi-meta" id="kpiUncertaintyStatus" style="color:#06B6D4; margin-top:2px;">Status: Standby</div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-header">
-              <span>Inference Confidence</span>
-              <span id="kpiCropDims" style="font-family:'JetBrains Mono',monospace;color:#06B6D4">Crop: --</span>
-            </div>
-            <div class="kpi-value-row">
-              <span class="kpi-hero-val" id="kpiConfidenceVal">0.0%</span>
-            </div>
-            <div class="kpi-meta" id="kpiRawConfMeta">Raw Conf: --% | Smoothed Conf: --%</div>
-            <div class="kpi-meta" id="kpiConfSub">Lifetime Success: 0 | Failed: 0</div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-header">
-              <span>Pipeline Latency &amp; FPS</span>
-              <span id="kpiActualFps" style="font-family:'JetBrains Mono',monospace;color:#10B981">-- FPS</span>
-            </div>
-            <div class="kpi-value-row">
-              <span class="kpi-hero-val" id="kpiTotalLatencyVal">-- ms</span>
-            </div>
-            <div class="kpi-meta" id="kpiLatencyBreakdown">Last Frame: YOLO -- | Emotion --</div>
-            <div class="kpi-meta" id="kpiLatencyPercentiles" style="color:var(--text-tertiary)">Med -- | p95 -- | Cls/s --</div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-header">
-              <span>Session Progress</span>
-              <span id="sessionDurationBadge" style="font-family:'JetBrains Mono',monospace;color:#10B981">60s TARGET</span>
-            </div>
-            <div class="kpi-value-row">
-              <span class="kpi-hero-val" id="kpiSessionTimer">00:00</span>
-            </div>
-            <div class="kpi-meta" id="kpiSessionSamplesCount">0 session predictions (IDLE — click Start Session)</div>
-          </div>
-        </div>
-
-        <div class="session-meter-wrap">
-          <div class="session-meter-labels" style="flex-wrap:wrap;gap:8px;">
-            <span id="sessionStatusText" style="color:var(--text-secondary)">SESSION: STANDBY</span>
-            <span id="sessionElapsedText" style="color:var(--text-secondary)">ELAPSED: 0.0s</span>
-            <span id="sessionRemainingText" style="color:#10B981">REMAINING: 60.0s</span>
-          </div>
-          <div class="meter-track"><div class="meter-bar" id="sessionProgressBar"></div></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="main-stage-grid">
-      <!-- Left Video Stage -->
-      <div class="stage-viewport-card">
+    <!-- Main 3-Column Triptych: LEFT (Camera) | CENTRE (Expression + Ring) | RIGHT (7 Probabilities) -->
+    <div class="face-triptych-grid">
+      <!-- LEFT: Camera Workspace -->
+      <section class="stage-viewport-card" aria-label="Live webcam preview">
         <div class="stage-topbar">
-          <span class="stage-mode-badge" id="stageTrackingPill">● CAMERA STANDBY</span>
-          <span style="color:var(--text-tertiary);" id="stageRoiSpec">YOLO11n-face + 0.73×0.73 ROI • 160×160 RGB</span>
-          <span style="color:#10B981;font-weight:700;" id="stageFpsPill">-- FPS</span>
+          <span class="stage-mode-badge" id="stageTrackingPill">● Camera Standby</span>
+          <span style="color:var(--text-tertiary);" id="stageFpsPill">-- FPS</span>
         </div>
 
         <div class="video-container">
@@ -882,66 +820,186 @@
           <div class="viewfinder-corner vf-tr" aria-hidden="true"></div>
           <div class="viewfinder-corner vf-bl" aria-hidden="true"></div>
           <div class="viewfinder-corner vf-br" aria-hidden="true"></div>
-          <div class="cam-scan-line" id="camScanLine" aria-hidden="true"></div>
           <video id="webcamVideo" autoplay playsinline muted></video>
           <canvas id="hudCanvas"></canvas>
           <div class="cam-placeholder-overlay" id="camPlaceholder">
-            <svg width="56" height="56" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <circle cx="32" cy="32" r="26" fill="rgba(16,185,129,0.08)" stroke="rgba(16,185,129,0.45)" stroke-width="2" stroke-dasharray="5 4"/>
-              <circle cx="32" cy="32" r="14" stroke="#06B6D4" stroke-width="2"/>
-              <circle cx="32" cy="32" r="5" fill="#10B981"/>
-              <path d="M12 20V14H18 M46 14H52V20 M12 44V50H18 M46 50H52V44" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/>
+            <svg width="58" height="58" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <circle cx="32" cy="32" r="25" fill="rgba(34,211,238,0.07)" stroke="rgba(196,181,253,0.45)" stroke-width="2" stroke-dasharray="5 4"/>
+              <circle cx="32" cy="32" r="14" stroke="#22D3EE" stroke-width="2"/>
+              <circle cx="32" cy="32" r="4.5" fill="#34D399"/>
+              <path d="M12 20V14H18 M46 14H52V20 M12 44V50H18 M46 50H52V44" stroke="#C4B5FD" stroke-width="2" stroke-linecap="round"/>
             </svg>
-            <p id="camPlaceholderText">Camera feed inactive. Click <strong>Start Camera</strong> below to begin live facial expression analysis.</p>
-            <p id="camErrorHint" style="color:#F59E0B;font-size:0.82rem;max-width:520px;text-align:center;display:none;"></p>
+            <p id="camPlaceholderText">Camera is inactive. Click <strong>Start Camera</strong> to begin.</p>
+            <p id="camErrorHint" style="color:#FBBF24;font-size:0.82rem;max-width:480px;text-align:center;display:none;"></p>
           </div>
         </div>
 
-        <!-- Control Toolbar -->
         <div class="toolbar-actions">
           <div class="btn-cluster">
-            <select id="camSelect" class="ctrl-select" title="Select Camera"><option value="">Default Webcam</option></select>
             <button class="action-btn btn-accent" id="startCamBtn" onclick="startCamera()">▶ Start Camera</button>
             <button class="action-btn btn-danger" id="stopCamBtn" onclick="stopCamera()" disabled>⏹ Stop Camera</button>
+            <select id="camSelect" class="ctrl-select" title="Select Camera" aria-label="Select Camera"><option value="">Default Webcam</option></select>
           </div>
-          <div class="btn-cluster">
-            <span style="font-size:0.78rem;color:var(--text-tertiary);font-weight:600">DURATION:</span>
-            <button class="action-btn btn-outline btn-active-pill" id="dur60Btn" onclick="selectDuration(60)">60s</button>
-            <button class="action-btn btn-outline" id="dur120Btn" onclick="selectDuration(120)">120s</button>
-          </div>
-          <div class="btn-cluster">
-            <button class="action-btn btn-accent" id="sessionActionBtn" onclick="toggleSessionState()" disabled>▶ Start Session</button>
-            <button class="action-btn btn-outline" onclick="resetActiveSession()">↺ Reset</button>
-            <button class="action-btn btn-outline" id="abCompareBtn" onclick="runLivePreprocessingABTest()" disabled>A/B/C Gamma Check</button>
-            <button class="action-btn btn-outline" id="viewReportBtn" onclick="openEvaluationModal()" style="display:none;color:#10B981;">View Report</button>
+        </div>
+      </section>
+
+      <!-- CENTRE: Current Expression & Circular SVG Confidence Meter -->
+      <section class="pred-gauge-card" aria-labelledby="predGaugeTitle">
+        <div class="pred-kicker">
+          <span id="predGaugeTitle">CURRENT EXPRESSION</span>
+          <span class="pred-status-pill" id="predStatusPill">STANDBY</span>
+        </div>
+
+        <div class="conf-ring-wrap" aria-label="Prediction confidence circular meter">
+          <svg class="conf-ring-svg" viewBox="0 0 156 156">
+            <circle class="conf-ring-track" cx="78" cy="78" r="68"></circle>
+            <circle class="conf-ring-fill" id="confRingCircle" cx="78" cy="78" r="68"></circle>
+          </svg>
+          <div class="conf-ring-center">
+            <div id="predGaugeIconBox" aria-hidden="true"></div>
           </div>
         </div>
 
-        <!-- Chronological Timeline -->
-        <div class="timeline-ribbon">
-          <span class="timeline-label">Expression Log:</span>
-          <div class="timeline-chips" id="timelineChipsContainer">
-            <span style="font-size:0.75rem; color:var(--text-tertiary)">Expressions will stream dynamically as detected...</span>
+        <div class="pred-readout">
+          <h2 class="pred-hero-emotion" id="predHeroEmotion">Awaiting Face</h2>
+          <div class="pred-hero-conf" id="predHeroConfPct">0.0% Confidence</div>
+          <div class="kpi-meta" id="predHeroAU">Model confidence (not verified ground-truth accuracy)</div>
+          <div class="uncertain-alert-strip" id="uncertainDetailBanner" role="status">
+            Low decision margin — prediction marked Uncertain.
           </div>
+        </div>
+
+        <div class="raw-smooth-stack" aria-label="Raw versus smoothed model predictions">
+          <div class="rs-tile">
+            <span id="rawPredIcon" aria-hidden="true"></span>
+            <div style="min-width:0;">
+              <div class="rs-lbl">Raw Prediction</div>
+              <div class="rs-val" id="rawPredLabel">--</div>
+              <div class="rs-lbl" id="rawPredPct" style="color:var(--text-secondary);">--%</div>
+            </div>
+          </div>
+          <div class="rs-tile">
+            <span id="smoothPredIcon" aria-hidden="true"></span>
+            <div style="min-width:0;">
+              <div class="rs-lbl">Smoothed Prediction</div>
+              <div class="rs-val" id="smoothPredLabel">--</div>
+              <div class="rs-lbl" id="smoothPredPct" style="color:var(--text-secondary);">--%</div>
+            </div>
+          </div>
+        </div>
+        <span class="divergence-pill" id="divergencePill">SYNCED</span>
+      </section>
+
+      <!-- RIGHT: Seven-Class Emotion Probability Panel -->
+      <section class="side-glass-panel spectrum-panel" aria-labelledby="spectrumHeading">
+        <div class="side-panel-header">
+          <h3 id="spectrumHeading">7-Class Emotion Probabilities</h3>
+          <span id="sideProfileTag" style="font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--aurora-cyan)">v7</span>
+        </div>
+        <div class="emotion-spectrum-list" id="spectrumList"></div>
+      </section>
+    </div>
+
+    <!-- Clean Session Controls, Progress Bar & Expression Timeline -->
+    <section class="session-bar-card" aria-label="Session controls and expression timeline">
+      <div class="toolbar-actions">
+        <div class="btn-cluster">
+          <button class="action-btn btn-accent" id="sessionActionBtn" onclick="toggleSessionState()" disabled>▶ Start Session</button>
+          <button class="action-btn btn-outline" onclick="resetActiveSession()">↺ Reset</button>
+          <span style="font-size:0.78rem;color:var(--text-tertiary);font-weight:700;margin-inline-start:6px;">DURATION:</span>
+          <button class="action-btn btn-outline btn-active-pill" id="dur60Btn" onclick="selectDuration(60)">1 Minute</button>
+          <button class="action-btn btn-outline" id="dur120Btn" onclick="selectDuration(120)">2 Minutes</button>
+          <button class="action-btn btn-outline" id="viewReportBtn" onclick="openEvaluationModal()" style="display:none;color:var(--accent-emerald);border-color:rgba(52,211,153,0.45);">View Results</button>
+        </div>
+
+        <div style="font-family:'JetBrains Mono',monospace;font-size:0.80rem;color:var(--text-secondary);display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+          <strong id="kpiSessionTimer" style="color:#fff;font-size:1.05rem;">00:00</strong>
+          <span id="sessionDurationBadge" style="color:var(--aurora-cyan);">60s TARGET</span>
+          <span id="kpiSessionSamplesCount">0 session predictions (IDLE)</span>
         </div>
       </div>
 
-      <!-- Right Intelligence Sidebar -->
-      <div class="intelligence-sidebar">
-        <div class="side-glass-panel">
-          <div class="side-panel-header">
-            <h3>7-Emotion Probability Spectrum</h3>
-            <span id="sideProfileTag" style="font-family:'JetBrains Mono',monospace;font-size:0.70rem;color:#10B981">v7_crossdomain_finetuned</span>
+      <div class="session-meter-wrap">
+        <div class="session-meter-labels" style="flex-wrap:wrap;gap:8px;">
+          <span id="sessionStatusText" style="color:var(--text-secondary)">SESSION: STANDBY</span>
+          <span id="sessionElapsedText" style="color:var(--text-secondary)">ELAPSED: 0.0s</span>
+          <span id="sessionRemainingText" style="color:var(--accent-emerald)">REMAINING: 60.0s</span>
+        </div>
+        <div class="meter-track"><div class="meter-bar" id="sessionProgressBar"></div></div>
+      </div>
+
+      <div class="timeline-ribbon">
+        <span class="timeline-label">Expression Timeline:</span>
+        <div class="timeline-chips" id="timelineChipsContainer">
+          <span style="font-size:0.75rem; color:var(--text-tertiary)">Detected facial expressions appear chronologically here...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible ADVANCED DIAGNOSTICS (collapsed by default to keep main workspace uncluttered) -->
+    <details class="adv-diag-accordion" id="advancedDiagnosticsDrawer">
+      <summary>
+        <span>ADVANCED DIAGNOSTICS (Telemetry, ROI Scopes, Model Profile, Controlled Testing &amp; Logs)</span>
+        <span style="font-size:0.74rem;color:var(--text-tertiary);">Click to expand ▾</span>
+      </summary>
+
+      <div style="display:flex;flex-direction:column;gap:18px;">
+        <div class="toolbar-actions">
+          <div class="sys-badge">
+            <span style="color:var(--text-tertiary)">PROFILE:</span>
+            <select id="profileSelect" class="profile-select" onchange="switchClassifierProfile(this.value)">
+              <option value="v7_crossdomain_finetuned" selected>Active: SignalWell V7 – RAF-DB + FERPlus Fine-Tuned (T=0.8962)</option>
+              <option value="v8_disgust_recovery">Candidate V8: Disgust Recovery ONNX (Colab Export)</option>
+              <option value="improved_v6">Rollback V6: Calibrated ONNX (Tight ROI + Fear Debias)</option>
+              <option value="baseline_v6">Before V6: Legacy Baseline (CLAHE + Pen=1.35)</option>
+              <option value="pure_raw_v6">Raw V6: Untouched face_model_v6_best.pt + Full Crop</option>
+            </select>
           </div>
-          <div class="emotion-spectrum-list" id="spectrumList"></div>
+          <div class="btn-cluster">
+            <div class="sys-badge" id="viewportZoomBadge"><span style="color:var(--text-tertiary)">VIEW:</span><span id="viewportZoomText" style="color:#34D399">--</span></div>
+            <button class="action-btn btn-outline" id="abCompareBtn" onclick="runLivePreprocessingABTest()" disabled>A/B/C Gamma Check</button>
+            <a class="action-btn btn-outline" href="/test_classifier_diagnostics.html" style="text-decoration:none;">Saved Crops Utility &rarr;</a>
+          </div>
+        </div>
+
+        <div class="kpi-deck" style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));">
+          <div class="kpi-card">
+            <div class="kpi-header"><span>Active Expression</span><span id="kpiEmojiIcon" style="display:inline-flex;align-items:center;"></span></div>
+            <div class="kpi-value-row"><span class="kpi-hero-val" id="kpiActiveEmotion" style="color:#C4B5FD">Waiting...</span></div>
+            <div class="kpi-meta" id="kpiAUDescription">Raw: -- | Smoothed: -- | Top-2 Δ: --</div>
+            <div class="kpi-meta" id="kpiUncertaintyStatus" style="color:#22D3EE; margin-top:2px;">Status: Standby</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-header"><span>Inference Confidence</span><span id="kpiCropDims" style="font-family:'JetBrains Mono',monospace;color:#22D3EE">Crop: --</span></div>
+            <div class="kpi-value-row"><span class="kpi-hero-val" id="kpiConfidenceVal">0.0%</span></div>
+            <div class="kpi-meta" id="kpiRawConfMeta">Raw Conf: --% | Smoothed Conf: --%</div>
+            <div class="kpi-meta" id="kpiConfSub">Lifetime Success: 0 | Failed: 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-header"><span>Pipeline Latency &amp; FPS</span><span id="kpiActualFps" style="font-family:'JetBrains Mono',monospace;color:#34D399">-- FPS</span></div>
+            <div class="kpi-value-row"><span class="kpi-hero-val" id="kpiTotalLatencyVal">-- ms</span></div>
+            <div class="kpi-meta" id="kpiLatencyBreakdown">Last Frame: YOLO -- | Emotion --</div>
+            <div class="kpi-meta" id="kpiLatencyPercentiles" style="color:var(--text-tertiary)">Med -- | p95 -- | Cls/s --</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-header"><span>Latency Percentiles</span><span style="font-family:'JetBrains Mono',monospace;color:#34D399" id="fpsLiveBadge">-- FPS</span></div>
+            <div class="telemetry-grid" style="margin-top:4px;">
+              <div class="telemetry-item"><span class="tel-key">YOLO:</span><span class="tel-val" id="telAvgYolo">-- ms</span></div>
+              <div class="telemetry-item"><span class="tel-key">Emotion:</span><span class="tel-val" id="telAvgEmotion">-- ms</span></div>
+              <div class="telemetry-item"><span class="tel-key">Total:</span><span class="tel-val" id="telAvgTotal">-- ms</span></div>
+              <div class="telemetry-item"><span class="tel-key">Ok/Fail:</span><span class="tel-val" id="telSuccessFail">0 / 0</span></div>
+            </div>
+          </div>
         </div>
 
         <div class="side-glass-panel" style="display:flex;flex-direction:column;gap:10px;">
           <div class="side-panel-header" style="margin-bottom:0;">
-            <h3>Facial ROI &amp; Model Input</h3>
-            <span id="sideCropShape" style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#06B6D4">Idle</span>
+            <h3>Facial ROI &amp; Model Input Scopes</h3>
+            <div class="btn-cluster">
+              <button class="action-btn btn-outline" id="inputDebugToggleBtn" onclick="toggleInputDiagCapture()" style="padding:4px 10px;font-size:0.70rem;">Input Debug: OFF</button>
+              <span id="sideCropShape" style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#22D3EE">Idle</span>
+            </div>
           </div>
-
           <div class="roi-grid">
             <div class="roi-scope-box">
               <div class="roi-scope-head"><span>YOLO ROI CROP</span><span>BGR</span></div>
@@ -951,88 +1009,63 @@
               </div>
             </div>
             <div class="roi-scope-box">
-              <div class="roi-scope-head"><span>TENSOR INPUT</span><span id="roiInputStatus">160×160</span></div>
+              <div class="roi-scope-head"><span>TENSOR INPUT</span><span id="roiInputStatus">160×160 RGB [-1,1]</span></div>
               <div class="face-crop-display" id="modelInputWrap" style="flex-direction:column;gap:2px;">
-                <span class="crop-empty-msg" id="modelInputPlaceholder">0.73×0.73 RGB [-1,1]</span>
+                <span class="crop-empty-msg" id="modelInputPlaceholder">0.73×0.73 Tight ROI</span>
                 <img id="modelInputThumbnail" style="display:none;max-height:118px;" alt="Actual 160x160 Model Input" />
               </div>
             </div>
           </div>
+          <div id="inputDebugSummary" style="display:none; font-family:'JetBrains Mono',monospace; font-size:0.70rem; color:var(--text-secondary);">--</div>
+        </div>
 
-          <details class="roi-adv-drawer" id="roiAdvancedDetails">
-            <summary>Advanced ROI &amp; Preprocessing Debug</summary>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
-              <button class="action-btn btn-outline" id="inputDebugToggleBtn" onclick="toggleInputDiagCapture()" style="padding:4px 10px;font-size:0.70rem;">Input Debug: OFF</button>
-              <span style="font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--text-tertiary);">Norm: (x/255 - 0.5) / 0.5</span>
+        <!-- Controlled Preprocessing A/B/C Comparison Box (shown on demand) -->
+        <div class="glass-section-card" id="abComparisonCard" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div>
+              <h3 style="font-size:1.0rem; font-weight:800;">Controlled Crop Preprocessing Comparison</h3>
+              <p id="abCropSubtitle" style="font-size:0.78rem; color:var(--text-secondary);">Crop dims: --</p>
             </div>
-            <div id="inputDebugSummary" style="display:none; margin-top:8px; font-family:'JetBrains Mono',monospace; font-size:0.70rem; color:var(--text-secondary);">--</div>
-          </details>
-        </div>
-
-        <div class="side-glass-panel">
-          <div class="side-panel-header">
-            <h3>Performance Telemetry</h3>
-            <span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#10B981" id="fpsLiveBadge">-- FPS</span>
+            <button class="action-btn btn-outline" onclick="document.getElementById('abComparisonCard').style.display='none'">✕ Close</button>
           </div>
-          <div class="telemetry-grid">
-            <div class="telemetry-item"><span class="tel-key">YOLO (avg/med/p95):</span><span class="tel-val" id="telAvgYolo">-- ms</span></div>
-            <div class="telemetry-item"><span class="tel-key">Emotion (avg/med/p95):</span><span class="tel-val" id="telAvgEmotion">-- ms</span></div>
-            <div class="telemetry-item"><span class="tel-key">Total (avg/med/p95):</span><span class="tel-val" id="telAvgTotal">-- ms</span></div>
-            <div class="telemetry-item"><span class="tel-key">Lifetime Ok/Fail | Cls/s:</span><span class="tel-val" id="telSuccessFail">0 / 0</span></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Controlled Preprocessing A/B/C Comparison Box (shown on demand) -->
-    <div class="glass-section-card" id="abComparisonCard" style="display:none; margin-bottom:20px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <div>
-          <h3 style="font-size:1.0rem; font-weight:800;">Controlled Crop Preprocessing Comparison (Same Frame: Raw vs Gamma 1.35 vs CLAHE vs Training ROI)</h3>
-          <p id="abCropSubtitle" style="font-size:0.78rem; color:var(--text-secondary);">Crop dims: --</p>
-        </div>
-        <button class="action-btn btn-outline" onclick="document.getElementById('abComparisonCard').style.display='none'">✕ Close</button>
-      </div>
-      <div class="scroll-table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Variant</th><th>Luma</th><th>Top Emotion</th><th>Top-2 Δ</th>
-              <th>Happy</th><th>Sad</th><th>Disgust</th><th>Surprise</th><th>Fear</th><th>Angry</th><th>Neutral</th>
-            </tr>
-          </thead>
-          <tbody id="abComparisonBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Section 1, 2, 4, 7: Live Diagnostic Panel & Controlled Expression Testing -->
-    <div class="diag-dual-grid">
-      <!-- Live Prediction Diagnostics & Structured Logs -->
-      <div class="glass-section-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div>
-            <h3 style="font-size:1.0rem; font-weight:800;">1. Live Prediction Diagnostics &amp; Structured Logs</h3>
-            <p style="font-size:0.78rem; color:var(--text-secondary);">Actual per-frame inference outputs (Timestamp, Raw, Smoothed, 7 Probabilities, Latency, Crop Size, Status)</p>
-          </div>
-          <div class="btn-cluster">
-            <a class="action-btn btn-outline" href="/api/diagnostics/export_logs?format=json" download="live_prediction_log.json" style="text-decoration:none;">⬇ Export JSON</a>
-            <a class="action-btn btn-outline" href="/api/diagnostics/export_logs?format=csv" download="live_prediction_log.csv" style="text-decoration:none;">⬇ Export CSV</a>
+          <div class="scroll-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Variant</th><th>Luma</th><th>Top Emotion</th><th>Top-2 Δ</th>
+                  <th>Happy</th><th>Sad</th><th>Disgust</th><th>Surprise</th><th>Fear</th><th>Angry</th><th>Neutral</th>
+                </tr>
+              </thead>
+              <tbody id="abComparisonBody"></tbody>
+            </table>
           </div>
         </div>
 
-        <div id="diagActiveModelBar" style="padding:8px 12px; border-radius:10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); font-size:0.75rem; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-          <span><strong>Active Model:</strong> <code id="diagActiveLabel">SignalWell V7 – RAF-DB + FERPlus Fine-Tuned</code></span>
-          <span><strong>File:</strong> <code id="diagModelName">--</code></span>
-          <span><strong>Profile:</strong> <code id="diagModelProfile">--</code></span>
-          <span><strong>Backend:</strong> <code id="diagModelBackend">--</code></span>
-          <span style="word-break:break-all;"><strong>Checkpoint Path:</strong> <code id="diagCheckpointPath">--</code></span>
-        </div>
+        <div class="diag-dual-grid" style="margin-top:0;">
+          <div class="glass-section-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div>
+                <h3 style="font-size:1.0rem; font-weight:800;">1. Live Prediction Diagnostics &amp; Structured Logs</h3>
+                <p style="font-size:0.78rem; color:var(--text-secondary);">Timestamp, Raw, Smoothed, 7 Probabilities, Latency, Crop Size, Status</p>
+              </div>
+              <div class="btn-cluster">
+                <a class="action-btn btn-outline" href="/api/diagnostics/export_logs?format=json" download="live_prediction_log.json" style="text-decoration:none;">⬇ Export JSON</a>
+                <a class="action-btn btn-outline" href="/api/diagnostics/export_logs?format=csv" download="live_prediction_log.csv" style="text-decoration:none;">⬇ Export CSV</a>
+              </div>
+            </div>
 
-        <div class="diag-mini-kpis">
-          <div class="diag-mini-box"><div class="lbl">Timestamp</div><div class="val" id="diagTs">--:--</div></div>
-          <div class="diag-mini-box"><div class="lbl">Raw / Smoothed</div><div class="val" id="diagRawSmooth" style="font-size:0.84rem">-- / --</div></div>
-          <div class="diag-mini-box"><div class="lbl">Top-2 Δ &amp; Crop</div><div class="val" id="diagCrop">--</div></div>
+            <div id="diagActiveModelBar" style="padding:8px 12px; border-radius:10px; background:rgba(34,211,238,0.08); border:1px solid rgba(34,211,238,0.28); font-size:0.75rem; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+              <span><strong>Active Model:</strong> <code id="diagActiveLabel">SignalWell V7 – RAF-DB + FERPlus Fine-Tuned</code></span>
+              <span><strong>File:</strong> <code id="diagModelName">--</code></span>
+              <span><strong>Profile:</strong> <code id="diagModelProfile">--</code></span>
+              <span><strong>Backend:</strong> <code id="diagModelBackend">--</code></span>
+              <span style="word-break:break-all;"><strong>Checkpoint Path:</strong> <code id="diagCheckpointPath">--</code></span>
+            </div>
+
+            <div class="diag-mini-kpis">
+              <div class="diag-mini-box"><div class="lbl">Timestamp</div><div class="val" id="diagTs">--:--</div></div>
+              <div class="diag-mini-box"><div class="lbl">Raw / Smoothed</div><div class="val" id="diagRawSmooth" style="font-size:0.84rem">-- / --</div></div>
+              <div class="diag-mini-box"><div class="lbl">Top-2 Δ &amp; Crop</div><div class="val" id="diagCrop">--</div></div>
           <div class="diag-mini-box"><div class="lbl">Uncertainty Status</div><div class="val" id="diagStatus" style="font-size:0.76rem">--</div></div>
         </div>
 
@@ -1129,6 +1162,7 @@
         </div>
       </div>
     </div>
+    </details>
   </div>
 
   <!-- ============================================================ -->
@@ -1427,115 +1461,25 @@
 </div>
 
 <script>
-const EKMAN_CLASSES = ['Happy', 'Sad', 'Disgust', 'Surprise', 'Fear', 'Angry', 'Neutral'];
-
-const EMOTION_COLORS = {
-  'Happy': '#10B981',
-  'Sad': '#3B82F6',
-  'Disgust': '#84CC16',
-  'Surprise': '#EC4899',
-  'Fear': '#F59E0B',
-  'Angry': '#EF4444',
-  'Neutral': '#94A3B8',
-  'Uncertain': '#06B6D4'
-};
-
-function getEmotionSvg(name, size = 20) {
-  const col = EMOTION_COLORS[name] || EMOTION_COLORS.Neutral;
-  if (name === 'Uncertain') {
-    // Dedicated uncertainty calibration ring symbol (distinct from the 7 emotion faces)
-    return `<svg class="sw-emo-svg" width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="24" cy="24" r="18" stroke-dasharray="6 5" fill="${col}" fill-opacity="0.10"/>
-      <path d="M18.5 19.5a5.5 5.5 0 0 1 10.6 2c0 3.2-5.1 4-5.1 6.8"/>
-      <circle cx="24" cy="34.2" r="1.7" fill="${col}" stroke="none"/>
-    </svg>`;
-  }
-  const features = {
-    // Happy: smiling crescent mouth, raised cheek curves & joyful eyes
-    'Happy': `
-      <path d="M14.5 20.5c1.5-2 3.8-2 5.3 0M28.2 20.5c1.5-2 3.8-2 5.3 0"/>
-      <path d="M12.5 26.5c1.6-.6 3-.2 3.8.6M35.5 26.5c-1.6-.6-3-.2-3.8.6" stroke-opacity="0.6"/>
-      <path d="M15.5 29c2.4 4.8 14.6 4.8 17 0"/>`,
-    // Sad: inner eyebrows raised and lowered mouth corners
-    'Sad': `
-      <path d="M13.5 18l5.8-2.6M34.5 18l-5.8-2.6"/>
-      <circle cx="17.8" cy="22.5" r="1.7" fill="${col}" stroke="none"/>
-      <circle cx="30.2" cy="22.5" r="1.7" fill="${col}" stroke="none"/>
-      <path d="M16.5 34c2.4-3.6 12.6-3.6 15 0"/>`,
-    // Disgust: wrinkled nose bridge & raised upper lip
-    'Disgust': `
-      <path d="M14 17.5l5.5 1.8M34 17.5l-5.5 1.8"/>
-      <path d="M15.5 22.2h4M28.5 22.2h4"/>
-      <path d="M21 25.5c1.6-1.5 4.4-1.5 6 0"/>
-      <path d="M16.5 32.5c2.2-2.6 5.2 0 7.5-1.5 2.3 1.5 5.3-1.1 7.5 1.5"/>`,
-    // Surprise: raised high brows, widened eyes & vertical O-mouth
-    'Surprise': `
-      <path d="M14 14.8c2-2 4.8-2 6.8 0M27.2 14.8c2-2 4.8-2 6.8 0"/>
-      <circle cx="17.5" cy="21.5" r="2.6"/>
-      <circle cx="30.5" cy="21.5" r="2.6"/>
-      <ellipse cx="24" cy="32" rx="3.8" ry="5"/>`,
-    // Fear: widened eyes with tense horizontal-angled brows & stretched mouth
-    'Fear': `
-      <path d="M13.8 16.5l5.6-1.5M34.2 16.5l-5.6-1.5"/>
-      <circle cx="17.5" cy="22" r="2.4"/>
-      <circle cx="30.5" cy="22" r="2.4"/>
-      <rect x="17" y="29.8" width="14" height="4.4" rx="2.2"/>`,
-    // Angry: sharply lowered V-brows & tense frown
-    'Angry': `
-      <path d="M13.8 15.8l6.8 3.6M34.2 15.8l-6.8 3.6"/>
-      <circle cx="18" cy="22.5" r="1.7" fill="${col}" stroke="none"/>
-      <circle cx="30" cy="22.5" r="1.7" fill="${col}" stroke="none"/>
-      <path d="M16.8 33c2.5-2.6 11.9-2.6 14.4 0"/>`,
-    // Neutral: calm level brows, even eyes & relaxed flat mouth
-    'Neutral': `
-      <path d="M14.5 17h6M27.5 17h6"/>
-      <circle cx="17.8" cy="22" r="1.7" fill="${col}" stroke="none"/>
-      <circle cx="30.2" cy="22" r="1.7" fill="${col}" stroke="none"/>
-      <line x1="17.5" y1="31" x2="30.5" y2="31"/>`
-  };
-  return `<svg class="sw-emo-svg" width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="24" cy="24" r="18" fill="${col}" fill-opacity="0.11"/>
-    ${features[name] || features.Neutral}
-  </svg>`;
-}
-
-function drawEmotionCanvasEmblem(ctx, em, isUnc, cx, cy, r, col) {
-  ctx.save();
-  ctx.strokeStyle = col;
-  ctx.fillStyle = col;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  if (isUnc) ctx.setLineDash([3, 3]);
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  if (isUnc) {
-    ctx.beginPath(); ctx.arc(cx, cy, r * 0.28, 0, Math.PI * 2); ctx.fill();
-  } else if (em === 'Happy') {
-    ctx.beginPath(); ctx.arc(cx, cy + 1, r * 0.52, 0.2, Math.PI - 0.2); ctx.stroke();
-  } else if (em === 'Sad' || em === 'Angry') {
-    ctx.beginPath(); ctx.arc(cx, cy + r * 0.55, r * 0.45, Math.PI + 0.25, -0.25); ctx.stroke();
-  } else if (em === 'Surprise') {
-    ctx.beginPath(); ctx.arc(cx, cy + 2, r * 0.34, 0, Math.PI * 2); ctx.stroke();
-  } else {
-    ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy + 2); ctx.lineTo(cx + r * 0.45, cy + 2); ctx.stroke();
-  }
-  ctx.restore();
-}
+const _SW = window.SignalWellEmotions;
+const EKMAN_CLASSES = _SW.EKMAN_CLASSES;
+const EMOTION_COLORS = _SW.EMOTION_COLORS;
+const getEmotionSvg = _SW.getEmotionSvg;
+const drawEmotionCanvasEmblem = _SW.drawEmotionCanvasEmblem;
 
 const EMOTION_THEMES = {
-  'Happy':     { color: EMOTION_COLORS.Happy,     emoji: getEmotionSvg('Happy', 18),     iconSvg: (s = 18) => getEmotionSvg('Happy', s),     au: 'AU12 (Lip Corner Puller)' },
-  'Sad':       { color: EMOTION_COLORS.Sad,       emoji: getEmotionSvg('Sad', 18),       iconSvg: (s = 18) => getEmotionSvg('Sad', s),       au: 'AU1+AU4 (Inner Brow & Lowerer)' },
-  'Disgust':   { color: EMOTION_COLORS.Disgust,   emoji: getEmotionSvg('Disgust', 18),   iconSvg: (s = 18) => getEmotionSvg('Disgust', s),   au: 'AU9 (Nose Wrinkler)' },
-  'Surprise':  { color: EMOTION_COLORS.Surprise,  emoji: getEmotionSvg('Surprise', 18),  iconSvg: (s = 18) => getEmotionSvg('Surprise', s),  au: 'AU1+AU2+AU5 (Brow & Lid Raiser)' },
-  'Fear':      { color: EMOTION_COLORS.Fear,      emoji: getEmotionSvg('Fear', 18),      iconSvg: (s = 18) => getEmotionSvg('Fear', s),      au: 'AU20 (Lip Stretcher)' },
-  'Angry':     { color: EMOTION_COLORS.Angry,     emoji: getEmotionSvg('Angry', 18),     iconSvg: (s = 18) => getEmotionSvg('Angry', s),     au: 'AU4 (Brow Lowerer)' },
-  'Neutral':   { color: EMOTION_COLORS.Neutral,   emoji: getEmotionSvg('Neutral', 18),   iconSvg: (s = 18) => getEmotionSvg('Neutral', s),   au: 'AU0 (Resting Baseline)' },
-  'Uncertain': { color: EMOTION_COLORS.Uncertain, emoji: getEmotionSvg('Uncertain', 18), iconSvg: (s = 18) => getEmotionSvg('Uncertain', s), au: 'Transition / Low Margin' }
+  'Happy':     { color: EMOTION_COLORS.Happy,     emoji: getEmotionSvg('Happy', 18),     iconSvg: (s = 18) => getEmotionSvg('Happy', s),     au: _SW.EMOTION_AU.Happy },
+  'Sad':       { color: EMOTION_COLORS.Sad,       emoji: getEmotionSvg('Sad', 18),       iconSvg: (s = 18) => getEmotionSvg('Sad', s),       au: _SW.EMOTION_AU.Sad },
+  'Disgust':   { color: EMOTION_COLORS.Disgust,   emoji: getEmotionSvg('Disgust', 18),   iconSvg: (s = 18) => getEmotionSvg('Disgust', s),   au: _SW.EMOTION_AU.Disgust },
+  'Surprise':  { color: EMOTION_COLORS.Surprise,  emoji: getEmotionSvg('Surprise', 18),  iconSvg: (s = 18) => getEmotionSvg('Surprise', s),  au: _SW.EMOTION_AU.Surprise },
+  'Fear':      { color: EMOTION_COLORS.Fear,      emoji: getEmotionSvg('Fear', 18),      iconSvg: (s = 18) => getEmotionSvg('Fear', s),      au: _SW.EMOTION_AU.Fear },
+  'Angry':     { color: EMOTION_COLORS.Angry,     emoji: getEmotionSvg('Angry', 18),     iconSvg: (s = 18) => getEmotionSvg('Angry', s),     au: _SW.EMOTION_AU.Angry },
+  'Neutral':   { color: EMOTION_COLORS.Neutral,   emoji: getEmotionSvg('Neutral', 18),   iconSvg: (s = 18) => getEmotionSvg('Neutral', s),   au: _SW.EMOTION_AU.Neutral },
+  'Uncertain': { color: EMOTION_COLORS.Uncertain, emoji: getEmotionSvg('Uncertain', 18), iconSvg: (s = 18) => getEmotionSvg('Uncertain', s), au: _SW.EMOTION_AU.Uncertain }
 };
 
 document.getElementById('kpiEmojiIcon').innerHTML = EMOTION_THEMES.Neutral.iconSvg(22);
-document.getElementById('predGaugeIconBox').innerHTML = EMOTION_THEMES.Neutral.iconSvg(56);
+document.getElementById('predGaugeIconBox').innerHTML = EMOTION_THEMES.Neutral.iconSvg(64);
 document.getElementById('rawPredIcon').innerHTML = EMOTION_THEMES.Neutral.iconSvg(22);
 document.getElementById('smoothPredIcon').innerHTML = EMOTION_THEMES.Neutral.iconSvg(22);
 
@@ -1647,11 +1591,11 @@ const facePrefersReducedMotion = window.matchMedia && window.matchMedia('(prefer
 let lastHeroGaugeEmotion = null;
 function initFacePageAnimations() {
   if (facePrefersReducedMotion || !window.gsap) return;
-  window.gsap.from('header.top-header, .view-nav, .pred-gauge-card, .kpi-deck > .kpi-card, .main-stage-grid > *', {
+  window.gsap.from('header.top-header, .view-nav, .face-triptych-grid > *, .session-bar-card', {
     y: 12,
     opacity: 0,
-    duration: 0.35,
-    stagger: 0.03,
+    duration: 0.34,
+    stagger: 0.035,
     ease: 'power2.out',
     clearProps: 'transform,opacity'
   });
@@ -1857,8 +1801,6 @@ async function startCamera() {
     document.getElementById('camPlaceholder').style.display = 'none';
     const trackPill = document.getElementById('stageTrackingPill');
     if (trackPill) { trackPill.textContent = '● TRACKING LIVE'; trackPill.classList.add('live'); }
-    const scanLine = document.getElementById('camScanLine');
-    if (scanLine) scanLine.style.display = 'block';
     startBtn.disabled = true;
     document.getElementById('stopCamBtn').disabled = false;
     document.getElementById('sessionActionBtn').disabled = false;
@@ -1898,8 +1840,6 @@ function stopCamera() {
   if (miEmpty) miEmpty.style.display = 'block';
   const trackPill = document.getElementById('stageTrackingPill');
   if (trackPill) { trackPill.textContent = '● CAMERA STANDBY'; trackPill.classList.remove('live'); }
-  const scanLine = document.getElementById('camScanLine');
-  if (scanLine) scanLine.style.display = 'none';
   const stageFps = document.getElementById('stageFpsPill');
   if (stageFps) stageFps.textContent = '-- FPS';
   lerpBox = null;
@@ -2088,16 +2028,15 @@ function drawSciFiHUD(data, updateDom = true) {
       document.getElementById('cropPlaceholderMsg').style.display = 'block';
       document.getElementById('faceThumbnail').style.display = 'none';
       document.getElementById('sideCropShape').textContent = 'Searching...';
-      const scanLine = document.getElementById('camScanLine');
-      if (scanLine && isCamActive) scanLine.style.display = 'block';
     }
     lerpBox = null;
     return;
   }
 
-  if (updateDom) {
-    const scanLine = document.getElementById('camScanLine');
-    if (scanLine) scanLine.style.display = 'none';
+  const trackPill = document.getElementById('stageTrackingPill');
+  if (trackPill) {
+    trackPill.textContent = '● Face Detected';
+    trackPill.classList.add('live');
   }
 
   const scaleX = hudCanvas.width / 640;
@@ -2181,10 +2120,10 @@ function drawSciFiHUD(data, updateDom = true) {
     const marginPct = typeof f.top2_margin === 'number' ? (f.top2_margin * 100).toFixed(1) : '--';
     const uncText = f.uncertainty_status || (isUnc ? 'Uncertain' : 'Confident');
 
-    // Update Primary Prediction Intelligence Gauge & Confidence Ring
+    // Update Primary Prediction Intelligence Gauge & Circular Confidence Ring (r=68, C=427.26)
     const ring = document.getElementById('confRingCircle');
     if (ring) {
-      const circ = 351.86;
+      const circ = 427.26;
       const frac = Math.min(1, Math.max(0, Number(f.confidence) || 0));
       ring.style.strokeDashoffset = (circ * (1 - frac)).toFixed(2);
       ring.style.stroke = col;
@@ -2192,19 +2131,19 @@ function drawSciFiHUD(data, updateDom = true) {
     const heroIconBox = document.getElementById('predGaugeIconBox');
     const heroStateKey = isUnc ? 'Uncertain' : em;
     if (heroIconBox && lastHeroGaugeEmotion !== heroStateKey) {
-      heroIconBox.innerHTML = getEmotionSvg(heroStateKey, 56);
+      heroIconBox.innerHTML = getEmotionSvg(heroStateKey, 64);
       if (!facePrefersReducedMotion && window.gsap) {
-        window.gsap.fromTo(heroIconBox, { scale: 0.86, opacity: 0.65 }, { scale: 1, opacity: 1, duration: 0.24, ease: 'back.out(1.6)', clearProps: 'transform' });
+        window.gsap.fromTo(heroIconBox, { scale: 0.88, opacity: 0.65 }, { scale: 1, opacity: 1, duration: 0.24, ease: 'back.out(1.5)', clearProps: 'transform,opacity' });
       }
       lastHeroGaugeEmotion = heroStateKey;
     }
     document.getElementById('predHeroEmotion').textContent = isUnc ? 'Uncertain' : em;
     document.getElementById('predHeroEmotion').style.color = col;
-    document.getElementById('predHeroConfPct').textContent = `${smPct}%`;
+    document.getElementById('predHeroConfPct').textContent = `${smPct}% Confidence`;
     document.getElementById('predHeroConfPct').style.color = col;
     document.getElementById('predHeroAU').textContent = isUnc
-      ? `Candidate: ${em} | ${theme.au} | Top-2 Δ: ${marginPct}%`
-      : `${theme.au} • Top-2 Margin Δ: ${marginPct}%`;
+      ? `Candidate: ${em} (${smPct}%) • Low margin Δ${marginPct}%`
+      : `${theme.au} • Model confidence`;
 
     const statusPill = document.getElementById('predStatusPill');
     if (statusPill) {
