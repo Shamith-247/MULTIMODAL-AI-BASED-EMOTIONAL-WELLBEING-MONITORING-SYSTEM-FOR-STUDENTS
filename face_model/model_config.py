@@ -293,31 +293,6 @@ def get_platform_registry(face_runtime_summary=None):
                 "missing_requirements": missing_voice,
             },
         },
-        {
-            "model_id": "multimodal_console",
-            "display_name": "SignalWell Multimodal Console",
-            "model_type": "Unified Wellbeing Fusion",
-            "architecture": "YOLO11n-320 + V7 Face + Discourse Text + Fusion Index",
-            "active_model_name": f"{active_cfg['display_label']} ({os.path.basename(yolo_path)})",
-            "active_profile": active_prof_name,
-            "route": "/console",
-            "open_in_new_tab": True,
-            "status": "Available" if (face_ready or text_ready) else "Not Configured",
-            "status_key": "available" if (face_ready or text_ready) else "not_configured",
-            "short_description": "Full SignalWell unified wellbeing console combining the accelerated YOLO11n-320 ONNX + V7 face channel, voice cadence, situational text journal, and fused wellbeing trend.",
-            "capabilities": [
-                "Live YOLO11n-320 ONNX + V7 face emotion channel (~155 ms CPU inference)",
-                "Combined Face + Text + Voice + Behavior multimodal wellbeing fusion score",
-                "Interactive emotion telemetry bars, webcam HUD overlay & video recording",
-                "Automatic client-side ExpressionNet fallback when opened standalone offline",
-            ],
-            "runtime_details": {
-                "face_detector": os.path.basename(yolo_path),
-                "face_classifier": active_cfg["display_label"],
-                "text_engine": "Contextual Situational Discourse Engine v8.0",
-                "v7_pt_note": "Streams webcam frames to /api/predict_frame when hosted via SignalWell server",
-            },
-        },
     ]
 
     return {
