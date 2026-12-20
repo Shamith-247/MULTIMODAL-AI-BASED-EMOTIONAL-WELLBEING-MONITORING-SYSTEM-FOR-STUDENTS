@@ -646,9 +646,125 @@
     .prob-pct {
       text-align: right;
       font-family: var(--font-mono);
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 600;
       color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    /* Contextual Narrative Insights (Secondary, Progression, Uncertainty, Collapsible Evidence) */
+    .uncertainty-alert {
+      display: none;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      color: #fde68a;
+      font-size: 0.82rem;
+    }
+
+    .context-summary-box {
+      display: none;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(139, 92, 246, 0.08);
+      border: 1px solid rgba(167, 139, 250, 0.22);
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .secondary-chips {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .sec-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(196, 181, 253, 0.2);
+      font-size: 0.76rem;
+      color: var(--text-primary);
+    }
+
+    .progression-strip {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 13px;
+      margin-bottom: 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(34, 211, 238, 0.07);
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+    }
+
+    .prog-pivot {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .adv-nlp-drawer {
+      margin-top: 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(10, 7, 24, 0.54);
+      border: 1px solid rgba(196, 181, 253, 0.14);
+    }
+
+    .adv-nlp-drawer summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--lavender);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .adv-nlp-drawer summary::-webkit-details-marker { display: none; }
+
+    .adv-nlp-body {
+      padding: 0 14px 14px;
+      border-top: 1px solid rgba(196, 181, 253, 0.1);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .evidence-item {
+      padding: 8px 10px;
+      margin-top: 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(196, 181, 253, 0.1);
+    }
+
+    .evidence-meta {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
     }
 
     /* Analysis History Section */
@@ -807,7 +923,7 @@
         </div>
       </div>
       <div class="topbar-right">
-        <span class="status-pill"><span class="status-dot" aria-hidden="true"></span>SignalWell Text Engine</span>
+        <span class="status-pill" id="engineStatusPill"><span class="status-dot" aria-hidden="true"></span><span>Checking Engine...</span></span>
         <a href="/models/face-cam" target="_blank" rel="noopener noreferrer" class="nav-tab-link">Open Face Model</a>
       </div>
     </header>
@@ -815,7 +931,7 @@
     <!-- Honest Scope Note -->
     <div class="disclosure-banner">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-      <span><strong>Discourse-Aware Lexicon Classifier:</strong> Evaluates contrastive pivots, negation scopes, and emotional markers directly on the backend. This engine assists reflection and is not a clinical diagnosis tool.</span>
+      <span id="disclosureText"><strong>Context-Aware NLP Estimate:</strong> Uses calibrated multi-label RoBERTa inference combined with clause attribution and temporal scope reasoning. Results estimate expressed emotion in written text and are not a psychological diagnosis or clinical measurement.</span>
     </div>
 
     <!-- Main 2-Column Workspace -->
@@ -849,13 +965,13 @@
           <div id="inputError" role="alert"></div>
 
           <div class="preset-section">
-            <span class="preset-label">Quick Test Samples</span>
+            <span class="preset-label">Contextual Minimal-Pair Samples</span>
             <div class="preset-row">
-              <button type="button" class="preset-btn" data-sample="I felt overwhelmed earlier, though once we solved the bug together I felt deeply relieved and proud of our team.">Relieved &amp; Proud (Pivot)</button>
-              <button type="button" class="preset-btn" data-sample="I am so exhausted and heartbroken that nobody listened when it actually mattered.">Sad Reflection</button>
-              <button type="button" class="preset-btn" data-sample="It makes me furious when people ignore safety checks and blame everyone else afterwards.">Frustrated &amp; Angry</button>
-              <button type="button" class="preset-btn" data-sample="Wait, they actually approved the entire research grant overnight without any revisions?">Sudden Surprise</button>
-              <button type="button" class="preset-btn" data-sample="I keep worrying about what could go wrong during tomorrow's live presentation.">Anxious &amp; Fearful</button>
+              <button type="button" class="preset-btn" data-sample="I am not happy with my examination results.">Negated Joy</button>
+              <button type="button" class="preset-btn" data-sample="I was extremely nervous about my presentation, but everything went well and I finally feel relieved.">Temporal Recovery</button>
+              <button type="button" class="preset-btn" data-sample="My friend was crying after her interview, so I stayed with her and helped her feel better.">Third-Party Empathy</button>
+              <button type="button" class="preset-btn" data-sample="Oh fantastic, my laptop crashed again right before saving.">Sarcasm Incongruity</button>
+              <button type="button" class="preset-btn" data-sample="I am sad that college is ending, but excited about my future.">Mixed Emotions</button>
             </div>
           </div>
 
@@ -887,26 +1003,36 @@
           </div>
         </div>
 
+        <div id="uncertaintyBanner" class="uncertainty-alert" role="status">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div><strong>Uncertainty Notice:</strong> <span id="uncertaintyText"></span></div>
+        </div>
+
         <div class="result-hero" id="resultHero">
           <div class="result-icon-badge" id="resIconBox" aria-hidden="true"></div>
           <div class="result-primary-meta">
-            <div class="result-kicker">Dominant Emotion</div>
+            <div class="result-kicker">Author Primary Emotion Estimate</div>
             <div class="result-emotion-row">
               <span id="resEmotion">Awaiting Analysis</span>
               <span class="confidence-chip" id="resConfidenceWrap" style="display:none;">
-                Confidence <strong id="resConfidence">—</strong>
+                Model Prob <strong id="resConfidence">—</strong>
               </span>
             </div>
-            <div class="result-au-note" id="resNote">Submit text or choose a sample to inspect seven-class probabilities.</div>
+            <div class="result-au-note" id="resNote">Submit text or choose a sample to inspect contextual emotion analysis.</div>
           </div>
         </div>
 
-        <!-- Concise Discourse Summary (populated from backend only) -->
+        <div class="context-summary-box" id="resContextualSummary"></div>
+        <div class="secondary-chips" id="secondaryChipsBox"></div>
+        <div class="progression-strip" id="progressionBox"></div>
+
+        <!-- Concise Attribution & Discourse Summary (populated from backend only) -->
         <div class="discourse-strip" id="discourseStrip">
+          <span class="discourse-pill">Attribution: <strong id="metaSubject">—</strong></span>
           <span class="discourse-pill">Pivot: <strong id="metaPivot">—</strong></span>
           <span class="discourse-pill">Negation: <strong id="metaNegation">—</strong></span>
-          <span class="discourse-pill">Tone Pattern: <strong id="metaArchetype">—</strong></span>
-          <span class="discourse-pill">Valence: <strong id="metaValence">—</strong></span>
+          <span class="discourse-pill">Time: <strong id="metaTemporal">—</strong></span>
+          <span class="discourse-pill" id="metaOtherPill" style="display:none;">Other Party: <strong id="metaOther">—</strong></span>
         </div>
 
         <div class="spectrum-header">
@@ -919,6 +1045,18 @@
             Probability bars will populate automatically from backend analysis output.
           </div>
         </div>
+
+        <details class="adv-nlp-drawer" id="textAdvancedDrawer">
+          <summary>
+            <span>Advanced NLP Diagnostics &amp; Supporting Text</span>
+            <span>Expand &darr;</span>
+          </summary>
+          <div class="adv-nlp-body">
+            <div id="advIndicatorsLine" style="margin-top:10px;font-family:var(--font-mono);font-size:0.74rem;color:var(--lavender);">No analysis yet.</div>
+            <div id="advEvidenceList" style="margin-top:8px;"></div>
+            <div id="advEngineDetails" style="margin-top:10px;font-size:0.75rem;color:var(--text-muted);"></div>
+          </div>
+        </details>
       </section>
     </main>
 
@@ -981,10 +1119,33 @@
       const probBarsContainer = document.getElementById('probBarsContainer');
       const metaPivot = document.getElementById('metaPivot');
       const metaNegation = document.getElementById('metaNegation');
-      const metaArchetype = document.getElementById('metaArchetype');
-      const metaValence = document.getElementById('metaValence');
+      const metaSubject = document.getElementById('metaSubject');
+      const metaTemporal = document.getElementById('metaTemporal');
+      const metaOtherPill = document.getElementById('metaOtherPill');
+      const metaOther = document.getElementById('metaOther');
+      const uncertaintyBanner = document.getElementById('uncertaintyBanner');
+      const uncertaintyText = document.getElementById('uncertaintyText');
+      const resContextualSummary = document.getElementById('resContextualSummary');
+      const secondaryChipsBox = document.getElementById('secondaryChipsBox');
+      const progressionBox = document.getElementById('progressionBox');
+      const advIndicatorsLine = document.getElementById('advIndicatorsLine');
+      const advEvidenceList = document.getElementById('advEvidenceList');
+      const advEngineDetails = document.getElementById('advEngineDetails');
+      const engineStatusPill = document.getElementById('engineStatusPill');
       const historyBody = document.getElementById('historyBody');
       const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+      function updateEngineBadge(info) {
+        if (!engineStatusPill || !info) return;
+        const label = engineStatusPill.querySelector('span:last-child');
+        if (info.custom_signalwell_finetuned) {
+          label.textContent = 'Fine-Tuned RoBERTa Active';
+        } else if (info.transformer_loaded) {
+          label.textContent = 'RoBERTa-GoEmotions + Discourse';
+        } else {
+          label.textContent = 'Rule Fallback Active';
+        }
+      }
 
       function setIdleState() {
         resIconBox.innerHTML = SW.getEmotionSvg('Uncertain', 52);
@@ -992,12 +1153,20 @@
         resEmotion.style.color = '#f5f3ff';
         resConfidenceWrap.style.display = 'none';
         resConfidence.textContent = '—';
-        resNote.textContent = 'Submit text or choose a sample to inspect seven-class probabilities.';
+        resNote.textContent = 'Submit text or choose a sample to inspect contextual emotion analysis.';
         metaPivot.textContent = '—';
         metaNegation.textContent = '—';
-        metaArchetype.textContent = '—';
-        metaValence.textContent = '—';
+        metaSubject.textContent = '—';
+        metaTemporal.textContent = '—';
+        metaOtherPill.style.display = 'none';
+        uncertaintyBanner.style.display = 'none';
+        resContextualSummary.style.display = 'none';
+        secondaryChipsBox.style.display = 'none';
+        progressionBox.style.display = 'none';
         crisisBanner.style.display = 'none';
+        advIndicatorsLine.textContent = 'No analysis yet.';
+        advEvidenceList.innerHTML = '';
+        advEngineDetails.textContent = '';
         probBarsContainer.innerHTML = '<div class="prob-empty-state">Probability bars will populate automatically from backend analysis output.</div>';
       }
 
@@ -1018,28 +1187,95 @@
 
       function renderResult(r) {
         if (!r) return;
-        const topKey = SW.normalizeEmotionKey(r.top_emotion);
+        const topKey = SW.normalizeEmotionKey(r.primary_emotion || r.top_emotion);
         const topColor = SW.EMOTION_COLORS[topKey] || '#a78bfa';
+
+        if (r.engine_info) updateEngineBadge(r.engine_info);
 
         resIconBox.innerHTML = SW.getEmotionSvg(topKey, 56, topColor);
         resIconBox.style.borderColor = topColor;
         resEmotion.textContent = topKey;
         resEmotion.style.color = topColor;
 
-        if (r.confidence_pct !== undefined && r.confidence_pct !== null) {
+        const confVal = r.calibrated_confidence_pct !== undefined && r.calibrated_confidence_pct !== null
+          ? r.calibrated_confidence_pct
+          : r.confidence_pct;
+        if (confVal !== undefined && confVal !== null) {
           resConfidenceWrap.style.display = 'inline-flex';
-          resConfidence.textContent = `${Number(r.confidence_pct).toFixed(1)}%`;
+          resConfidence.textContent = `${Number(confVal).toFixed(1)}%`;
         } else {
           resConfidenceWrap.style.display = 'none';
         }
 
-        resNote.textContent = SW.EMOTION_AU[topKey] || 'Primary emotional signal identified from text.';
+        resNote.textContent = SW.EMOTION_AU[topKey] || 'Contextual emotion estimate derived from written text.';
 
+        // Uncertainty indicator
+        const unc = r.uncertainty || {};
+        if (unc.is_uncertain) {
+          uncertaintyBanner.style.display = 'flex';
+          uncertaintyText.textContent = (unc.reasons && unc.reasons.length)
+            ? unc.reasons.join(' ')
+            : `Prediction confidence margin is narrow (${unc.level}).`;
+        } else {
+          uncertaintyBanner.style.display = 'none';
+        }
+
+        // Contextual Interpretation
+        if (r.contextual_summary) {
+          resContextualSummary.style.display = 'block';
+          resContextualSummary.textContent = r.contextual_summary;
+        } else {
+          resContextualSummary.style.display = 'none';
+        }
+
+        // Secondary Emotions + Cognitive Signals
+        const secs = Array.isArray(r.secondary_emotions) ? r.secondary_emotions : [];
+        const cogs = Array.isArray(r.cognitive_signals) ? r.cognitive_signals : [];
+        if (secs.length || cogs.length) {
+          secondaryChipsBox.style.display = 'flex';
+          const chips = [];
+          secs.forEach((s) => {
+            const sk = SW.normalizeEmotionKey(s.emotion);
+            const sc = SW.EMOTION_COLORS[sk] || '#a78bfa';
+            chips.push(`<span class="sec-chip">${SW.getEmotionSvg(sk, 16, sc)}<span>Secondary: <strong>${escapeHtml(sk)}</strong> (${Number(s.probability_pct).toFixed(1)}%)</span></span>`);
+          });
+          cogs.slice(0, 2).forEach((c) => {
+            chips.push(`<span class="sec-chip" style="border-color:rgba(34,211,238,0.3);color:#a5f3fc;"><span>Signal: <strong>${escapeHtml(c.label)}</strong> (${Number(c.probability_pct).toFixed(1)}%)</span></span>`);
+          });
+          secondaryChipsBox.innerHTML = chips.join('');
+        } else {
+          secondaryChipsBox.style.display = 'none';
+        }
+
+        // Emotional Progression
+        const prog = r.emotional_progression || {};
+        if (prog.has_progression && prog.starting_context && prog.current_context) {
+          progressionBox.style.display = 'flex';
+          progressionBox.innerHTML = `
+            <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;">Progression</span>
+            <strong>${escapeHtml(prog.starting_context.emotion)}</strong>
+            <span class="prog-pivot">${escapeHtml(prog.turning_point || 'shift')} &rarr;</span>
+            <strong style="color:${topColor};">${escapeHtml(prog.current_context.emotion)}</strong>
+          `;
+        } else {
+          progressionBox.style.display = 'none';
+        }
+
+        // Attribution & Discourse Strip
         const d = r.discourse || {};
+        const attr = r.emotion_attribution || {};
+        metaSubject.textContent = (attr.primary_subject || 'author').replace('_', ' ');
         metaPivot.textContent = d.has_pivot ? (d.pivot_word || 'Detected') : 'None';
         metaNegation.textContent = d.has_negation ? 'Present' : 'None';
-        metaArchetype.textContent = d.archetype || 'Standard';
-        metaValence.textContent = r.valence !== undefined && r.valence !== null ? String(r.valence) : '—';
+        metaTemporal.textContent = (attr.temporal_perspective || 'present').replace('_', ' ');
+
+        const others = Array.isArray(attr.other_party_emotions) ? attr.other_party_emotions : [];
+        if (others.length) {
+          metaOtherPill.style.display = 'inline-flex';
+          metaOther.textContent = others.map((o) => `${o.subject}: ${o.emotion}`).join(', ');
+        } else {
+          metaOtherPill.style.display = 'none';
+        }
 
         crisisBanner.style.display = r.crisis_triggered ? 'flex' : 'none';
 
@@ -1050,10 +1286,11 @@
           probBarsContainer.innerHTML = ranked.map((item, idx) => {
             const label = SW.normalizeEmotionKey(item.emotion);
             const pct = Math.max(0, Math.min(100, Number(item.score_pct || 0)));
+            const modelProb = item.model_prob_pct !== undefined ? `${Number(item.model_prob_pct).toFixed(1)}%` : `${pct.toFixed(1)}%`;
             const color = SW.EMOTION_COLORS[label] || '#a78bfa';
             const topClass = idx === 0 ? ' is-top' : '';
             return `
-              <div class="prob-row${topClass}">
+              <div class="prob-row${topClass}" title="Independent calibrated activation: ${modelProb} | Relative share: ${pct.toFixed(1)}%">
                 <div class="prob-label">
                   ${SW.getEmotionSvg(label, 20, color)}
                   <span>${label}</span>
@@ -1066,6 +1303,24 @@
             `;
           }).join('');
         }
+
+        // Collapsible Advanced NLP Diagnostics (Evidence + Metadata)
+        advIndicatorsLine.textContent = `Valence: ${r.valence ?? '—'} | Arousal: ${r.arousal ?? '—'} | Heuristic Text Intensity: ${r.stress_index ?? '—'}% (non-clinical)`;
+        const ev = Array.isArray(r.supporting_evidence) ? r.supporting_evidence : [];
+        advEvidenceList.innerHTML = ev.length
+          ? ev.map((item) => `
+              <div class="evidence-item">
+                <div>&ldquo;${escapeHtml(item.excerpt)}&rdquo;</div>
+                <div class="evidence-meta">Subject: ${escapeHtml(item.owner)} | Time: ${escapeHtml(item.temporal_frame)} | Estimate: ${escapeHtml(item.detected_emotion)} (${Number(item.probability_pct).toFixed(1)}%)${item.negations && item.negations.length ? ' | Negation: ' + escapeHtml(item.negations.join(', ')) : ''}</div>
+              </div>
+            `).join('')
+          : '<div class="evidence-meta">No clause breakdown returned.</div>';
+        const info = r.engine_info || {};
+        advEngineDetails.innerHTML = `
+          <div><strong>Engine:</strong> ${escapeHtml(info.name || '—')} | <strong>Backend:</strong> <code>${escapeHtml(info.backend || '—')}</code></div>
+          <div><strong>Custom Fine-Tuned Weights:</strong> ${info.custom_signalwell_finetuned ? 'Yes (text_context_v1)' : 'No (calibrated SamLowe/roberta-base-go_emotions ONNX + Discourse Layer)'} | <strong>Temp T:</strong> ${escapeHtml(String(info.calibration_temperature ?? '1.0'))}</div>
+          <div style="margin-top:4px;">${escapeHtml(r.wellbeing_note || '')}</div>
+        `;
 
         if (!prefersReducedMotion && window.gsap) {
           gsap.fromTo('#resultHero', { opacity: 0.55, y: 6 }, { opacity: 1, y: 0, duration: 0.28, ease: 'power2.out', clearProps: 'transform,opacity' });
@@ -1159,6 +1414,7 @@
           const res = await fetch('/api/text/history');
           if (res.ok) {
             const data = await res.json();
+            updateEngineBadge(data);
             if (Array.isArray(data.history)) renderHistory(data.history);
           }
         } catch (_) {}

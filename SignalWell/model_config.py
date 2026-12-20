@@ -191,8 +191,14 @@ def get_platform_registry(face_runtime_summary=None):
 
     text_engine_path = os.path.abspath(os.path.join(PROJECT_ROOT, _TEXT_CFG.get("engine_script", "text_model/situational_discourse_engine.js")))
     text_cfg_path = os.path.abspath(os.path.join(PROJECT_ROOT, _TEXT_CFG.get("config_path", "text_model/configs/text_config.json")))
-    text_ready = os.path.exists(text_engine_path) and os.path.exists(text_cfg_path)
+    text_custom_dir = os.path.abspath(os.path.join(PROJECT_ROOT, _TEXT_CFG.get("custom_finetuned_dir", "models/text_context_v1")))
+    text_roberta_dir = os.path.abspath(os.path.join(PROJECT_ROOT, _TEXT_CFG.get("roberta_onnx_dir", "models/text_roberta_goemotions")))
+    custom_onnx_ok = os.path.exists(os.path.join(text_custom_dir, "onnx", "model.onnx")) or os.path.exists(os.path.join(text_custom_dir, "model.onnx"))
+    roberta_onnx_ok = os.path.exists(os.path.join(text_roberta_dir, "onnx", "model_quantized.onnx")) or os.path.exists(os.path.join(text_roberta_dir, "onnx", "model.onnx"))
+    ort_ready = _pkg_available("onnxruntime")
     transformers_ready = _pkg_available("transformers")
+    neural_text_ready = (custom_onnx_ok or roberta_onnx_ok) and ort_ready and transformers_ready
+    text_ready = (os.path.exists(text_engine_path) and os.path.exists(text_cfg_path)) or neural_text_ready
 
     voice_ckpt_path = os.path.abspath(os.path.join(PROJECT_ROOT, _VOICE_CFG.get("checkpoint_path", "voice_model/models/SIGNALWELL_VOICE_BEST.pt")))
     librosa_ready = _pkg_available("librosa")
@@ -244,29 +250,60 @@ def get_platform_registry(face_runtime_summary=None):
         {
             "model_id": "text_emotion",
             "display_name": "Text Emotion Recognition",
-            "model_type": "Natural Language Discourse",
-            "architecture": "Contextual Situational Discourse Engine v8.0",
-            "active_model_name": "SignalWell Situational Discourse Engine v8.0",
-            "active_profile": "situational_discourse_v8",
+            "model_type": "Context-Aware Transformer NLP",
+            "architecture": (
+                "SignalWell Fine-Tuned RoBERTa + Contextual Attribution"
+                if custom_onnx_ok and neural_text_ready
+                else (
+                    "RoBERTa-GoEmotions ONNX (28 -> 7) + Contextual Attribution"
+                    if neural_text_ready
+                    else "Contextual Situational Discourse Engine (Fallback)"
+                )
+            ),
+            "active_model_name": (
+                "SignalWell Context-Aware RoBERTa v1"
+                if custom_onnx_ok and neural_text_ready
+                else (
+                    "SamLowe/roberta-base-go_emotions (Calibrated ONNX) + Discourse"
+                    if neural_text_ready
+                    else "SignalWell Discourse Fallback (No ONNX Weights Loaded)"
+                )
+            ),
+            "active_profile": (
+                "signalwell_text_context_v1_onnx"
+                if custom_onnx_ok and neural_text_ready
+                else ("roberta_goemotions_contextual_hybrid" if neural_text_ready else "rule_discourse_engine_fallback")
+            ),
             "route": "/models/text-analysis",
             "open_in_new_tab": True,
             "status": "Available" if text_ready else "Not Configured",
             "status_key": "available" if text_ready else "not_configured",
-            "short_description": "Evaluates multi-clause narratives, contrastive pivots (but/however/although), negation scope, third-party empathy, and student affective archetypes across seven emotion categories.",
+            "short_description": (
+                "Context-aware English Transformer + clause attribution engine analyzing negation scope, contrastive pivots, "
+                "third-person vs. author perspective, sarcasm incongruity, mixed emotions, and emotional progression."
+            ),
             "capabilities": [
-                "Contrastive pivot splitting (25% premise / 75% resolution)",
-                "Seven-class Ekman probability ranking + Valence, Arousal & Stress Index",
-                "Detects negation, sarcasm, relief, impostor & burnout patterns",
-                "Crisis keyword safety alert & per-session analysis history",
+                "28-class RoBERTa multi-label inference -> Ekman-7 + secondary states",
+                "Author vs. third-party/quoted attribution & temporal progression",
+                "Calibrated independent probabilities & explicit uncertainty flags",
+                "Non-clinical crisis safety alert & per-session analysis history",
             ],
             "runtime_details": {
-                "engine_script": "text_model/situational_discourse_engine.js",
+                "engine_script": "SignalWell/text_analyzer.py",
                 "config_file": "text_model/configs/text_config.json",
-                "transformer_weights_local": False,
+                "transformer_weights_local": neural_text_ready,
+                "custom_signalwell_finetuned": custom_onnx_ok and neural_text_ready,
+                "roberta_onnx_present": roberta_onnx_ok,
+                "onnxruntime_installed": ort_ready,
                 "transformers_pkg_installed": transformers_ready,
                 "engine_note": (
-                    "Runs the implemented SignalWell Contextual Situational Discourse Engine. "
-                    "Optional RoBERTa-GoEmotions PyTorch weights are not stored locally."
+                    "Running custom fine-tuned SignalWell Context-Aware ONNX model."
+                    if custom_onnx_ok and neural_text_ready
+                    else (
+                        "Running calibrated SamLowe/roberta-base-go_emotions ONNX + Contextual Attribution Layer (Colab custom fine-tuning optional via notebook)."
+                        if neural_text_ready
+                        else "Neural ONNX checkpoint or runtime missing; running rule-based fallback."
+                    )
                 ),
             },
         },

@@ -32,6 +32,8 @@
     "engine_script": "text_model/situational_discourse_engine.js",
     "config_path": "text_model/configs/text_config.json",
     "python_pipeline": "text_model/text_pipeline.py",
+    "roberta_onnx_dir": "models/text_roberta_goemotions",
+    "custom_finetuned_dir": "models/text_context_v1",
     "optional_transformer_script": "text_model/train_text_situational_model.py",
     "optional_transformer_backbone": "SamLowe/roberta-base-go_emotions"
   },

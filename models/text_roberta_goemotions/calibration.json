@@ -1,0 +1,7 @@
+{
+  "temperature": 1.0568,
+  "validation_raw_bce": 0.08315,
+  "validation_calibrated_bce": 0.08292,
+  "calibration_samples": 1200,
+  "calibration_split": "validation_only (go_emotions)"
+}

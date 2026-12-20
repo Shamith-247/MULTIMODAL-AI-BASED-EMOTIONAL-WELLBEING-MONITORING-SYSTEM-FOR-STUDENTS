@@ -1,0 +1,160 @@
+{
+  "sources": {
+    "go_emotions": "google-research-datasets/go_emotions (simplified)",
+    "empathetic_dialogues": "Estwld/empathetic_dialogues_llm"
+  },
+  "ekman_7_classes": [
+    "angry",
+    "disgust",
+    "fear",
+    "happy",
+    "neutral",
+    "sad",
+    "surprise"
+  ],
+  "goemotions_28_classes": [
+    "admiration",
+    "amusement",
+    "anger",
+    "annoyance",
+    "approval",
+    "caring",
+    "confusion",
+    "curiosity",
+    "desire",
+    "disappointment",
+    "disapproval",
+    "disgust",
+    "embarrassment",
+    "excitement",
+    "fear",
+    "gratitude",
+    "grief",
+    "joy",
+    "love",
+    "nervousness",
+    "optimism",
+    "pride",
+    "realization",
+    "relief",
+    "remorse",
+    "sadness",
+    "surprise",
+    "neutral"
+  ],
+  "unmapped_secondary_labels": {
+    "caring": {
+      "role": "relational_prosocial",
+      "meaning": "Compassion, concern, or supportive action toward another person",
+      "ambiguity_note": "Often occurs alongside another person's sadness/fear; author state is empathy/care, not personal distress."
+    },
+    "confusion": {
+      "role": "cognitive_uncertainty",
+      "meaning": "Uncertainty or difficulty understanding a situation",
+      "ambiguity_note": "Signals ambiguity; boosts uncertainty indicator rather than forcing a mood label."
+    },
+    "curiosity": {
+      "role": "cognitive_inquiry",
+      "meaning": "Questioning, exploratory interest, or seeking clarification",
+      "ambiguity_note": "Primarily neutral/inquisitive rather than strong valence."
+    },
+    "desire": {
+      "role": "motivational_ambiguous",
+      "meaning": "Wishing, wanting, or longing",
+      "ambiguity_note": "Valence depends on whether goal is hopeful or unmet."
+    },
+    "realization": {
+      "role": "cognitive_epiphany",
+      "meaning": "Sudden awareness or reflection",
+      "ambiguity_note": "Valence depends on the realized event."
+    }
+  },
+  "splits": {
+    "go_emotions_test": {
+      "count": 5427,
+      "ekman_mapped_counts": {
+        "sad": 332,
+        "happy": 1912,
+        "neutral": 1651,
+        "angry": 711,
+        "fear": 90,
+        "surprise": 108,
+        "disgust": 87
+      }
+    },
+    "go_emotions_validation": {
+      "count": 5414,
+      "ekman_mapped_counts": {
+        "neutral": 1640,
+        "happy": 1987,
+        "sad": 322,
+        "angry": 687,
+        "fear": 90,
+        "disgust": 77,
+        "surprise": 102
+      }
+    },
+    "go_emotions_train": {
+      "count": 43252,
+      "ekman_mapped_counts": {
+        "neutral": 13147,
+        "angry": 5379,
+        "fear": 644,
+        "surprise": 843,
+        "happy": 15715,
+        "sad": 2801,
+        "disgust": 594
+      }
+    },
+    "empathetic_test": {
+      "count": 2547,
+      "ekman_mapped_counts": {
+        "sad": 527,
+        "happy": 942,
+        "angry": 324,
+        "fear": 293,
+        "surprise": 127,
+        "disgust": 86
+      }
+    },
+    "empathetic_validation": {
+      "count": 2770,
+      "ekman_mapped_counts": {
+        "fear": 329,
+        "surprise": 148,
+        "happy": 1000,
+        "disgust": 82,
+        "sad": 601,
+        "angry": 369
+      }
+    },
+    "empathetic_train": {
+      "count": 19533,
+      "ekman_mapped_counts": {
+        "fear": 2339,
+        "happy": 7205,
+        "angry": 2562,
+        "sad": 4153,
+        "surprise": 1004,
+        "disgust": 619
+      }
+    }
+  },
+  "leakage_checks": {
+    "train_val_text_overlap": 0,
+    "train_test_text_overlap": 0,
+    "val_test_text_overlap": 0,
+    "combined_counts": {
+      "train": 62785,
+      "validation": 8184,
+      "test": 7974
+    }
+  },
+  "exclusions": {
+    "go_emotions_unmapped_only_for_single_ekman": 5174,
+    "empathetic_mixed_or_caring_kept_multilabel": 2140,
+    "empathetic_unknown_emotion": 0,
+    "empathetic_assistant_turns_excluded": true,
+    "cross_split_text_duplicates_dropped": 170
+  }
+}

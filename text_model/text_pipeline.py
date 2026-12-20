@@ -1,69 +1,52 @@
+#!/usr/bin/env python3
 """
 SignalWell — Text Model Standalone Python Pipeline
 ===================================================
-Evaluates complex text narratives using contextual discourse parsing.
+Evaluates complex text narratives using the production SignalWell
+Context-Aware Transformer + Situational Discourse Analyzer.
 """
 
-import sys
-import json
 import argparse
-import re
+import os
+import sys
 
-CONFIG_PATH = "text_model/configs/text_config.json"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
+SIGNALWELL_DIR = os.path.join(PROJECT_ROOT, "SignalWell")
+if SIGNALWELL_DIR not in sys.path:
+    sys.path.insert(0, SIGNALWELL_DIR)
 
-PIVOT_PATTERN = r'\b(but|however|yet|nevertheless|nonetheless|although|even though|though|finally|at last|on the other hand)\b'
-OTHER_PATTERN = r'\b(my friend|my roommate|my sister|my brother|they|she|he|everyone)\s+(was|were|started|kept)\s+(crying|cried|sobbing|screaming|furious)\b'
-SARCASM_PATTERN = r'\b(oh fantastic|oh wonderful|just great|truly the highlight)\b'
-CATASTROPHE_PATTERN = r'\b(blue-screened|crashed|failed|deleted|lost|broke down)\b'
-RELIEF_PATTERN = r'\b(weight off (my|our) (shoulders|chest)|negative and clean|passed cleanly)\b'
+from text_analyzer import TextEmotionAnalyzer  # noqa: E402
+
 
 def analyze_text(text: str):
-    lower = text.lower()
-    pivots = list(re.finditer(PIVOT_PATTERN, lower, re.IGNORECASE))
-    
-    is_other = bool(re.search(OTHER_PATTERN, lower))
-    is_sarcasm = bool(re.search(SARCASM_PATTERN, lower) and re.search(CATASTROPHE_PATTERN, lower))
-    is_relief = bool(re.search(RELIEF_PATTERN, lower))
-    
-    # Archetype routing
-    if is_sarcasm:
-        top_emo = "angry"
-        conf = 0.88
-        archetype = "sarcastic_frustration"
-    elif is_relief:
-        top_emo = "happy"
-        conf = 0.92
-        archetype = "relief_after_crisis"
-    elif is_other:
-        top_emo = "neutral / caring"
-        conf = 0.82
-        archetype = "empathy_caring"
-    else:
-        top_emo = "neutral"
-        conf = 0.75
-        archetype = "standard_narrative"
+    analyzer = TextEmotionAnalyzer()
+    return analyzer.analyze(text)
 
-    return {
-        "text": text,
-        "top_emotion": top_emo,
-        "confidence": conf,
-        "archetype": archetype,
-        "has_pivot": bool(pivots),
-        "pivot_word": pivots[-1].group(0) if pivots else None
-    }
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="SignalWell Text Pipeline")
     parser.add_argument("--text", type=str, required=True, help="Input narrative")
     args = parser.parse_args()
-    
+
     res = analyze_text(args.text)
-    print("\n" + "="*70)
-    print(" SIGNALWELL TEXT EMOTION INFERENCE")
-    print("="*70)
-    print(f"Text: \"{res['text']}\"")
-    print(f"Top Emotion:    {res['top_emotion'].upper()} ({res['confidence']*100:.1f}%)")
-    print(f"Archetype:      {res['archetype']}")
-    if res['has_pivot']:
-        print(f"Discourse Pivot: '{res['pivot_word']}' (Resolution prioritized)")
-    print("="*70)
+    eng = res.get("engine_info", {})
+    print("\n" + "=" * 72)
+    print(" SIGNALWELL CONTEXT-AWARE TEXT EMOTION INFERENCE")
+    print("=" * 72)
+    print(f"Engine:          {eng.get('name')} [{eng.get('backend')}]")
+    print(f"Text:            \"{res['text']}\"")
+    print(f"Primary Emotion: {res['top_emotion']} ({res['confidence_pct']}% model prob)")
+    if res.get("secondary_emotions"):
+        sec = ", ".join(f"{s['emotion']} ({s['probability_pct']}%)" for s in res["secondary_emotions"])
+        print(f"Secondary:       {sec}")
+    print(f"Summary:         {res.get('contextual_summary')}")
+    attr = res.get("emotion_attribution", {})
+    if attr.get("other_party_emotions"):
+        print(f"Other Party:     {attr['other_party_emotions']}")
+    prog = res.get("emotional_progression", {})
+    if prog.get("has_progression"):
+        print(
+            f"Progression:     {prog['starting_context']['emotion']} --({prog['turning_point']})--> {prog['current_context']['emotion']}"
+        )
+    print("=" * 72)

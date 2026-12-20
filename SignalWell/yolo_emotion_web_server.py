@@ -113,7 +113,9 @@ def get_text_analyzer():
     global _text_analyzer
     with _init_lock:
         if _text_analyzer is None:
-            _text_analyzer = TextEmotionAnalyzer()
+            ta = TextEmotionAnalyzer()
+            ta.warm_load()
+            _text_analyzer = ta
     return _text_analyzer
 
 
@@ -211,9 +213,16 @@ class IntegratedWebHandler(SimpleHTTPRequestHandler):
 
         if url.path == "/api/text/history":
             ta = get_text_analyzer()
+            st = ta.get_status()
+            meta = st.get("runtime_meta", {})
             self._send_json({
-                "engine": "SignalWell Contextual Situational Discourse Engine v8.0",
-                "transformer_weights_local": False,
+                "engine": meta.get("name", "SignalWell Contextual Text Engine"),
+                "backend": meta.get("backend"),
+                "model_version": meta.get("model_version"),
+                "transformer_loaded": meta.get("transformer_loaded", False),
+                "transformer_weights_local": st.get("transformer_weights_local", False),
+                "custom_signalwell_finetuned": meta.get("custom_signalwell_finetuned", False),
+                "calibration_temperature": meta.get("calibration_temperature"),
                 "history": ta.get_history(),
             })
             return
