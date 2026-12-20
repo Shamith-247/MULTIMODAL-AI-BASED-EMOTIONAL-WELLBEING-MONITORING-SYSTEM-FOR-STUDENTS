@@ -261,8 +261,40 @@ class TextEmotionAnalyzer:
             "runtime_meta": dict(self._runtime_meta),
         }
 
+    def _run_onnx_logits(self, texts: List[str]) -> np.ndarray:
+        """Runs batched ONNX inference across clean sub-batches of up to 24 texts."""
+        all_logits = []
+        for i in range(0, len(texts), 24):
+            chunk = texts[i : i + 24]
+            enc = self._tokenizer(
+                chunk,
+                padding=True,
+                truncation=True,
+                max_length=256,
+                return_tensors="np",
+            )
+            ort_inputs = {k: v for k, v in enc.items() if k in self._ort_input_names}
+            all_logits.append(self._ort_session.run(None, ort_inputs)[0])
+        return np.concatenate(all_logits, axis=0)
+
+    def _logits_to_prediction(self, logit_vec: np.ndarray) -> dict:
+        scaled = logit_vec / max(0.25, self._temperature)
+        row = 1.0 / (1.0 + np.exp(-np.clip(scaled, -30.0, 30.0)))
+        probs_28 = {self._id2label.get(i, f"label_{i}"): float(row[i]) for i in range(len(row))}
+        ek_raw, ek_norm = project_goemotions_to_ekman(probs_28)
+        top_go = sorted(probs_28.items(), key=lambda kv: kv[1], reverse=True)
+        top_ek = max(ek_raw.items(), key=lambda kv: kv[1])[0]
+        return {
+            "probs_28": probs_28,
+            "top_go": top_go[:6],
+            "ekman_raw": ek_raw,
+            "ekman_norm": ek_norm,
+            "top_ekman": top_ek,
+            "top_ekman_prob": float(ek_raw[top_ek]),
+        }
+
     def _infer_transformer_batch(self, texts: List[str]) -> List[dict]:
-        """Runs a single batched ONNX forward pass with temperature-calibrated sigmoids."""
+        """Runs a batched ONNX forward pass with temperature-calibrated sigmoids."""
         unique_texts = []
         idx_map = {}
         for t in texts:
@@ -271,38 +303,38 @@ class TextEmotionAnalyzer:
                 idx_map[clean] = len(unique_texts)
                 unique_texts.append(clean)
 
-        enc = self._tokenizer(
-            unique_texts,
-            padding=True,
-            truncation=True,
-            max_length=256,
-            return_tensors="np",
-        )
-        ort_inputs = {k: v for k, v in enc.items() if k in self._ort_input_names}
-        logits = self._ort_session.run(None, ort_inputs)[0]
-        scaled_logits = logits / max(0.25, self._temperature)
-        # Numerical stability sigmoid
-        probs_mat = 1.0 / (1.0 + np.exp(-np.clip(scaled_logits, -30.0, 30.0)))
-
-        unique_outputs = []
-        for row in probs_mat:
-            probs_28 = {
-                self._id2label.get(i, f"label_{i}"): float(row[i])
-                for i in range(len(row))
-            }
-            ek_raw, ek_norm = project_goemotions_to_ekman(probs_28)
-            top_go = sorted(probs_28.items(), key=lambda kv: kv[1], reverse=True)
-            top_ek = max(ek_raw.items(), key=lambda kv: kv[1])[0]
-            unique_outputs.append({
-                "probs_28": probs_28,
-                "top_go": top_go[:5],
-                "ekman_raw": ek_raw,
-                "ekman_norm": ek_norm,
-                "top_ekman": top_ek,
-                "top_ekman_prob": float(ek_raw[top_ek]),
-            })
-
+        logits_mat = self._run_onnx_logits(unique_texts)
+        unique_outputs = [self._logits_to_prediction(row) for row in logits_mat]
         return [unique_outputs[idx_map[(t or "").strip() or "."]] for t in texts]
+
+    def _infer_document_with_chunking(self, text: str) -> tuple:
+        """
+        Handles long narratives using overlapping token windows (max_tokens=200,
+        stride=140 -> 60-token overlap) so long paragraphs are never silently truncated.
+        """
+        token_ids = self._tokenizer.encode(text, add_special_tokens=False)
+        token_count = len(token_ids)
+        if token_count <= 220:
+            pred = self._infer_transformer_batch([text])[0]
+            return pred, {"token_count": token_count, "chunk_count": 1, "truncated": False}
+
+        chunks = []
+        step = 140
+        win = 200
+        for start in range(0, token_count, step):
+            sub_ids = token_ids[start : start + win]
+            chunks.append(self._tokenizer.decode(sub_ids, skip_special_tokens=True))
+            if start + win >= token_count:
+                break
+
+        logits_mat = self._run_onnx_logits(chunks)
+        # Gentle progression-aware weighting slightly emphasizing narrative conclusion
+        n_ch = len(chunks)
+        w = np.linspace(0.85, 1.15, n_ch)
+        w = w / np.sum(w)
+        weighted_logits = np.sum(logits_mat * w[:, None], axis=0)
+        doc_pred = self._logits_to_prediction(weighted_logits)
+        return doc_pred, {"token_count": token_count, "chunk_count": n_ch, "truncated": False}
 
     @staticmethod
     def _classify_pos_vs_neg_28(probs_28: dict) -> dict:
@@ -346,12 +378,12 @@ class TextEmotionAnalyzer:
         clauses = seg["clauses"]
         sarc_cands = seg["sarcasm_candidates"]
 
-        batch_texts = [text] + [c.get("inference_text", c["text"]) for c in clauses] + [s["event_span"] for s in sarc_cands]
-        batch_preds = self._infer_transformer_batch(batch_texts)
-
-        full_pred = batch_preds[0]
-        clause_preds = batch_preds[1 : 1 + len(clauses)]
-        event_preds = batch_preds[1 + len(clauses) :]
+        # Context-preserving document chunking for long paragraphs + batched clause inference
+        full_pred, doc_chunk_info = self._infer_document_with_chunking(text)
+        to_infer = [c.get("inference_text", c["text"]) for c in clauses] + [s["event_span"] for s in sarc_cands]
+        batch_preds = self._infer_transformer_batch(to_infer) if to_infer else []
+        clause_preds = batch_preds[: len(clauses)]
+        event_preds = batch_preds[len(clauses) :]
 
         # Attach model outputs directly to each clause
         clause_records = []
@@ -478,15 +510,30 @@ class TextEmotionAnalyzer:
                 if val > multi_label_peak_ekman[k]:
                     multi_label_peak_ekman[k] = val
 
-        # If single author clause and full-text wasn't distorted by sarcasm/third-party noise, anchor cleanly with full-text Transformer context
+        # Guard against Reddit 'disapproval' on first-person self-doubt ("I don't think I can manage...") false-firing Angry
+        for c in active_author:
+            p28 = c["probs_28"]
+            if (
+                re.search(r"\b(i don't think|i do not think|not sure i can|doubt i can|whether i can)\b", c["text"], re.I)
+                and p28.get("disapproval", 0.0) >= 0.45
+                and p28.get("anger", 0.0) < 0.12
+                and p28.get("annoyance", 0.0) < 0.22
+            ):
+                weighted_ekman["angry"] = min(weighted_ekman["angry"], 0.22)
+                weighted_ekman["fear"] = max(weighted_ekman["fear"], 0.32 + 0.4 * p28.get("nervousness", 0.0) + 0.3 * p28.get("disappointment", 0.0))
+                weighted_ekman["sad"] = max(weighted_ekman["sad"], 0.28 + 0.5 * p28.get("disappointment", 0.0))
+
+        # If single author clause and full-text wasn't distorted by sarcasm/third-party noise, anchor cleanly with chunk-preserved doc context
         if (
             len(clauses) == 1
             and not sarcasm_detected
             and not other_clauses
             and not quoted_clauses
         ):
-            weighted_ekman = dict(full_pred["ekman_raw"])
-            multi_label_peak_ekman = dict(full_pred["ekman_raw"])
+            # Preserve any first-person self-doubt adjustment applied above
+            if not re.search(r"\b(i don't think|i do not think|not sure i can|doubt i can)\b", text, re.I):
+                weighted_ekman = dict(full_pred["ekman_raw"])
+                multi_label_peak_ekman = dict(full_pred["ekman_raw"])
 
         # Handle Third-Party Empathy response (Author stayed/supported someone else in distress)
         max_caring = max((c["caring_score"] for c in active_author), default=0.0)
@@ -533,6 +580,22 @@ class TextEmotionAnalyzer:
                 })
         secondary_emotions.sort(key=lambda x: x["probability_pct"], reverse=True)
         secondary_emotions = secondary_emotions[:3]
+
+        # Fine-grained 28-class contextual emotions (Relief, Pride, Nervousness, Disappointment, Gratitude, Remorse, etc.)
+        fine_grained_emotions = []
+        fg_pool = active_author if not sarcasm_detected else clause_records
+        for g_name in GOEMOTIONS_28:
+            if g_name == "neutral":
+                continue
+            peak_val = max((c["probs_28"].get(g_name, 0.0) for c in fg_pool), default=0.0)
+            if peak_val >= 0.14:
+                fine_grained_emotions.append({
+                    "label": g_name.capitalize(),
+                    "key": g_name,
+                    "probability_pct": round(peak_val * 100.0, 1),
+                })
+        fine_grained_emotions.sort(key=lambda x: x["probability_pct"], reverse=True)
+        fine_grained_emotions = fine_grained_emotions[:6]
 
         # Cognitive / relational unmapped states ("caring", "confusion", "curiosity", "desire", "realization")
         cognitive_signals = []
@@ -649,7 +712,7 @@ class TextEmotionAnalyzer:
         if seg["all_negations"]:
             summary_parts.append(f"Negation scopes evaluated: {', '.join(seg['all_negations'][:3])}.")
 
-        # 10. Non-Clinical Contextual Affective Indicators (Valence, Arousal, Non-Clinical Intensity)
+        # 10. Descriptive Language Tone Indicators (No synthetic stress index or clinical claims)
         valence = (
             multi_label_ekman["happy"] * 0.90
             - (
@@ -666,20 +729,6 @@ class TextEmotionAnalyzer:
             + multi_label_ekman["fear"] * 0.80
             + multi_label_ekman["surprise"] * 0.86
             + multi_label_ekman["happy"] * 0.56,
-        )
-        # Keep field `stress_index` for backward API compatibility, explicitly scoped as heuristic distress intensity (NOT clinical measurement)
-        distress_intensity = min(
-            100.0,
-            max(
-                0.0,
-                round(
-                    multi_label_ekman["angry"] * 38.0
-                    + multi_label_ekman["fear"] * 42.0
-                    + multi_label_ekman["sad"] * 30.0
-                    + multi_label_ekman["disgust"] * 18.0,
-                    1,
-                ),
-            ),
         )
 
         # Compatibility archetype label
@@ -718,6 +767,7 @@ class TextEmotionAnalyzer:
                 for k, _ in ranked
             ],
             "secondary_emotions": secondary_emotions,
+            "fine_grained_emotions": fine_grained_emotions,
             "cognitive_signals": cognitive_signals,
             "contextual_summary": " ".join(summary_parts),
             "supporting_evidence": supporting_evidence,
@@ -738,12 +788,12 @@ class TextEmotionAnalyzer:
             },
             "valence": round(max(-1.0, min(1.0, valence)), 2),
             "arousal": round(arousal, 2),
-            "stress_index": distress_intensity,
+            "stress_index": None,
             "crisis_triggered": crisis_match,
             "model_version": self._runtime_meta.get("model_version"),
             "wellbeing_note": (
-                "Contextual emotion estimate derived from written language. Not a psychological diagnosis "
-                "or clinical measurement; distress intensity reflects text signal balance only."
+                "Contextual emotion estimate derived from written language. Not a psychological diagnosis, "
+                "clinical measurement, or clinical stress index."
             ),
             "discourse": {
                 "has_pivot": seg["has_pivot"],
@@ -756,6 +806,10 @@ class TextEmotionAnalyzer:
                 "is_sarcastic": sarcasm_detected,
                 "archetype": archetype,
                 "clause_count": len(clauses),
+                "sentence_count": len(seg["sentences"]),
+                "token_count": doc_chunk_info["token_count"],
+                "chunk_count": doc_chunk_info["chunk_count"],
+                "truncated": doc_chunk_info["truncated"],
             },
             "engine_info": dict(self._runtime_meta),
         }
@@ -767,8 +821,8 @@ class TextEmotionAnalyzer:
 
         return record
 
-    def _analyze_fallback(self, text: str, crisis_match: bool) -> dict:
-        """Explicit rule fallback used ONLY when Transformer ONNX/dependencies cannot load."""
+    def _score_legacy_rule_only(self, text: str) -> dict:
+        """Pure stateless legacy rule baseline without altering session history (used for ablation comparisons)."""
         lower = text.lower()
         scores = {k: (0.25 if k == "neutral" else 0.08) for k in EKMAN_7}
         has_neg = bool(LEGACY_NEGATION_RE.search(lower))
@@ -782,8 +836,22 @@ class TextEmotionAnalyzer:
         tot = sum(scores.values()) or 1.0
         probs = {k: round(v / tot, 4) for k, v in scores.items()}
         ranked = sorted(probs.items(), key=lambda kv: kv[1], reverse=True)
-        top_key = ranked[0][0]
-        top_disp = DISPLAY_LABEL[top_key]
+        return {
+            "top_emotion": DISPLAY_LABEL[ranked[0][0]],
+            "top_emotion_key": ranked[0][0],
+            "confidence_pct": round(ranked[0][1] * 100.0, 1),
+            "ranked": [{"emotion": DISPLAY_LABEL[k], "key": k, "score_pct": round(v * 100.0, 1)} for k, v in ranked],
+            "has_negation": has_neg,
+            "has_pivot": bool(LEGACY_PIVOT_RE.search(lower)),
+        }
+
+    def _analyze_fallback(self, text: str, crisis_match: bool) -> dict:
+        """Explicit rule fallback used ONLY when Transformer ONNX/dependencies cannot load."""
+        legacy = self._score_legacy_rule_only(text)
+        top_disp = legacy["top_emotion"]
+        top_key = legacy["top_emotion_key"]
+        ranked = legacy["ranked"]
+        probs = {r["key"]: round(r["score_pct"] / 100.0, 4) for r in ranked}
         record = {
             "id": f"TXT-{datetime.now().strftime('%H%M%S%f')[:9]}",
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -792,26 +860,27 @@ class TextEmotionAnalyzer:
             "top_emotion": top_disp,
             "primary_emotion": top_disp,
             "top_emotion_key": top_key,
-            "confidence_pct": round(ranked[0][1] * 100.0, 1),
+            "confidence_pct": legacy["confidence_pct"],
             "calibrated_confidence_pct": None,
-            "relative_score_pct": round(ranked[0][1] * 100.0, 1),
+            "relative_score_pct": legacy["confidence_pct"],
             "multi_label_scores_pct": {DISPLAY_LABEL[k]: round(v * 100.0, 1) for k, v in probs.items()},
             "probabilities_pct": {DISPLAY_LABEL[k]: round(v * 100.0, 1) for k, v in probs.items()},
-            "ranked": [{"emotion": DISPLAY_LABEL[k], "key": k, "score_pct": round(v * 100.0, 1)} for k, v in ranked],
+            "ranked": ranked,
             "secondary_emotions": [],
+            "fine_grained_emotions": [],
             "cognitive_signals": [],
             "contextual_summary": "Fallback lexical engine active because neural Transformer weights are unavailable.",
-            "supporting_evidence": [{"excerpt": text, "owner": "author", "temporal_frame": "present", "detected_emotion": top_disp, "probability_pct": round(ranked[0][1] * 100.0, 1), "negations": []}],
+            "supporting_evidence": [{"excerpt": text, "owner": "author", "temporal_frame": "present", "detected_emotion": top_disp, "probability_pct": legacy["confidence_pct"], "negations": []}],
             "emotional_progression": {"has_progression": False, "starting_context": None, "turning_point": None, "current_context": {"emotion": top_disp, "excerpt": text}},
             "emotion_attribution": {"primary_subject": "author", "author_emotion": top_disp, "other_party_emotions": [], "quoted_emotions": [], "temporal_perspective": "present", "has_hypothetical": False},
             "uncertainty": {"is_uncertain": True, "level": "high", "margin_pct": 0.0, "reasons": ["Neural Transformer checkpoint not loaded (fallback mode active)."]},
             "valence": 0.0,
             "arousal": 0.25,
-            "stress_index": 20.0,
+            "stress_index": None,
             "crisis_triggered": crisis_match,
             "model_version": "rule_discourse_engine_fallback",
             "wellbeing_note": "Fallback heuristic estimate; neural contextual Transformer weights unavailable.",
-            "discourse": {"has_pivot": bool(LEGACY_PIVOT_RE.search(lower)), "pivot_word": None, "has_negation": has_neg, "archetype": "fallback"},
+            "discourse": {"has_pivot": legacy["has_pivot"], "pivot_word": None, "has_negation": legacy["has_negation"], "archetype": "fallback"},
             "engine_info": dict(self._runtime_meta),
         }
         with self._lock:

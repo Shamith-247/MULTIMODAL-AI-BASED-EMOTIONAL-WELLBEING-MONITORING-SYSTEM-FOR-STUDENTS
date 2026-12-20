@@ -1,0 +1,235 @@
+{
+  "metadata": {
+    "name": "SignalWell Student Contextual Evaluation Benchmark",
+    "curation_status": "manually_reviewed_evaluation_set",
+    "purpose": "Independent held-out evaluation covering 20 realistic school/college categories, challenging minimal pairs, and multi-paragraph narratives. Never used during training or temperature calibration."
+  },
+  "cases": [
+    {
+      "id": "STU-01",
+      "category": "1_academic_disappointment",
+      "text": "I prepared for three weeks, yet seeing a borderline failing grade in data structures broke my heart.",
+      "expected_primary": ["Sad"],
+      "expected_secondary_any": ["Disappointment", "Sadness"]
+    },
+    {
+      "id": "STU-02",
+      "category": "2_examination_anxiety",
+      "text": "Tomorrow morning is my final algorithm exam and my heart keeps racing because I feel underprepared.",
+      "expected_primary": ["Fear"],
+      "expected_secondary_any": ["Nervousness", "Fear"]
+    },
+    {
+      "id": "STU-03",
+      "category": "3_examination_success",
+      "text": "Seeing that I cleared every theory and lab paper with distinction made all those late nights worth it.",
+      "expected_primary": ["Happy"],
+      "expected_secondary_any": ["Pride", "Relief", "Joy"]
+    },
+    {
+      "id": "STU-04",
+      "category": "4_internship_rejection",
+      "text": "Getting rejected from four consecutive summer internship interviews has left me deeply discouraged.",
+      "expected_primary": ["Sad"],
+      "expected_secondary_any": ["Disappointment", "Sadness"]
+    },
+    {
+      "id": "STU-05",
+      "category": "5_placement_anxiety",
+      "text": "Almost half my classmates already received campus placement offers while I am still waiting for my first shortlist, and it terrifies me.",
+      "expected_primary": ["Fear", "Sad"],
+      "expected_secondary_any": ["Nervousness", "Fear", "Sadness"]
+    },
+    {
+      "id": "STU-06",
+      "category": "6_project_completion",
+      "text": "Our team finally deployed the capstone prototype five minutes before review, and the mentor praised our architecture.",
+      "expected_primary": ["Happy"],
+      "expected_secondary_any": ["Relief", "Pride", "Admiration", "Approval"]
+    },
+    {
+      "id": "STU-07",
+      "category": "7_project_failure",
+      "text": "Our database migration wiped our staging demo right before the jury arrived, and the panel shut down our presentation early.",
+      "expected_primary": ["Sad", "Angry"],
+      "expected_secondary_any": ["Disappointment", "Annoyance"]
+    },
+    {
+      "id": "STU-08",
+      "category": "8_presentation_fear",
+      "text": "Standing in front of the auditorium with trembling hands made me worry I would forget every slide during my seminar.",
+      "expected_primary": ["Fear"],
+      "expected_secondary_any": ["Fear", "Nervousness"]
+    },
+    {
+      "id": "STU-09",
+      "category": "9_friendship_problems",
+      "text": "My closest roommate stopped talking to me over a small misunderstanding about chores, and the silent tension hurts.",
+      "expected_primary": ["Sad"],
+      "expected_secondary_any": ["Sadness", "Disappointment"]
+    },
+    {
+      "id": "STU-10",
+      "category": "10_social_exclusion",
+      "text": "Seeing photos of my entire project group celebrating together without telling me made me feel completely left out.",
+      "expected_primary": ["Sad", "Angry"],
+      "expected_secondary_any": ["Sadness", "Disappointment"]
+    },
+    {
+      "id": "STU-11",
+      "category": "11_homesickness",
+      "text": "Sitting in my quiet hostel room during the festival weekend makes me miss my family dinner table so much.",
+      "expected_primary": ["Sad"],
+      "expected_secondary_any": ["Sadness"]
+    },
+    {
+      "id": "STU-12",
+      "category": "12_hostel_adjustment",
+      "text": "My first week in the noisy hostel felt overwhelming, though now my wingmates and I study together and it feels welcoming.",
+      "expected_primary": ["Happy", "Neutral"],
+      "expected_secondary_any": ["Approval", "Joy", "Optimism", "Relief"]
+    },
+    {
+      "id": "STU-13",
+      "category": "13_academic_burnout",
+      "text": "After four straight weeks of midnight assignments and attendance shortages, staring at my laptop leaves me empty and drained.",
+      "expected_primary": ["Sad"],
+      "expected_secondary_any": ["Sadness", "Disappointment"]
+    },
+    {
+      "id": "STU-14",
+      "category": "14_mixed_emotions",
+      "text": "I am happy that I passed, but disappointed with my overall performance.",
+      "expected_primary": ["Happy", "Sad"],
+      "expected_secondary_any": ["Sad", "Happy", "Disappointment", "Joy"]
+    },
+    {
+      "id": "STU-15",
+      "category": "14_mixed_emotions",
+      "text": "I am excited to graduate, but sad to leave my friends.",
+      "expected_primary": ["Sad", "Happy"],
+      "expected_secondary_any": ["Happy", "Sad", "Excitement", "Sadness"]
+    },
+    {
+      "id": "STU-16",
+      "category": "15_negation_minimal_pair",
+      "text": "I am happy with my results.",
+      "expected_primary": ["Happy"],
+      "minimal_pair_group": "MP-RES"
+    },
+    {
+      "id": "STU-17",
+      "category": "15_negation_minimal_pair",
+      "text": "I am not happy with my results.",
+      "expected_primary": ["Sad", "Angry"],
+      "minimal_pair_group": "MP-RES"
+    },
+    {
+      "id": "STU-18",
+      "category": "15_negation_minimal_pair",
+      "text": "I failed my examination.",
+      "expected_primary": ["Sad"],
+      "minimal_pair_group": "MP-FAIL"
+    },
+    {
+      "id": "STU-19",
+      "category": "15_negation_minimal_pair",
+      "text": "I did not fail my examination.",
+      "expected_primary": ["Neutral", "Happy"],
+      "minimal_pair_group": "MP-FAIL"
+    },
+    {
+      "id": "STU-20",
+      "category": "15_negation_minimal_pair",
+      "text": "I am not unhappy.",
+      "expected_primary": ["Neutral", "Happy"]
+    },
+    {
+      "id": "STU-21",
+      "category": "16_sarcasm",
+      "text": "Wonderful, another assignment due tomorrow.",
+      "expected_primary": ["Angry", "Disgust"]
+    },
+    {
+      "id": "STU-22",
+      "category": "16_sarcasm",
+      "text": "Great, my laptop crashed during submission.",
+      "expected_primary": ["Angry", "Disgust"]
+    },
+    {
+      "id": "STU-23",
+      "category": "16_sarcasm",
+      "text": "Just what I needed, another examination.",
+      "expected_primary": ["Angry", "Disgust"]
+    },
+    {
+      "id": "STU-24",
+      "category": "17_third_person_attribution_pair",
+      "text": "My friend was angry because he failed.",
+      "expected_primary": ["Angry", "Neutral"],
+      "expect_primary_subject": "other_person",
+      "expect_other_emotion": "Angry",
+      "minimal_pair_group": "MP-ATTR"
+    },
+    {
+      "id": "STU-25",
+      "category": "17_third_person_attribution_pair",
+      "text": "I was angry because my friend failed.",
+      "expected_primary": ["Angry"],
+      "expect_primary_subject": "author",
+      "minimal_pair_group": "MP-ATTR"
+    },
+    {
+      "id": "STU-26",
+      "category": "17_third_person_attribution_pair",
+      "text": "My friend failed her examination, and I felt sorry for her.",
+      "expected_primary": ["Sad"],
+      "expect_primary_subject": "author",
+      "expect_other_emotion": "Sad"
+    },
+    {
+      "id": "STU-27",
+      "category": "18_emotional_progression_pair",
+      "text": "I was nervous before my viva, but now I feel confident.",
+      "expected_primary": ["Happy"],
+      "expect_progression": true,
+      "minimal_pair_group": "MP-VIVA"
+    },
+    {
+      "id": "STU-28",
+      "category": "18_emotional_progression_pair",
+      "text": "I was confident before my viva, but now I feel nervous.",
+      "expected_primary": ["Fear"],
+      "expect_progression": true,
+      "minimal_pair_group": "MP-VIVA"
+    },
+    {
+      "id": "STU-29",
+      "category": "18_emotional_progression_pair",
+      "text": "I was extremely nervous about my final-year project presentation, but after the professor appreciated my work, I felt relieved and proud.",
+      "expected_primary": ["Happy"],
+      "expect_progression": true,
+      "expected_secondary_any": ["Fear", "Relief", "Pride"]
+    },
+    {
+      "id": "STU-30",
+      "category": "19_conditional_situations",
+      "text": "If my attendance falls below seventy-five percent next week, I might get barred from writing the semester exam.",
+      "expected_primary": ["Fear", "Sad", "Neutral"]
+    },
+    {
+      "id": "STU-31",
+      "category": "20_ambiguous_narratives",
+      "text": "Submitted my lab notebook at noon and walked back to the library.",
+      "expected_primary": ["Neutral"]
+    },
+    {
+      "id": "STU-32",
+      "category": "21_long_paragraph_narrative",
+      "text": "The semester started poorly after my laptop motherboard died right in the middle of our first major systems coursework submission. Watching half of my local code disappear without a recent backup made my chest tighten, and I spent two sleepless nights stressed about losing marks and letting my project teammates down during the checkpoint demo. During our mock viva, one teammate was noticeably furious at the delays while another panicked about missing test cases, which only added pressure across the whole lab table. Yesterday afternoon we sat down calmly, rebuilt the authentication service from scratch, verified every integration route line by line, and documented all edge cases cleanly in the final report. This morning when our faculty guide reviewed our live walkthrough, she complimented how resilient our system architecture had become under pressure. Looking back at how chaotic those early weeks were, I am genuinely relieved that our persistence paid off and proud of how calmly we handled the final demonstration.",
+      "expected_primary": ["Happy"],
+      "expect_progression": true,
+      "expected_secondary_any": ["Fear", "Relief", "Pride"]
+    }
+  ]
+}

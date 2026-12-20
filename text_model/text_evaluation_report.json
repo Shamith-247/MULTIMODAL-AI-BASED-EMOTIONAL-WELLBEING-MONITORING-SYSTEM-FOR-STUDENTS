@@ -1,401 +1,839 @@
 {
-  "contextual_18cat_benchmark": {
-    "total_cases": 31,
-    "passed_cases": 28,
-    "accuracy": 0.9032,
-    "macro_f1": 0.7999,
-    "ece": 0.2647,
-    "brier": 0.1989,
-    "per_class": {
-      "angry": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1-score": 1.0,
-        "support": 3.0
+  "student_contextual_benchmark": {
+    "total_cases": 32,
+    "new_transformer_engine": {
+      "passed_strict": 29,
+      "accuracy": 0.9062,
+      "macro_f1": 0.6313,
+      "weighted_f1": 0.9101,
+      "nuance_multilabel_recall": 0.8235,
+      "ece": 0.1746,
+      "brier": 0.1264,
+      "per_class": {
+        "angry": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1-score": 0.8888888888888888,
+          "support": 5.0
+        },
+        "disgust": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 0.0
+        },
+        "fear": {
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1-score": 0.8571428571428571,
+          "support": 4.0
+        },
+        "happy": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 7.0
+        },
+        "neutral": {
+          "precision": 0.6,
+          "recall": 1.0,
+          "f1-score": 0.75,
+          "support": 3.0
+        },
+        "sad": {
+          "precision": 0.9230769230769231,
+          "recall": 0.9230769230769231,
+          "f1-score": 0.9230769230769231,
+          "support": 13.0
+        },
+        "surprise": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 0.0
+        }
       },
-      "disgust": {
-        "precision": 0.0,
-        "recall": 0.0,
-        "f1-score": 0.0,
-        "support": 0.0
-      },
-      "fear": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1-score": 1.0,
-        "support": 3.0
-      },
-      "happy": {
-        "precision": 1.0,
-        "recall": 0.8333333333333334,
-        "f1-score": 0.9090909090909091,
-        "support": 12.0
-      },
-      "neutral": {
-        "precision": 0.7142857142857143,
-        "recall": 1.0,
-        "f1-score": 0.8333333333333334,
-        "support": 5.0
-      },
-      "sad": {
-        "precision": 0.8571428571428571,
-        "recall": 0.8571428571428571,
-        "f1-score": 0.8571428571428571,
-        "support": 7.0
-      },
-      "surprise": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1-score": 1.0,
-        "support": 1.0
+      "confusion_matrix_ekman7": [
+        [
+          4,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          3,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          12,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "old_rule_baseline": {
+      "passed": 15,
+      "accuracy": 0.4688,
+      "macro_f1": 0.3547,
+      "weighted_f1": 0.4758,
+      "ece": 0.1076,
+      "brier": 0.2544,
+      "per_class": {
+        "angry": {
+          "precision": 1.0,
+          "recall": 0.4,
+          "f1-score": 0.5714285714285714,
+          "support": 5.0
+        },
+        "disgust": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 0.0
+        },
+        "fear": {
+          "precision": 0.6666666666666666,
+          "recall": 0.5,
+          "f1-score": 0.5714285714285714,
+          "support": 4.0
+        },
+        "happy": {
+          "precision": 0.8,
+          "recall": 0.5,
+          "f1-score": 0.6153846153846154,
+          "support": 8.0
+        },
+        "neutral": {
+          "precision": 0.2631578947368421,
+          "recall": 1.0,
+          "f1-score": 0.4166666666666667,
+          "support": 5.0
+        },
+        "sad": {
+          "precision": 0.6666666666666666,
+          "recall": 0.2,
+          "f1-score": 0.3076923076923077,
+          "support": 10.0
+        },
+        "surprise": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 0.0
+        }
       }
     },
-    "confusion_matrix_ekman7": [
-      [
-        3,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
+    "long_narrative_chunking_check": {
+      "token_count": 181,
+      "chunk_count": 1,
+      "truncated": false,
+      "sentence_count": 6,
+      "predicted": "Happy",
+      "fine_grained": [
+        "Disappointment",
+        "Fear",
+        "Pride",
+        "Admiration",
+        "Nervousness",
+        "Approval"
       ],
-      [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        3,
-        0,
-        0,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        10,
-        1,
-        1,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        0,
-        5,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        0,
-        1,
-        6,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1
-      ]
-    ],
+      "old_rule_predicted": "Sad",
+      "passed": true
+    },
     "category_breakdown": {
-      "10_figurative": {
-        "passed": 0,
-        "total": 1,
-        "rate": 0.0
+      "10_social_exclusion": {
+        "new_pass": 1,
+        "old_pass": 0,
+        "total": 1
       },
-      "11_academic_stress": {
-        "passed": 1,
-        "total": 1,
-        "rate": 1.0
+      "11_homesickness": {
+        "new_pass": 1,
+        "old_pass": 0,
+        "total": 1
       },
-      "12_exam_disappointment": {
-        "passed": 1,
-        "total": 1,
-        "rate": 1.0
+      "12_hostel_adjustment": {
+        "new_pass": 1,
+        "old_pass": 1,
+        "total": 1
       },
-      "13_achievement_relief": {
-        "passed": 1,
-        "total": 1,
-        "rate": 1.0
+      "13_academic_burnout": {
+        "new_pass": 1,
+        "old_pass": 1,
+        "total": 1
       },
-      "14_social_exclusion": {
-        "passed": 0,
-        "total": 1,
-        "rate": 0.0
+      "14_mixed_emotions": {
+        "new_pass": 2,
+        "old_pass": 2,
+        "total": 2
       },
-      "15_loneliness": {
-        "passed": 1,
-        "total": 1,
-        "rate": 1.0
+      "15_negation_minimal_pair": {
+        "new_pass": 5,
+        "old_pass": 4,
+        "total": 5
       },
-      "16_motivation_after_failure": {
-        "passed": 0,
-        "total": 1,
-        "rate": 0.0
+      "16_sarcasm": {
+        "new_pass": 2,
+        "old_pass": 0,
+        "total": 3
       },
-      "17_ambiguous": {
-        "passed": 2,
-        "total": 2,
-        "rate": 1.0
+      "17_third_person_attribution_pair": {
+        "new_pass": 3,
+        "old_pass": 2,
+        "total": 3
       },
-      "18_contextual_reversal": {
-        "passed": 2,
-        "total": 2,
-        "rate": 1.0
+      "18_emotional_progression_pair": {
+        "new_pass": 3,
+        "old_pass": 2,
+        "total": 3
       },
-      "1_negation": {
-        "passed": 3,
-        "total": 3,
-        "rate": 1.0
+      "19_conditional_situations": {
+        "new_pass": 1,
+        "old_pass": 1,
+        "total": 1
       },
-      "2_double_negation": {
-        "passed": 2,
-        "total": 2,
-        "rate": 1.0
+      "1_academic_disappointment": {
+        "new_pass": 1,
+        "old_pass": 0,
+        "total": 1
       },
-      "3_contrastive_pivots": {
-        "passed": 2,
-        "total": 2,
-        "rate": 1.0
+      "20_ambiguous_narratives": {
+        "new_pass": 1,
+        "old_pass": 1,
+        "total": 1
       },
-      "4_sarcasm": {
-        "passed": 3,
-        "total": 3,
-        "rate": 1.0
+      "21_long_paragraph_narrative": {
+        "new_pass": 1,
+        "old_pass": 0,
+        "total": 1
       },
-      "5_third_party_attribution": {
-        "passed": 3,
-        "total": 3,
-        "rate": 1.0
+      "2_examination_anxiety": {
+        "new_pass": 0,
+        "old_pass": 0,
+        "total": 1
       },
-      "6_mixed_emotions": {
-        "passed": 3,
-        "total": 3,
-        "rate": 1.0
+      "3_examination_success": {
+        "new_pass": 1,
+        "old_pass": 0,
+        "total": 1
       },
-      "7_temporal_changes": {
-        "passed": 2,
-        "total": 2,
-        "rate": 1.0
+      "4_internship_rejection": {
+        "new_pass": 1,
+        "old_pass": 0,
+        "total": 1
       },
-      "8_conditional": {
-        "passed": 1,
-        "total": 1,
-        "rate": 1.0
+      "5_placement_anxiety": {
+        "new_pass": 1,
+        "old_pass": 0,
+        "total": 1
       },
-      "9_hypothetical": {
-        "passed": 1,
-        "total": 1,
-        "rate": 1.0
+      "6_project_completion": {
+        "new_pass": 1,
+        "old_pass": 0,
+        "total": 1
+      },
+      "7_project_failure": {
+        "new_pass": 0,
+        "old_pass": 0,
+        "total": 1
+      },
+      "8_presentation_fear": {
+        "new_pass": 1,
+        "old_pass": 1,
+        "total": 1
+      },
+      "9_friendship_problems": {
+        "new_pass": 1,
+        "old_pass": 0,
+        "total": 1
       }
     },
     "cases": [
       {
-        "id": "NEG-1",
-        "category": "1_negation",
-        "text": "I am happy with my grades.",
+        "id": "STU-01",
+        "category": "1_academic_disappointment",
+        "new_predicted": "Sad",
+        "new_prob_pct": 88.0,
+        "old_rule_predicted": "Neutral",
         "expected": [
-          "Happy"
+          "Sad"
         ],
-        "predicted": "Happy",
-        "calibrated_prob_pct": 99.5,
-        "secondary_emotions": [],
+        "secondary": [],
+        "fine_grained": [
+          "Sadness",
+          "Disappointment"
+        ],
         "other_party": [],
-        "uncertain": false,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": true,
+        "new_passed": true,
+        "old_passed": false,
         "notes": []
       },
       {
-        "id": "NEG-2",
-        "category": "1_negation",
-        "text": "I am not happy with my examination results.",
+        "id": "STU-02",
+        "category": "2_examination_anxiety",
+        "new_predicted": "Sad",
+        "new_prob_pct": 35.7,
+        "old_rule_predicted": "Neutral",
+        "expected": [
+          "Fear"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Sadness",
+          "Disappointment"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": false,
+        "old_passed": false,
+        "notes": []
+      },
+      {
+        "id": "STU-03",
+        "category": "3_examination_success",
+        "new_predicted": "Happy",
+        "new_prob_pct": 48.9,
+        "old_rule_predicted": "Neutral",
+        "expected": [
+          "Happy"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Approval",
+          "Admiration"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": false,
+        "notes": []
+      },
+      {
+        "id": "STU-04",
+        "category": "4_internship_rejection",
+        "new_predicted": "Sad",
+        "new_prob_pct": 87.8,
+        "old_rule_predicted": "Neutral",
+        "expected": [
+          "Sad"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Disappointment",
+          "Sadness"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": false,
+        "notes": []
+      },
+      {
+        "id": "STU-05",
+        "category": "5_placement_anxiety",
+        "new_predicted": "Fear",
+        "new_prob_pct": 74.6,
+        "old_rule_predicted": "Neutral",
+        "expected": [
+          "Fear",
+          "Sad"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Fear",
+          "Approval"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": true,
+        "new_passed": true,
+        "old_passed": false,
+        "notes": []
+      },
+      {
+        "id": "STU-06",
+        "category": "6_project_completion",
+        "new_predicted": "Happy",
+        "new_prob_pct": 65.1,
+        "old_rule_predicted": "Neutral",
+        "expected": [
+          "Happy"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Admiration"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": false,
+        "notes": []
+      },
+      {
+        "id": "STU-07",
+        "category": "7_project_failure",
+        "new_predicted": "Neutral",
+        "new_prob_pct": 74.3,
+        "old_rule_predicted": "Neutral",
         "expected": [
           "Sad",
           "Angry"
         ],
-        "predicted": "Sad",
-        "calibrated_prob_pct": 81.5,
-        "secondary_emotions": [],
+        "secondary": [],
+        "fine_grained": [],
         "other_party": [],
-        "uncertain": false,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": false,
+        "old_passed": false,
         "notes": []
       },
       {
-        "id": "NEG-3",
-        "category": "1_negation",
-        "text": "I never expected to feel this good.",
+        "id": "STU-08",
+        "category": "8_presentation_fear",
+        "new_predicted": "Fear",
+        "new_prob_pct": 88.5,
+        "old_rule_predicted": "Fear",
         "expected": [
-          "Surprise",
-          "Happy"
+          "Fear"
         ],
-        "predicted": "Surprise",
-        "calibrated_prob_pct": 71.5,
-        "secondary_emotions": [],
+        "secondary": [],
+        "fine_grained": [
+          "Nervousness",
+          "Fear"
+        ],
         "other_party": [],
-        "uncertain": false,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": true,
         "notes": []
       },
       {
-        "id": "DNEG-1",
-        "category": "2_double_negation",
-        "text": "I am not unhappy.",
+        "id": "STU-09",
+        "category": "9_friendship_problems",
+        "new_predicted": "Sad",
+        "new_prob_pct": 90.3,
+        "old_rule_predicted": "Neutral",
         "expected": [
-          "Neutral",
-          "Happy"
+          "Sad"
         ],
-        "predicted": "Neutral",
-        "calibrated_prob_pct": 31.9,
-        "secondary_emotions": [
-          [
-            "Happy",
-            30.8
-          ]
+        "secondary": [],
+        "fine_grained": [
+          "Sadness",
+          "Disappointment"
         ],
         "other_party": [],
-        "uncertain": true,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": false,
         "notes": []
       },
       {
-        "id": "DNEG-2",
-        "category": "2_double_negation",
-        "text": "I am not hopeless after seeing the feedback.",
-        "expected": [
-          "Neutral",
-          "Happy"
-        ],
-        "predicted": "Happy",
-        "calibrated_prob_pct": 43.6,
-        "secondary_emotions": [],
-        "other_party": [],
-        "uncertain": false,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "PIV-1",
-        "category": "3_contrastive_pivots",
-        "text": "I was nervous, but I passed my examination.",
-        "expected": [
-          "Happy"
-        ],
-        "predicted": "Happy",
-        "calibrated_prob_pct": 52.6,
-        "secondary_emotions": [],
-        "other_party": [],
-        "uncertain": false,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "PIV-2",
-        "category": "3_contrastive_pivots",
-        "text": "I was happy initially, yet the final outcome disappointed me.",
+        "id": "STU-10",
+        "category": "10_social_exclusion",
+        "new_predicted": "Sad",
+        "new_prob_pct": 98.9,
+        "old_rule_predicted": "Neutral",
         "expected": [
           "Sad",
           "Angry"
         ],
-        "predicted": "Sad",
-        "calibrated_prob_pct": 82.5,
-        "secondary_emotions": [],
+        "secondary": [],
+        "fine_grained": [
+          "Sadness",
+          "Disappointment"
+        ],
         "other_party": [],
-        "uncertain": false,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": false,
         "notes": []
       },
       {
-        "id": "SARC-1",
-        "category": "4_sarcasm",
-        "text": "Oh fantastic, my laptop crashed again.",
+        "id": "STU-11",
+        "category": "11_homesickness",
+        "new_predicted": "Sad",
+        "new_prob_pct": 96.3,
+        "old_rule_predicted": "Neutral",
+        "expected": [
+          "Sad"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Sadness",
+          "Disappointment"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": false,
+        "notes": []
+      },
+      {
+        "id": "STU-12",
+        "category": "12_hostel_adjustment",
+        "new_predicted": "Happy",
+        "new_prob_pct": 86.5,
+        "old_rule_predicted": "Neutral",
+        "expected": [
+          "Happy",
+          "Neutral"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Joy",
+          "Approval"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": true,
+        "new_passed": true,
+        "old_passed": true,
+        "notes": []
+      },
+      {
+        "id": "STU-13",
+        "category": "13_academic_burnout",
+        "new_predicted": "Sad",
+        "new_prob_pct": 71.5,
+        "old_rule_predicted": "Sad",
+        "expected": [
+          "Sad"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Disappointment",
+          "Annoyance",
+          "Sadness"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": true,
+        "notes": []
+      },
+      {
+        "id": "STU-14",
+        "category": "14_mixed_emotions",
+        "new_predicted": "Sad",
+        "new_prob_pct": 51.2,
+        "old_rule_predicted": "Happy",
+        "expected": [
+          "Happy",
+          "Sad"
+        ],
+        "secondary": [
+          "Happy"
+        ],
+        "fine_grained": [
+          "Joy",
+          "Disappointment"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": true,
+        "new_passed": true,
+        "old_passed": true,
+        "notes": []
+      },
+      {
+        "id": "STU-15",
+        "category": "14_mixed_emotions",
+        "new_predicted": "Sad",
+        "new_prob_pct": 59.6,
+        "old_rule_predicted": "Happy",
+        "expected": [
+          "Sad",
+          "Happy"
+        ],
+        "secondary": [
+          "Happy"
+        ],
+        "fine_grained": [
+          "Sadness",
+          "Excitement"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": true,
+        "new_passed": true,
+        "old_passed": true,
+        "notes": []
+      },
+      {
+        "id": "STU-16",
+        "category": "15_negation_minimal_pair",
+        "new_predicted": "Happy",
+        "new_prob_pct": 99.5,
+        "old_rule_predicted": "Happy",
+        "expected": [
+          "Happy"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Joy"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": true,
+        "notes": []
+      },
+      {
+        "id": "STU-17",
+        "category": "15_negation_minimal_pair",
+        "new_predicted": "Sad",
+        "new_prob_pct": 80.5,
+        "old_rule_predicted": "Sad",
+        "expected": [
+          "Sad",
+          "Angry"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Disappointment",
+          "Sadness"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": true,
+        "notes": []
+      },
+      {
+        "id": "STU-18",
+        "category": "15_negation_minimal_pair",
+        "new_predicted": "Sad",
+        "new_prob_pct": 94.0,
+        "old_rule_predicted": "Neutral",
+        "expected": [
+          "Sad"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Disappointment",
+          "Sadness"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": false,
+        "notes": []
+      },
+      {
+        "id": "STU-19",
+        "category": "15_negation_minimal_pair",
+        "new_predicted": "Neutral",
+        "new_prob_pct": 44.9,
+        "old_rule_predicted": "Neutral",
+        "expected": [
+          "Neutral",
+          "Happy"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Disapproval",
+          "Approval"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": true,
+        "notes": []
+      },
+      {
+        "id": "STU-20",
+        "category": "15_negation_minimal_pair",
+        "new_predicted": "Neutral",
+        "new_prob_pct": 31.9,
+        "old_rule_predicted": "Neutral",
+        "expected": [
+          "Neutral",
+          "Happy"
+        ],
+        "secondary": [
+          "Happy"
+        ],
+        "fine_grained": [
+          "Joy",
+          "Approval"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": true,
+        "notes": []
+      },
+      {
+        "id": "STU-21",
+        "category": "16_sarcasm",
+        "new_predicted": "Angry",
+        "new_prob_pct": 68.5,
+        "old_rule_predicted": "Neutral",
         "expected": [
           "Angry",
           "Disgust"
         ],
-        "predicted": "Angry",
-        "calibrated_prob_pct": 76.4,
-        "secondary_emotions": [
-          [
-            "Disgust",
-            36.7
-          ]
+        "secondary": [
+          "Disgust"
+        ],
+        "fine_grained": [
+          "Excitement",
+          "Admiration"
         ],
         "other_party": [],
-        "uncertain": false,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": false,
         "notes": []
       },
       {
-        "id": "SARC-2",
-        "category": "4_sarcasm",
-        "text": "That was just great. I failed another test.",
-        "expected": [
-          "Sad",
-          "Angry"
-        ],
-        "predicted": "Sad",
-        "calibrated_prob_pct": 89.0,
-        "secondary_emotions": [],
-        "other_party": [],
-        "uncertain": false,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "SARC-3",
-        "category": "4_sarcasm",
-        "text": "I absolutely love waiting three hours for an application to load.",
+        "id": "STU-22",
+        "category": "16_sarcasm",
+        "new_predicted": "Angry",
+        "new_prob_pct": 81.8,
+        "old_rule_predicted": "Happy",
         "expected": [
           "Angry",
           "Disgust"
         ],
-        "predicted": "Angry",
-        "calibrated_prob_pct": 81.3,
-        "secondary_emotions": [
-          [
-            "Disgust",
-            39.0
-          ]
+        "secondary": [
+          "Disgust"
+        ],
+        "fine_grained": [
+          "Admiration"
         ],
         "other_party": [],
-        "uncertain": false,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": false,
         "notes": []
       },
       {
-        "id": "ATTR-1",
-        "category": "5_third_party_attribution",
-        "text": "My friend was crying after her interview, so I stayed with her and helped her feel better.",
+        "id": "STU-23",
+        "category": "16_sarcasm",
+        "new_predicted": "Neutral",
+        "new_prob_pct": 67.5,
+        "old_rule_predicted": "Neutral",
         "expected": [
-          "Neutral",
-          "Happy"
+          "Angry",
+          "Disgust"
         ],
-        "predicted": "Neutral",
-        "calibrated_prob_pct": 42.3,
-        "secondary_emotions": [
+        "secondary": [],
+        "fine_grained": [
+          "Approval"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": false,
+        "old_passed": false,
+        "notes": []
+      },
+      {
+        "id": "STU-24",
+        "category": "17_third_person_attribution_pair",
+        "new_predicted": "Angry",
+        "new_prob_pct": 78.1,
+        "old_rule_predicted": "Angry",
+        "expected": [
+          "Angry",
+          "Neutral"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Anger",
+          "Annoyance"
+        ],
+        "other_party": [
           [
-            "Happy",
-            39.3
+            "friend",
+            "Angry"
           ]
+        ],
+        "primary_subject": "other_person",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": true,
+        "notes": []
+      },
+      {
+        "id": "STU-25",
+        "category": "17_third_person_attribution_pair",
+        "new_predicted": "Angry",
+        "new_prob_pct": 93.8,
+        "old_rule_predicted": "Angry",
+        "expected": [
+          "Angry"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Anger"
         ],
         "other_party": [
           [
@@ -403,378 +841,172 @@
             "Sad"
           ]
         ],
-        "uncertain": false,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": true,
         "notes": []
       },
       {
-        "id": "ATTR-2",
-        "category": "5_third_party_attribution",
-        "text": "My brother was extremely angry, while I remained calm.",
+        "id": "STU-26",
+        "category": "17_third_person_attribution_pair",
+        "new_predicted": "Sad",
+        "new_prob_pct": 99.5,
+        "old_rule_predicted": "Neutral",
         "expected": [
-          "Neutral"
+          "Sad"
         ],
-        "predicted": "Neutral",
-        "calibrated_prob_pct": 32.0,
-        "secondary_emotions": [
-          [
-            "Happy",
-            29.2
-          ]
+        "secondary": [],
+        "fine_grained": [
+          "Sadness",
+          "Remorse",
+          "Caring"
         ],
-        "other_party": [
-          [
-            "brother",
-            "Angry"
-          ]
-        ],
-        "uncertain": true,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "ATTR-3",
-        "category": "5_third_party_attribution",
-        "text": "I was angry, but my friend remained calm.",
-        "expected": [
-          "Angry"
-        ],
-        "predicted": "Angry",
-        "calibrated_prob_pct": 93.2,
-        "secondary_emotions": [],
         "other_party": [
           [
             "friend",
-            "Neutral"
+            "Sad"
           ]
         ],
-        "uncertain": false,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": false,
         "notes": []
       },
       {
-        "id": "MIX-1",
-        "category": "6_mixed_emotions",
-        "text": "I am sad that college is ending, but excited about my future.",
-        "expected": [
-          "Happy",
-          "Sad"
-        ],
-        "predicted": "Happy",
-        "calibrated_prob_pct": 54.6,
-        "secondary_emotions": [
-          [
-            "Sad",
-            100.0
-          ]
-        ],
-        "other_party": [],
-        "uncertain": false,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "MIX-2",
-        "category": "6_mixed_emotions",
-        "text": "I feel relieved that my exams are over, but worried about my results.",
-        "expected": [
-          "Happy",
-          "Fear"
-        ],
-        "predicted": "Happy",
-        "calibrated_prob_pct": 47.9,
-        "secondary_emotions": [
-          [
-            "Fear",
-            66.1
-          ]
-        ],
-        "other_party": [],
-        "uncertain": false,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "MIX-3",
-        "category": "6_mixed_emotions",
-        "text": "I am proud of my achievement, although I still feel nervous.",
-        "expected": [
-          "Happy",
-          "Fear"
-        ],
-        "predicted": "Happy",
-        "calibrated_prob_pct": 50.4,
-        "secondary_emotions": [
-          [
-            "Fear",
-            72.6
-          ]
-        ],
-        "other_party": [],
-        "uncertain": false,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "TEMP-1",
-        "category": "7_temporal_changes",
-        "text": "I was scared yesterday, but today I feel much better.",
+        "id": "STU-27",
+        "category": "18_emotional_progression_pair",
+        "new_predicted": "Happy",
+        "new_prob_pct": 61.9,
+        "old_rule_predicted": "Fear",
         "expected": [
           "Happy"
         ],
-        "predicted": "Happy",
-        "calibrated_prob_pct": 98.9,
-        "secondary_emotions": [],
-        "other_party": [],
-        "uncertain": false,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "TEMP-2",
-        "category": "7_temporal_changes",
-        "text": "I used to feel anxious about speaking in public, but I am becoming confident.",
-        "expected": [
-          "Happy",
-          "Neutral"
+        "secondary": [],
+        "fine_grained": [
+          "Approval",
+          "Optimism"
         ],
-        "predicted": "Happy",
-        "calibrated_prob_pct": 62.9,
-        "secondary_emotions": [],
         "other_party": [],
-        "uncertain": false,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": true,
+        "new_passed": true,
+        "old_passed": false,
         "notes": []
       },
       {
-        "id": "COND-1",
-        "category": "8_conditional",
-        "text": "If the lab report fails to compile tomorrow, I will be stressed out.",
+        "id": "STU-28",
+        "category": "18_emotional_progression_pair",
+        "new_predicted": "Fear",
+        "new_prob_pct": 73.3,
+        "old_rule_predicted": "Fear",
+        "expected": [
+          "Fear"
+        ],
+        "secondary": [],
+        "fine_grained": [
+          "Nervousness",
+          "Fear"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": true,
+        "new_passed": true,
+        "old_passed": true,
+        "notes": []
+      },
+      {
+        "id": "STU-29",
+        "category": "18_emotional_progression_pair",
+        "new_predicted": "Happy",
+        "new_prob_pct": 67.5,
+        "old_rule_predicted": "Happy",
+        "expected": [
+          "Happy"
+        ],
+        "secondary": [
+          "Fear"
+        ],
+        "fine_grained": [
+          "Nervousness",
+          "Admiration",
+          "Pride",
+          "Fear"
+        ],
+        "other_party": [],
+        "primary_subject": "author",
+        "has_progression": true,
+        "new_passed": true,
+        "old_passed": true,
+        "notes": []
+      },
+      {
+        "id": "STU-30",
+        "category": "19_conditional_situations",
+        "new_predicted": "Sad",
+        "new_prob_pct": 64.9,
+        "old_rule_predicted": "Neutral",
         "expected": [
           "Fear",
           "Sad",
           "Neutral"
         ],
-        "predicted": "Sad",
-        "calibrated_prob_pct": 31.9,
-        "secondary_emotions": [
-          [
-            "Fear",
-            25.4
-          ]
+        "secondary": [],
+        "fine_grained": [
+          "Disappointment"
         ],
         "other_party": [],
-        "uncertain": true,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": true,
         "notes": []
       },
       {
-        "id": "HYP-1",
-        "category": "9_hypothetical",
-        "text": "I am worried about what might happen next week.",
+        "id": "STU-31",
+        "category": "20_ambiguous_narratives",
+        "new_predicted": "Neutral",
+        "new_prob_pct": 83.0,
+        "old_rule_predicted": "Neutral",
         "expected": [
-          "Fear"
+          "Neutral"
         ],
-        "predicted": "Fear",
-        "calibrated_prob_pct": 94.0,
-        "secondary_emotions": [],
+        "secondary": [],
+        "fine_grained": [],
         "other_party": [],
-        "uncertain": false,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": false,
+        "new_passed": true,
+        "old_passed": true,
         "notes": []
       },
       {
-        "id": "FIG-1",
-        "category": "10_figurative",
-        "text": "Seeing all unit tests pass cleanly is a huge weight off my shoulders.",
+        "id": "STU-32",
+        "category": "21_long_paragraph_narrative",
+        "new_predicted": "Happy",
+        "new_prob_pct": 33.6,
+        "old_rule_predicted": "Sad",
         "expected": [
           "Happy"
         ],
-        "predicted": "Neutral",
-        "calibrated_prob_pct": 46.8,
-        "secondary_emotions": [
-          [
-            "Happy",
-            25.3
-          ]
-        ],
-        "other_party": [],
-        "uncertain": false,
-        "passed": false,
-        "notes": []
-      },
-      {
-        "id": "ACAD-1",
-        "category": "11_academic_stress",
-        "text": "Three exams and two project deadlines this week have left me overwhelmed and anxious.",
-        "expected": [
+        "secondary": [
           "Fear",
           "Sad"
         ],
-        "predicted": "Fear",
-        "calibrated_prob_pct": 71.6,
-        "secondary_emotions": [],
-        "other_party": [],
-        "uncertain": false,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "EXAM-1",
-        "category": "12_exam_disappointment",
-        "text": "I studied all week, yet my examination score came back terribly low.",
-        "expected": [
-          "Sad"
-        ],
-        "predicted": "Sad",
-        "calibrated_prob_pct": 72.6,
-        "secondary_emotions": [],
-        "other_party": [],
-        "uncertain": true,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "ACH-1",
-        "category": "13_achievement_relief",
-        "text": "I was extremely nervous about my presentation, but everything went well and I finally feel relieved.",
-        "expected": [
-          "Happy"
-        ],
-        "predicted": "Happy",
-        "calibrated_prob_pct": 93.5,
-        "secondary_emotions": [],
-        "other_party": [],
-        "uncertain": false,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "EXCL-1",
-        "category": "14_social_exclusion",
-        "text": "Everyone in my study group went out to dinner without inviting me.",
-        "expected": [
-          "Sad",
-          "Angry"
-        ],
-        "predicted": "Neutral",
-        "calibrated_prob_pct": 74.3,
-        "secondary_emotions": [],
-        "other_party": [],
-        "uncertain": false,
-        "passed": false,
-        "notes": []
-      },
-      {
-        "id": "LON-1",
-        "category": "15_loneliness",
-        "text": "My classmates were celebrating together, but I sat in my room feeling lonely.",
-        "expected": [
-          "Sad"
-        ],
-        "predicted": "Sad",
-        "calibrated_prob_pct": 99.5,
-        "secondary_emotions": [],
-        "other_party": [
-          [
-            "classmates",
-            "Happy"
-          ]
-        ],
-        "uncertain": false,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "MOT-1",
-        "category": "16_motivation_after_failure",
-        "text": "I failed my coding assessment, yet the review motivated me to rebuild my study plan cleanly.",
-        "expected": [
-          "Happy",
-          "Neutral"
-        ],
-        "predicted": "Sad",
-        "calibrated_prob_pct": 51.4,
-        "secondary_emotions": [
-          [
-            "Happy",
-            31.0
-          ]
-        ],
-        "other_party": [],
-        "uncertain": false,
-        "passed": false,
-        "notes": []
-      },
-      {
-        "id": "AMB-1",
-        "category": "17_ambiguous",
-        "text": "Ok.",
-        "expected": [
-          "Neutral"
-        ],
-        "predicted": "Neutral",
-        "calibrated_prob_pct": 37.8,
-        "secondary_emotions": [
-          [
-            "Happy",
-            25.2
-          ]
-        ],
-        "other_party": [],
-        "uncertain": true,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "AMB-2",
-        "category": "17_ambiguous",
-        "text": "I'm honestly unsure whether getting accepted out of state excites or scares me.",
-        "expected": [
+        "fine_grained": [
+          "Disappointment",
           "Fear",
-          "Happy",
-          "Surprise",
-          "Neutral"
+          "Pride",
+          "Admiration",
+          "Nervousness",
+          "Approval"
         ],
-        "predicted": "Fear",
-        "calibrated_prob_pct": 26.6,
-        "secondary_emotions": [],
         "other_party": [],
-        "uncertain": true,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "REV-1",
-        "category": "18_contextual_reversal",
-        "text": "I thought everything was going wrong; however, my friends supported me.",
-        "expected": [
-          "Happy",
-          "Neutral"
-        ],
-        "predicted": "Happy",
-        "calibrated_prob_pct": 31.6,
-        "secondary_emotions": [],
-        "other_party": [],
-        "uncertain": true,
-        "passed": true,
-        "notes": []
-      },
-      {
-        "id": "REV-2",
-        "category": "18_contextual_reversal",
-        "text": "We felt hopeful after the rehearsal, until the judges pointed out fatal flaws in our core method.",
-        "expected": [
-          "Sad",
-          "Angry",
-          "Neutral"
-        ],
-        "predicted": "Neutral",
-        "calibrated_prob_pct": 55.9,
-        "secondary_emotions": [],
-        "other_party": [],
-        "uncertain": false,
-        "passed": true,
+        "primary_subject": "author",
+        "has_progression": true,
+        "new_passed": true,
+        "old_passed": false,
         "notes": []
       }
     ],
@@ -800,10 +1032,11 @@
   "independent_test_split": {
     "evaluated_count": 800,
     "source_note": "Stratified sample from untouched test.jsonl (GoEmotions + EmpatheticDialogues speaker turns; never used for calibration)",
-    "accuracy": 0.69,
-    "macro_f1": 0.5934,
-    "ece": 0.0887,
-    "brier": 0.2053,
+    "accuracy": 0.685,
+    "macro_f1": 0.5861,
+    "weighted_f1": 0.6772,
+    "ece": 0.0776,
+    "brier": 0.2039,
     "per_class": {
       "angry": {
         "precision": 0.675,
@@ -818,33 +1051,33 @@
         "support": 13.0
       },
       "fear": {
-        "precision": 0.6829268292682927,
+        "precision": 0.6666666666666666,
         "recall": 0.717948717948718,
-        "f1-score": 0.7,
+        "f1-score": 0.691358024691358,
         "support": 39.0
       },
       "happy": {
-        "precision": 0.7819314641744548,
-        "recall": 0.8256578947368421,
-        "f1-score": 0.8032,
+        "precision": 0.778125,
+        "recall": 0.819078947368421,
+        "f1-score": 0.7980769230769231,
         "support": 304.0
       },
       "neutral": {
-        "precision": 0.648068669527897,
-        "recall": 0.7365853658536585,
-        "f1-score": 0.6894977168949772,
+        "precision": 0.6422413793103449,
+        "recall": 0.7268292682926829,
+        "f1-score": 0.6819221967963387,
         "support": 205.0
       },
       "sad": {
-        "precision": 0.55,
-        "recall": 0.632183908045977,
-        "f1-score": 0.5882352941176471,
+        "precision": 0.5436893203883495,
+        "recall": 0.6436781609195402,
+        "f1-score": 0.5894736842105263,
         "support": 87.0
       },
       "surprise": {
-        "precision": 0.47058823529411764,
-        "recall": 0.3076923076923077,
-        "f1-score": 0.37209302325581395,
+        "precision": 0.4666666666666667,
+        "recall": 0.2692307692307692,
+        "f1-score": 0.34146341463414637,
         "support": 26.0
       }
     },
@@ -854,8 +1087,8 @@
         0,
         3,
         14,
-        42,
-        13,
+        41,
+        14,
         0
       ],
       [
@@ -877,40 +1110,40 @@
         0
       ],
       [
-        3,
+        4,
         0,
         6,
-        251,
-        28,
+        249,
+        30,
         11,
-        5
+        4
       ],
       [
         9,
         3,
         1,
-        26,
-        151,
-        12,
+        27,
+        149,
+        13,
         3
       ],
       [
-        8,
+        7,
         0,
-        1,
-        16,
+        2,
+        15,
         6,
-        55,
+        56,
         1
       ],
       [
         1,
         0,
         2,
-        9,
+        10,
         5,
         1,
-        8
+        7
       ]
     ]
   }

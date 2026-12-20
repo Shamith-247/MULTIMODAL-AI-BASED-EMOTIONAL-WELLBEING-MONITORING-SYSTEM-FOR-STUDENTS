@@ -45,7 +45,12 @@ def _hash_key(text: str) -> str:
     return hashlib.sha1(_norm_text_key(text).encode("utf-8")).hexdigest()
 
 
-def prepare_datasets(output_dir: str, include_empathetic: bool = True, max_samples_per_split: int = 0):
+def prepare_datasets(
+    output_dir: str,
+    include_empathetic: bool = True,
+    include_student_train: bool = True,
+    max_samples_per_split: int = 0,
+):
     os.makedirs(output_dir, exist_ok=True)
     report = {
         "sources": {
@@ -233,6 +238,44 @@ def prepare_datasets(output_dir: str, include_empathetic: bool = True, max_sampl
                 "ekman_mapped_counts": dict(ed_ek_counts),
             }
 
+    # Pre-register held-out student evaluation hashes so student_context_train can never leak into evaluation
+    stu_eval_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "student_evaluation_dataset.json")
+    stu_eval_hashes = set()
+    if os.path.exists(stu_eval_path):
+        with open(stu_eval_path, "r", encoding="utf-8") as f:
+            for item in json.load(f).get("cases", []):
+                stu_eval_hashes.add(_hash_key(item.get("text", "")))
+
+    stu_train_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "student_context_train.jsonl")
+    if include_student_train and os.path.exists(stu_train_path):
+        stu_rows = 0
+        with open(stu_train_path, "r", encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                item = json.loads(line)
+                h = _hash_key(item["text"])
+                if h in seen_test_hashes or h in seen_val_hashes or h in stu_eval_hashes:
+                    report["exclusions"]["cross_split_text_duplicates_dropped"] += 1
+                    continue
+                mh = [0.0] * len(GOEMOTIONS_28)
+                for g_name in item.get("go_labels", []):
+                    if g_name in GO_NAME_TO_INDEX:
+                        mh[GO_NAME_TO_INDEX[g_name]] = 1.0
+                split_records["train"].append({
+                    "id": item["id"],
+                    "group_id": item["id"],
+                    "source": item.get("source", "student_context_curated"),
+                    "speaker_role": item.get("speaker_role", "author"),
+                    "text": item["text"],
+                    "go_labels": item.get("go_labels", []),
+                    "multi_hot_28": mh,
+                    "ekman_primary": item.get("ekman_primary"),
+                    "secondary_cognitive_tags": [g for g in item.get("go_labels", []) if GOEMOTIONS_DIRECT_EKMAN.get(g) is None],
+                })
+                stu_rows += 1
+        report["splits"]["student_context_train"] = {"count": stu_rows}
+
     # Final leakage verification across written JSONL splits
     train_hashes = {_hash_key(r["text"]) for r in split_records["train"]}
     val_hashes = {_hash_key(r["text"]) for r in split_records["validation"]}
@@ -242,6 +285,7 @@ def prepare_datasets(output_dir: str, include_empathetic: bool = True, max_sampl
         "train_val_text_overlap": len(train_hashes & val_hashes),
         "train_test_text_overlap": len(train_hashes & test_hashes),
         "val_test_text_overlap": len(val_hashes & test_hashes),
+        "train_student_eval_overlap": len(train_hashes & stu_eval_hashes),
         "combined_counts": {k: len(v) for k, v in split_records.items()},
     }
 

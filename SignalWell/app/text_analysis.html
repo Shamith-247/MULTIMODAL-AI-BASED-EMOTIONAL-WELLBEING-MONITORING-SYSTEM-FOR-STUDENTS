@@ -1194,7 +1194,14 @@
 
         resIconBox.innerHTML = SW.getEmotionSvg(topKey, 56, topColor);
         resIconBox.style.borderColor = topColor;
-        resEmotion.textContent = topKey;
+        const attrInfo = r.emotion_attribution || {};
+        if (attrInfo.primary_subject === 'other_person') {
+          resEmotion.textContent = `${topKey} (Third-Party)`;
+        } else if (attrInfo.primary_subject === 'quoted_speaker') {
+          resEmotion.textContent = `${topKey} (Quoted)`;
+        } else {
+          resEmotion.textContent = topKey;
+        }
         resEmotion.style.color = topColor;
 
         const confVal = r.calibrated_confidence_pct !== undefined && r.calibrated_confidence_pct !== null
@@ -1228,10 +1235,11 @@
           resContextualSummary.style.display = 'none';
         }
 
-        // Secondary Emotions + Cognitive Signals
+        // Secondary Emotions + Fine-Grained Nuances + Cognitive Signals
         const secs = Array.isArray(r.secondary_emotions) ? r.secondary_emotions : [];
+        const fgs = Array.isArray(r.fine_grained_emotions) ? r.fine_grained_emotions : [];
         const cogs = Array.isArray(r.cognitive_signals) ? r.cognitive_signals : [];
-        if (secs.length || cogs.length) {
+        if (secs.length || fgs.length || cogs.length) {
           secondaryChipsBox.style.display = 'flex';
           const chips = [];
           secs.forEach((s) => {
@@ -1239,8 +1247,11 @@
             const sc = SW.EMOTION_COLORS[sk] || '#a78bfa';
             chips.push(`<span class="sec-chip">${SW.getEmotionSvg(sk, 16, sc)}<span>Secondary: <strong>${escapeHtml(sk)}</strong> (${Number(s.probability_pct).toFixed(1)}%)</span></span>`);
           });
+          fgs.slice(0, 3).forEach((g) => {
+            chips.push(`<span class="sec-chip" style="border-color:rgba(167,139,250,0.32);color:#e9d5ff;"><span>Nuance: <strong>${escapeHtml(g.label)}</strong> (${Number(g.probability_pct).toFixed(0)}%)</span></span>`);
+          });
           cogs.slice(0, 2).forEach((c) => {
-            chips.push(`<span class="sec-chip" style="border-color:rgba(34,211,238,0.3);color:#a5f3fc;"><span>Signal: <strong>${escapeHtml(c.label)}</strong> (${Number(c.probability_pct).toFixed(1)}%)</span></span>`);
+            chips.push(`<span class="sec-chip" style="border-color:rgba(34,211,238,0.3);color:#a5f3fc;"><span>Signal: <strong>${escapeHtml(c.label)}</strong> (${Number(c.probability_pct).toFixed(0)}%)</span></span>`);
           });
           secondaryChipsBox.innerHTML = chips.join('');
         } else {
@@ -1304,8 +1315,9 @@
           }).join('');
         }
 
-        // Collapsible Advanced NLP Diagnostics (Evidence + Metadata)
-        advIndicatorsLine.textContent = `Valence: ${r.valence ?? '—'} | Arousal: ${r.arousal ?? '—'} | Heuristic Text Intensity: ${r.stress_index ?? '—'}% (non-clinical)`;
+        // Collapsible Advanced NLP Diagnostics (Evidence + Metadata, zero invented clinical stress scores)
+        const docTokens = d.token_count !== undefined ? ` | Tokens: ${d.token_count} (${d.chunk_count || 1} window${(d.chunk_count || 1) > 1 ? 's' : ''})` : '';
+        advIndicatorsLine.textContent = `Language Tone — Valence: ${r.valence ?? '—'} | Arousal: ${r.arousal ?? '—'}${docTokens}`;
         const ev = Array.isArray(r.supporting_evidence) ? r.supporting_evidence : [];
         advEvidenceList.innerHTML = ev.length
           ? ev.map((item) => `

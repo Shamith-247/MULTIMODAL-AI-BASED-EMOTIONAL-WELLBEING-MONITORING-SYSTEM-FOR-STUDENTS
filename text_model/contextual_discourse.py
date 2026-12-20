@@ -27,7 +27,7 @@ PREPOSED_CONCESSION_RE = re.compile(
     re.IGNORECASE,
 )
 CAUSAL_RESULT_RE = re.compile(
-    r"(?:,\s*|\s+)\b(so|therefore|thus|and i|and now)\b\s+",
+    r"(?:,\s*|\s+)\b(so|therefore|thus|because|and i|and now)\b\s+",
     re.IGNORECASE,
 )
 
@@ -76,13 +76,13 @@ NEGATION_PHRASE_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Positive praise / hyperbole openers that often invert when paired with an adverse event
+# Positive praise / hyperbole openers that often invert when paired with an adverse event or unwanted burden
 POSITIVE_PRAISE_PREFIX_RE = re.compile(
-    r"^\s*(?:oh\s+)?(fantastic|wonderful|awesome|great|just great|brilliant|lovely|what a joy|what a lovely day|truly the highlight|i absolutely love|i just love)\b[,!.\s]*(.+)$",
+    r"^\s*(?:oh\s+|how\s+)?(just what i needed|fantastic|wonderful|awesome|great|just great|brilliant|lovely|what a joy|what a lovely day|truly the highlight|i absolutely love|i just love)\b[,!.\s]*(.+)$",
     re.IGNORECASE,
 )
 ADVERSE_OUTCOME_CUE_RE = re.compile(
-    r"\b(crash(?:ed|ing)?|blue-screened|fail(?:ed|ing)?|bombed|broke(?:n)?|deleted|lost|corrupted|rejected|ruined|waiting\s+\w*\s*hours?|stuck|late|missed|again|flat tire|broke down|error|bug|freezing|froze)\b",
+    r"\b(crash(?:ed|ing)?|blue-screened|fail(?:ed|ing)?|bombed|broke(?:n)?|deleted|lost|corrupted|rejected|ruined|waiting\s+\w*\s*hours?|stuck|late|missed|again|flat tire|broke down|error|bug|freezing|froze|another\s+(?:assignment|exam|examination|test|quiz|deadline|meeting|problem|rejection)|due\s+(?:tomorrow|today|tonight|soon)|during\s+submission)\b",
     re.IGNORECASE,
 )
 
@@ -207,14 +207,20 @@ def segment_narrative(raw_text: str) -> Dict[str, object]:
                 res_role = "reversal_outcome" if pivots_found[-1].lower() == "until" else "resolution"
                 parts.append((tail, res_role, pivots_found[-1]))
             elif not saw_pivot:
-                # Also check causal empathy/consequence split ("My friend was crying..., so I stayed...")
+                # Split causal clause transitions when subject switches between Author and Other Person
+                # (e.g. "My friend was crying..., so I stayed..." OR "I was angry because my friend failed")
                 m_causal = CAUSAL_RESULT_RE.search(sent)
-                if m_causal and OTHER_SUBJECT_START_RE.search(sent[:m_causal.start()]):
+                if m_causal:
                     c1 = sent[:m_causal.start()].strip(" ,;")
                     c2 = sent[m_causal.end():].strip(" ,;")
                     if c1 and c2:
-                        parts.append((c1, "context_trigger", m_causal.group(1).strip()))
-                        parts.append((c2, "author_response", m_causal.group(1).strip()))
+                        o1 = classify_subject_owner(c1)["owner"]
+                        o2 = classify_subject_owner(c2)["owner"]
+                        if o1 != o2:
+                            role1 = "context_trigger" if o1 == "other_person" else "author_reaction"
+                            role2 = "author_response" if o2 == "author" else "other_context"
+                            parts.append((c1, role1, m_causal.group(1).strip()))
+                            parts.append((c2, role2, m_causal.group(1).strip()))
                 if not parts:
                     parts.append((sent, "statement", None))
             raw_parts = parts

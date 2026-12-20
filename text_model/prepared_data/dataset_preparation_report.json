@@ -138,14 +138,18 @@
         "surprise": 1004,
         "disgust": 619
       }
+    },
+    "student_context_train": {
+      "count": 12
     }
   },
   "leakage_checks": {
     "train_val_text_overlap": 0,
     "train_test_text_overlap": 0,
     "val_test_text_overlap": 0,
+    "train_student_eval_overlap": 0,
     "combined_counts": {
-      "train": 62785,
+      "train": 62797,
       "validation": 8184,
       "test": 7974
     }
