@@ -436,10 +436,16 @@ class TextEmotionAnalyzer:
             else ("ambiguous" if ambig_clauses else ("other_person" if other_clauses else "quoted_speaker"))
         )
 
-        # Distinguish temporal shift (past -> present) vs simultaneous mixed present emotions
-        present_author = [c for c in author_pool if c["temporal_frame"] != "past"]
-        past_author = [c for c in author_pool if c["temporal_frame"] == "past"]
-        has_temporal_recovery = bool(past_author and present_author)
+        # Distinguish temporal shift (past -> present) vs outcome reversal ('until') vs simultaneous mixed emotions
+        has_until_reversal = any(c["role"] == "reversal_outcome" for c in author_pool)
+        if has_until_reversal:
+            past_author = [c for c in author_pool if c["role"] != "reversal_outcome"]
+            present_author = [c for c in author_pool if c["role"] == "reversal_outcome"]
+            has_temporal_recovery = bool(past_author and present_author)
+        else:
+            present_author = [c for c in author_pool if c["temporal_frame"] != "past"]
+            past_author = [c for c in author_pool if c["temporal_frame"] == "past"]
+            has_temporal_recovery = bool(past_author and present_author)
 
         hypothetical_author = [c for c in author_pool if c["temporal_frame"] == "hypothetical"]
         real_present_author = [c for c in present_author if c["temporal_frame"] != "hypothetical"]
@@ -455,8 +461,8 @@ class TextEmotionAnalyzer:
             w = 1.0
             if len(active_author) > 1:
                 if has_emotional_author_clause and c["top_emotion_key"] == "neutral":
-                    w = 0.25 if idx_a < len(active_author) - 1 else 0.70
-                elif c["role"] in ("resolution", "main_resolution", "author_response") or idx_a == len(active_author) - 1:
+                    w = 0.20 if idx_a < len(active_author) - 1 else 0.70
+                elif c["role"] in ("resolution", "reversal_outcome", "main_resolution", "author_response") or idx_a == len(active_author) - 1:
                     w = 1.45
                 elif c["role"] == "concessive_premise":
                     w = 0.85
@@ -512,10 +518,10 @@ class TextEmotionAnalyzer:
         calibrated_confidence_pct = round(min(99.5, max(1.0, calibrated_prob * 100.0)), 1)
         relative_share_pct = round(ranked[0][1] * 100.0, 1)
 
-        # 5. Secondary Emotions & Genuine Mixed-Emotion Detection (Part 3E / Part 8B / Part 9)
+        # 5. Secondary Emotions & Genuine Mixed-Emotion Detection (exclude 'neutral' absence-of-emotion from secondary badges)
         secondary_emotions = []
         for k in EKMAN_7:
-            if k == top_key:
+            if k == top_key or k == "neutral":
                 continue
             indep = mixed_peak_ekman[k]
             if indep >= 0.24:

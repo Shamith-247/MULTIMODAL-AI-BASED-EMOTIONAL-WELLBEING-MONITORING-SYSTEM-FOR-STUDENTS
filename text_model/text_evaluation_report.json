@@ -1,11 +1,11 @@
 {
   "contextual_18cat_benchmark": {
     "total_cases": 31,
-    "passed_cases": 26,
-    "accuracy": 0.8387,
-    "macro_f1": 0.7595,
-    "ece": 0.4261,
-    "brier": 0.3299,
+    "passed_cases": 28,
+    "accuracy": 0.9032,
+    "macro_f1": 0.7999,
+    "ece": 0.2647,
+    "brier": 0.1989,
     "per_class": {
       "angry": {
         "precision": 1.0,
@@ -23,24 +23,24 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1-score": 1.0,
-        "support": 5.0
+        "support": 3.0
       },
       "happy": {
-        "precision": 0.875,
-        "recall": 0.7,
-        "f1-score": 0.7777777777777778,
-        "support": 10.0
+        "precision": 1.0,
+        "recall": 0.8333333333333334,
+        "f1-score": 0.9090909090909091,
+        "support": 12.0
       },
       "neutral": {
-        "precision": 0.625,
+        "precision": 0.7142857142857143,
         "recall": 1.0,
-        "f1-score": 0.7692307692307693,
+        "f1-score": 0.8333333333333334,
         "support": 5.0
       },
       "sad": {
-        "precision": 0.8333333333333334,
-        "recall": 0.7142857142857143,
-        "f1-score": 0.7692307692307693,
+        "precision": 0.8571428571428571,
+        "recall": 0.8571428571428571,
+        "f1-score": 0.8571428571428571,
         "support": 7.0
       },
       "surprise": {
@@ -72,7 +72,7 @@
       [
         0,
         0,
-        5,
+        3,
         0,
         0,
         0,
@@ -82,8 +82,8 @@
         0,
         0,
         0,
-        7,
-        2,
+        10,
+        1,
         1,
         0
       ],
@@ -100,9 +100,9 @@
         0,
         0,
         0,
+        0,
         1,
-        1,
-        5,
+        6,
         0
       ],
       [
@@ -157,9 +157,9 @@
         "rate": 1.0
       },
       "18_contextual_reversal": {
-        "passed": 1,
+        "passed": 2,
         "total": 2,
-        "rate": 0.5
+        "rate": 1.0
       },
       "1_negation": {
         "passed": 3,
@@ -187,9 +187,9 @@
         "rate": 1.0
       },
       "6_mixed_emotions": {
-        "passed": 2,
+        "passed": 3,
         "total": 3,
-        "rate": 0.6667
+        "rate": 1.0
       },
       "7_temporal_changes": {
         "passed": 2,
@@ -216,7 +216,7 @@
           "Happy"
         ],
         "predicted": "Happy",
-        "calibrated_prob_pct": 75.2,
+        "calibrated_prob_pct": 99.5,
         "secondary_emotions": [],
         "other_party": [],
         "uncertain": false,
@@ -232,7 +232,7 @@
           "Angry"
         ],
         "predicted": "Sad",
-        "calibrated_prob_pct": 37.4,
+        "calibrated_prob_pct": 81.5,
         "secondary_emotions": [],
         "other_party": [],
         "uncertain": false,
@@ -248,7 +248,7 @@
           "Happy"
         ],
         "predicted": "Surprise",
-        "calibrated_prob_pct": 61.2,
+        "calibrated_prob_pct": 71.5,
         "secondary_emotions": [],
         "other_party": [],
         "uncertain": false,
@@ -264,10 +264,15 @@
           "Happy"
         ],
         "predicted": "Neutral",
-        "calibrated_prob_pct": 36.3,
-        "secondary_emotions": [],
+        "calibrated_prob_pct": 31.9,
+        "secondary_emotions": [
+          [
+            "Happy",
+            30.8
+          ]
+        ],
         "other_party": [],
-        "uncertain": false,
+        "uncertain": true,
         "passed": true,
         "notes": []
       },
@@ -280,15 +285,10 @@
           "Happy"
         ],
         "predicted": "Happy",
-        "calibrated_prob_pct": 28.1,
-        "secondary_emotions": [
-          [
-            "Neutral",
-            26.8
-          ]
-        ],
+        "calibrated_prob_pct": 43.6,
+        "secondary_emotions": [],
         "other_party": [],
-        "uncertain": true,
+        "uncertain": false,
         "passed": true,
         "notes": []
       },
@@ -300,10 +300,10 @@
           "Happy"
         ],
         "predicted": "Happy",
-        "calibrated_prob_pct": 22.3,
+        "calibrated_prob_pct": 52.6,
         "secondary_emotions": [],
         "other_party": [],
-        "uncertain": true,
+        "uncertain": false,
         "passed": true,
         "notes": []
       },
@@ -316,7 +316,7 @@
           "Angry"
         ],
         "predicted": "Sad",
-        "calibrated_prob_pct": 63.4,
+        "calibrated_prob_pct": 82.5,
         "secondary_emotions": [],
         "other_party": [],
         "uncertain": false,
@@ -353,7 +353,7 @@
           "Angry"
         ],
         "predicted": "Sad",
-        "calibrated_prob_pct": 56.4,
+        "calibrated_prob_pct": 89.0,
         "secondary_emotions": [],
         "other_party": [],
         "uncertain": false,
@@ -390,11 +390,11 @@
           "Happy"
         ],
         "predicted": "Neutral",
-        "calibrated_prob_pct": 42.8,
+        "calibrated_prob_pct": 42.3,
         "secondary_emotions": [
           [
             "Happy",
-            32.8
+            39.3
           ]
         ],
         "other_party": [
@@ -415,15 +415,20 @@
           "Neutral"
         ],
         "predicted": "Neutral",
-        "calibrated_prob_pct": 36.4,
-        "secondary_emotions": [],
+        "calibrated_prob_pct": 32.0,
+        "secondary_emotions": [
+          [
+            "Happy",
+            29.2
+          ]
+        ],
         "other_party": [
           [
             "brother",
             "Angry"
           ]
         ],
-        "uncertain": false,
+        "uncertain": true,
         "passed": true,
         "notes": []
       },
@@ -435,7 +440,7 @@
           "Angry"
         ],
         "predicted": "Angry",
-        "calibrated_prob_pct": 70.3,
+        "calibrated_prob_pct": 93.2,
         "secondary_emotions": [],
         "other_party": [
           [
@@ -456,11 +461,11 @@
           "Sad"
         ],
         "predicted": "Happy",
-        "calibrated_prob_pct": 39.6,
+        "calibrated_prob_pct": 54.6,
         "secondary_emotions": [
           [
             "Sad",
-            77.5
+            100.0
           ]
         ],
         "other_party": [],
@@ -476,16 +481,16 @@
           "Happy",
           "Fear"
         ],
-        "predicted": "Fear",
-        "calibrated_prob_pct": 23.5,
+        "predicted": "Happy",
+        "calibrated_prob_pct": 47.9,
         "secondary_emotions": [
           [
-            "Happy",
-            50.1
+            "Fear",
+            66.1
           ]
         ],
         "other_party": [],
-        "uncertain": true,
+        "uncertain": false,
         "passed": true,
         "notes": []
       },
@@ -497,17 +502,17 @@
           "Happy",
           "Fear"
         ],
-        "predicted": "Neutral",
-        "calibrated_prob_pct": 45.3,
+        "predicted": "Happy",
+        "calibrated_prob_pct": 50.4,
         "secondary_emotions": [
           [
-            "Happy",
-            39.7
+            "Fear",
+            72.6
           ]
         ],
         "other_party": [],
         "uncertain": false,
-        "passed": false,
+        "passed": true,
         "notes": []
       },
       {
@@ -518,7 +523,7 @@
           "Happy"
         ],
         "predicted": "Happy",
-        "calibrated_prob_pct": 48.8,
+        "calibrated_prob_pct": 98.9,
         "secondary_emotions": [],
         "other_party": [],
         "uncertain": false,
@@ -534,10 +539,10 @@
           "Neutral"
         ],
         "predicted": "Happy",
-        "calibrated_prob_pct": 28.5,
+        "calibrated_prob_pct": 62.9,
         "secondary_emotions": [],
         "other_party": [],
-        "uncertain": true,
+        "uncertain": false,
         "passed": true,
         "notes": []
       },
@@ -550,9 +555,14 @@
           "Sad",
           "Neutral"
         ],
-        "predicted": "Fear",
-        "calibrated_prob_pct": 18.5,
-        "secondary_emotions": [],
+        "predicted": "Sad",
+        "calibrated_prob_pct": 31.9,
+        "secondary_emotions": [
+          [
+            "Fear",
+            25.4
+          ]
+        ],
         "other_party": [],
         "uncertain": true,
         "passed": true,
@@ -566,7 +576,7 @@
           "Fear"
         ],
         "predicted": "Fear",
-        "calibrated_prob_pct": 46.0,
+        "calibrated_prob_pct": 94.0,
         "secondary_emotions": [],
         "other_party": [],
         "uncertain": false,
@@ -581,8 +591,13 @@
           "Happy"
         ],
         "predicted": "Neutral",
-        "calibrated_prob_pct": 53.2,
-        "secondary_emotions": [],
+        "calibrated_prob_pct": 46.8,
+        "secondary_emotions": [
+          [
+            "Happy",
+            25.3
+          ]
+        ],
         "other_party": [],
         "uncertain": false,
         "passed": false,
@@ -597,7 +612,7 @@
           "Sad"
         ],
         "predicted": "Fear",
-        "calibrated_prob_pct": 45.0,
+        "calibrated_prob_pct": 71.6,
         "secondary_emotions": [],
         "other_party": [],
         "uncertain": false,
@@ -612,15 +627,10 @@
           "Sad"
         ],
         "predicted": "Sad",
-        "calibrated_prob_pct": 45.1,
-        "secondary_emotions": [
-          [
-            "Neutral",
-            84.1
-          ]
-        ],
+        "calibrated_prob_pct": 72.6,
+        "secondary_emotions": [],
         "other_party": [],
-        "uncertain": false,
+        "uncertain": true,
         "passed": true,
         "notes": []
       },
@@ -632,7 +642,7 @@
           "Happy"
         ],
         "predicted": "Happy",
-        "calibrated_prob_pct": 37.4,
+        "calibrated_prob_pct": 93.5,
         "secondary_emotions": [],
         "other_party": [],
         "uncertain": false,
@@ -648,7 +658,7 @@
           "Angry"
         ],
         "predicted": "Neutral",
-        "calibrated_prob_pct": 84.4,
+        "calibrated_prob_pct": 74.3,
         "secondary_emotions": [],
         "other_party": [],
         "uncertain": false,
@@ -663,7 +673,7 @@
           "Sad"
         ],
         "predicted": "Sad",
-        "calibrated_prob_pct": 71.9,
+        "calibrated_prob_pct": 99.5,
         "secondary_emotions": [],
         "other_party": [
           [
@@ -684,11 +694,11 @@
           "Neutral"
         ],
         "predicted": "Sad",
-        "calibrated_prob_pct": 36.3,
+        "calibrated_prob_pct": 51.4,
         "secondary_emotions": [
           [
-            "Neutral",
-            50.6
+            "Happy",
+            31.0
           ]
         ],
         "other_party": [],
@@ -704,11 +714,11 @@
           "Neutral"
         ],
         "predicted": "Neutral",
-        "calibrated_prob_pct": 42.9,
+        "calibrated_prob_pct": 37.8,
         "secondary_emotions": [
           [
             "Happy",
-            28.2
+            25.2
           ]
         ],
         "other_party": [],
@@ -727,7 +737,7 @@
           "Neutral"
         ],
         "predicted": "Fear",
-        "calibrated_prob_pct": 12.8,
+        "calibrated_prob_pct": 26.6,
         "secondary_emotions": [],
         "other_party": [],
         "uncertain": true,
@@ -742,8 +752,8 @@
           "Happy",
           "Neutral"
         ],
-        "predicted": "Neutral",
-        "calibrated_prob_pct": 25.8,
+        "predicted": "Happy",
+        "calibrated_prob_pct": 31.6,
         "secondary_emotions": [],
         "other_party": [],
         "uncertain": true,
@@ -759,17 +769,12 @@
           "Angry",
           "Neutral"
         ],
-        "predicted": "Happy",
-        "calibrated_prob_pct": 37.1,
-        "secondary_emotions": [
-          [
-            "Neutral",
-            63.5
-          ]
-        ],
+        "predicted": "Neutral",
+        "calibrated_prob_pct": 55.9,
+        "secondary_emotions": [],
         "other_party": [],
         "uncertain": false,
-        "passed": false,
+        "passed": true,
         "notes": []
       }
     ],
@@ -795,67 +800,67 @@
   "independent_test_split": {
     "evaluated_count": 800,
     "source_note": "Stratified sample from untouched test.jsonl (GoEmotions + EmpatheticDialogues speaker turns; never used for calibration)",
-    "accuracy": 0.6763,
-    "macro_f1": 0.5974,
-    "ece": 0.1424,
-    "brier": 0.2225,
+    "accuracy": 0.69,
+    "macro_f1": 0.5934,
+    "ece": 0.0887,
+    "brier": 0.2053,
     "per_class": {
       "angry": {
-        "precision": 0.7368421052631579,
-        "recall": 0.3333333333333333,
-        "f1-score": 0.45901639344262296,
+        "precision": 0.675,
+        "recall": 0.42857142857142855,
+        "f1-score": 0.5242718446601942,
         "support": 126.0
       },
       "disgust": {
-        "precision": 0.75,
-        "recall": 0.46153846153846156,
-        "f1-score": 0.5714285714285714,
+        "precision": 0.625,
+        "recall": 0.38461538461538464,
+        "f1-score": 0.47619047619047616,
         "support": 13.0
       },
       "fear": {
-        "precision": 0.6666666666666666,
+        "precision": 0.6829268292682927,
         "recall": 0.717948717948718,
-        "f1-score": 0.691358024691358,
+        "f1-score": 0.7,
         "support": 39.0
       },
       "happy": {
-        "precision": 0.8061224489795918,
-        "recall": 0.7796052631578947,
-        "f1-score": 0.7926421404682275,
+        "precision": 0.7819314641744548,
+        "recall": 0.8256578947368421,
+        "f1-score": 0.8032,
         "support": 304.0
       },
       "neutral": {
-        "precision": 0.5800711743772242,
-        "recall": 0.7951219512195122,
-        "f1-score": 0.6707818930041153,
+        "precision": 0.648068669527897,
+        "recall": 0.7365853658536585,
+        "f1-score": 0.6894977168949772,
         "support": 205.0
       },
       "sad": {
-        "precision": 0.5714285714285714,
-        "recall": 0.6436781609195402,
-        "f1-score": 0.6054054054054054,
+        "precision": 0.55,
+        "recall": 0.632183908045977,
+        "f1-score": 0.5882352941176471,
         "support": 87.0
       },
       "surprise": {
-        "precision": 0.45,
-        "recall": 0.34615384615384615,
-        "f1-score": 0.391304347826087,
+        "precision": 0.47058823529411764,
+        "recall": 0.3076923076923077,
+        "f1-score": 0.37209302325581395,
         "support": 26.0
       }
     },
     "confusion_matrix_ekman7": [
       [
-        42,
+        54,
         0,
         3,
-        11,
-        56,
+        14,
+        42,
         13,
-        1
+        0
       ],
       [
-        3,
-        6,
+        4,
+        5,
         0,
         1,
         1,
@@ -866,46 +871,46 @@
         1,
         0,
         28,
-        5,
-        1,
         4,
+        0,
+        6,
         0
       ],
       [
-        2,
+        3,
         0,
-        7,
-        237,
-        41,
-        12,
+        6,
+        251,
+        28,
+        11,
         5
       ],
       [
-        2,
-        2,
+        9,
+        3,
         1,
-        22,
-        163,
-        11,
-        4
+        26,
+        151,
+        12,
+        3
       ],
       [
-        6,
+        8,
         0,
         1,
-        10,
-        13,
-        56,
+        16,
+        6,
+        55,
         1
       ],
       [
         1,
         0,
         2,
-        8,
-        6,
-        0,
-        9
+        9,
+        5,
+        1,
+        8
       ]
     ]
   }

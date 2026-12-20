@@ -19,7 +19,7 @@ SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'\u201c])|\n+")
 QUOTE_SPAN_RE = re.compile(r'["\u201c]([^"\u201d]{4,})["\u201d]')
 
 CONTRASTIVE_CONNECTOR_RE = re.compile(
-    r"(?:,\s*|;\s*|\s+)\b(but|however|yet|nevertheless|nonetheless|even though|although|though|while|whereas|on the other hand|despite that|still|until)\b\s*,?\s*",
+    r"(?:,\s*|;\s*|\s+)\b(but|however|yet|nevertheless|nonetheless|even though|although|though|while|whereas|on the other hand|despite that|until)\b\s*,?\s*|[,;]\s*\b(still)\b\s*,?\s*",
     re.IGNORECASE,
 )
 PREPOSED_CONCESSION_RE = re.compile(
@@ -129,7 +129,7 @@ def classify_temporal_and_modality(clause_text: str) -> Dict[str, object]:
     is_hypothetical = bool(HYPOTHETICAL_RE.search(lower))
     has_present = bool(PRESENT_ANCHOR_RE.search(lower))
     has_past = bool(PAST_TIME_RE.search(lower)) or bool(
-        re.search(r"\b(was|were|used to be|had been)\b", lower)
+        re.search(r"\b(was|were|used to be|had been|felt|thought)\b", lower)
         and not re.search(r"\b(am|feel|feels|currently|today|now)\b", lower)
     )
     has_future = bool(FUTURE_CONCERN_RE.search(lower))
@@ -195,15 +195,17 @@ def segment_narrative(raw_text: str) -> Dict[str, object]:
             last_end = 0
             saw_pivot = False
             for m in CONTRASTIVE_CONNECTOR_RE.finditer(sent):
+                conn_word = (m.group(1) or m.group(2) or "").strip()
                 seg = sent[last_end:m.start()].strip(" ,;")
                 if seg:
-                    parts.append((seg, "premise" if not parts else "transition", m.group(1).strip()))
-                pivots_found.append(m.group(1).strip())
+                    parts.append((seg, "premise" if not parts else "transition", conn_word))
+                pivots_found.append(conn_word)
                 last_end = m.end()
                 saw_pivot = True
             tail = sent[last_end:].strip(" ,;")
             if saw_pivot and tail:
-                parts.append((tail, "resolution", pivots_found[-1]))
+                res_role = "reversal_outcome" if pivots_found[-1].lower() == "until" else "resolution"
+                parts.append((tail, res_role, pivots_found[-1]))
             elif not saw_pivot:
                 # Also check causal empathy/consequence split ("My friend was crying..., so I stayed...")
                 m_causal = CAUSAL_RESULT_RE.search(sent)
@@ -241,7 +243,7 @@ def segment_narrative(raw_text: str) -> Dict[str, object]:
 
             # Ellipsis subject restoration ONLY for model context clarity (verbatim text stays unmodified)
             inf_text = seg_text
-            if subj_info["owner"] == "author" and disc_role in ("resolution", "main_resolution", "author_response", "transition"):
+            if subj_info["owner"] == "author" and disc_role in ("resolution", "reversal_outcome", "main_resolution", "author_response", "transition"):
                 if re.match(r"^(worried|anxious|nervous|scared|terrified|excited|relieved|proud|sad|disappointed|frustrated|angry|confused|unsure|hopeful|grateful|overwhelmed|ashamed|lonely|hurt|ready|not\s+(?:happy|sad|ready|sure))\b", seg_text, re.I):
                     inf_text = f"I am {seg_text}"
                 elif re.match(r"^(still\s+(?:feel|worried|nervous|anxious|scared)|feel\b|stayed\b|helped\b|tried\b|spent\b)", seg_text, re.I):

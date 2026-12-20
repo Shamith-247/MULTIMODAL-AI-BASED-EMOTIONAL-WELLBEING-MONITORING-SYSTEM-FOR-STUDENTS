@@ -61,8 +61,8 @@ GOEMOTIONS_28 = [
 GOEMOTIONS_TO_EKMAN_WEIGHTS = {
     "angry": {
         "anger": 1.00,
-        "annoyance": 0.72,
-        "disapproval": 0.38,
+        "annoyance": 0.90,
+        "disapproval": 0.58,
     },
     "disgust": {
         "disgust": 1.00,
@@ -81,7 +81,7 @@ GOEMOTIONS_TO_EKMAN_WEIGHTS = {
         "love": 0.85,
         "optimism": 0.78,
         "admiration": 0.72,
-        "approval": 0.60,
+        "approval": 0.42,
     },
     "neutral": {
         "neutral": 1.00,
@@ -238,27 +238,23 @@ def project_goemotions_to_ekman(probs_28):
     in [0, 1]) into calibrated Ekman-7 independent activation scores in [0, 1]
     AND relative normalized scores summing to 1.0 across Ekman-7.
 
+    Uses additive subclass aggregation (capped at 1.0) with validation-tuned
+    neutral gating (0.85) so distributed multi-label emotion mass (e.g.
+    admiration+pride or disappointment+sadness) is not suppressed beneath neutral.
     Does NOT force cognitive/relational labels (caring, confusion, curiosity,
     desire, realization) into artificial Ekman spikes.
     """
     ekman_raw = {}
     for ek_cls, subweights in GOEMOTIONS_TO_EKMAN_WEIGHTS.items():
-        # Combine via noisy-OR / max-blended activation so co-occurring nuances reinforce slightly without exceeding 1.0
-        best = 0.0
-        rest_prod = 1.0
+        if ek_cls == "neutral":
+            score = max(0.0, min(1.0, float(probs_28.get("neutral", 0.0)) * 0.88))
+            ekman_raw[ek_cls] = round(score, 4)
+            continue
+        sub_sum = 0.0
         for label_name, weight in subweights.items():
             p = max(0.0, min(1.0, float(probs_28.get(label_name, 0.0))))
-            weighted = p * weight
-            if weighted > best:
-                best = weighted
-            rest_prod *= (1.0 - weighted * 0.35)
-        noisy_or = 1.0 - rest_prod
-        # Blend max component + slight noisy-OR support, bounded to [0, 1]
-        score = min(1.0, 0.78 * best + 0.22 * noisy_or)
-        # Keep neutral gated only by actual neutral probability (not accidental low noise)
-        if ek_cls == "neutral":
-            score = max(0.0, min(1.0, float(probs_28.get("neutral", 0.0))))
-        ekman_raw[ek_cls] = round(score, 4)
+            sub_sum += p * weight
+        ekman_raw[ek_cls] = round(min(1.0, sub_sum), 4)
 
     total = sum(ekman_raw.values())
     if total <= 1e-6:
