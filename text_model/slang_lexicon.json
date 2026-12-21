@@ -1,0 +1,573 @@
+{
+  "version": "10.0.0",
+  "description": "Extensible SignalWell Gen-Z slang, abbreviation, Indian campus, Hinglish, and emoji contextual dictionary. Senses are context-dependent and NEVER force a fixed emotion unconditionally.",
+  "abbreviations": {
+    "rn": "right now",
+    "ngl": "not going to lie",
+    "tbh": "to be honest",
+    "fr": "for real",
+    "frfr": "for real for real",
+    "idk": "i do not know",
+    "imo": "in my opinion",
+    "btw": "by the way",
+    "omg": "oh my god",
+    "tf": "the heck",
+    "smh": "shaking my head",
+    "irl": "in real life",
+    "fomo": "fear of missing out",
+    "af": "extremely",
+    "lowk": "lowkey",
+    "highk": "highkey",
+    "clg": "college",
+    "prof": "professor",
+    "asgmnt": "assignment",
+    "assgn": "assignment",
+    "exm": "exam",
+    "ppl": "people",
+    "bday": "birthday",
+    "gn": "good night",
+    "gm": "good morning",
+    "nvm": "never mind",
+    "ty": "thank you",
+    "thx": "thanks",
+    "plz": "please",
+    "u": "you",
+    "ur": "your"
+  },
+  "expressions": [
+    {
+      "id": "im_cooked",
+      "display": "I'm cooked / cooked",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:i['’]?m|im|we['’]?re|were|so|totally|absolutely)?\\s*cooked\\b"],
+      "possible_meanings": {
+        "distress_failure": {
+          "gloss": "feeling doomed, unprepared, or overwhelmed by an upcoming difficulty",
+          "ekman_tendency": ["fear", "sad"],
+          "nuances": ["Anxiety", "Overwhelmed", "Disappointment"],
+          "cues": ["exam", "test", "viva", "quiz", "assignment", "deadline", "bad", "failed", "fumbled", "haven't studied", "tomorrow", "interview", "presentation", "grade", "cgpa", "kt", "backlog"]
+        },
+        "playful_banter": {
+          "gloss": "humorous self-deprecation or joking shock with friends",
+          "ekman_tendency": ["happy", "surprise"],
+          "nuances": ["Amusement"],
+          "cues": ["lmao", "lol", "hilarious", "joke", "funny", "bro", "😂", "🤣"]
+        }
+      },
+      "default_sense": "distress_failure",
+      "examples": ["Three exams tomorrow and zero prep, I'm cooked.", "That presentation went so bad, I'm cooked."],
+      "confidence_weight": 0.78
+    },
+    {
+      "id": "im_dead",
+      "display": "I'm dead",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:i['’]?m|im)\\s+dead\\b", "\\b(?:i['’]?m|im)\\s+dying\\b"],
+      "possible_meanings": {
+        "amused_laughter": {
+          "gloss": "laughing uncontrollably at something very funny",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Amusement"],
+          "cues": ["joke", "hilarious", "funny", "lmao", "lol", "comedy", "meme", "bro", "😂", "🤣", "💀", "laughing"]
+        },
+        "exhausted_overwhelmed": {
+          "gloss": "exhausted, stressed, or completely overwhelmed",
+          "ekman_tendency": ["fear", "sad"],
+          "nuances": ["Stress", "Exhaustion", "Overwhelmed"],
+          "cues": ["exam", "exams", "assignment", "studying", "haven't studied", "haven't slept", "tired", "exhausted", "work", "deadline", "class", "viva", "hostel", "backlog"]
+        }
+      },
+      "default_sense": "exhausted_overwhelmed",
+      "examples": ["I'm dead 😂 that joke was hilarious.", "I'm dead. I have three exams tomorrow and haven't studied."],
+      "confidence_weight": 0.80
+    },
+    {
+      "id": "im_crying",
+      "display": "I'm crying",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:i['’]?m|im)\\s+crying+\\b"],
+      "possible_meanings": {
+        "laughing_crying": {
+          "gloss": "laughing hard or deeply touched affectionately",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Amusement", "Gratitude"],
+          "cues": ["😂", "🤣", "lmao", "lol", "funny", "hilarious", "cute", "sweet", "wholesome"]
+        },
+        "genuine_sadness": {
+          "gloss": "experiencing real sadness, heartbreak, or distress",
+          "ekman_tendency": ["sad"],
+          "nuances": ["Sadness", "Disappointment"],
+          "cues": ["failed", "alone", "hurt", "miss", "rejected", "😔", "😭", "broke", "lonely", "interview", "exam"]
+        }
+      },
+      "default_sense": "genuine_sadness",
+      "examples": ["I'm crying 😂 look at what he said.", "I'm crying after seeing my test marks."],
+      "confidence_weight": 0.72
+    },
+    {
+      "id": "im_done",
+      "display": "I'm done",
+      "origin": "colloquial",
+      "patterns": ["\\b(?:i['’]?m|im)\\s+(?:so\\s+)?done\\b(?!\\s+with\\s+studying\\s+and\\s+ready)"],
+      "possible_meanings": {
+        "task_finished_relief": {
+          "gloss": "completed a difficult task with relief",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Relief"],
+          "cues": ["all assignments", "finally", "submitted", "over", "finished my exams", "with finals", "yay", "🥳", "freedom"]
+        },
+        "fed_up_exhausted": {
+          "gloss": "emotionally exhausted, frustrated, or fed up",
+          "ekman_tendency": ["angry", "sad"],
+          "nuances": ["Frustration", "Exhaustion", "Overwhelmed"],
+          "cues": ["with this", "can't", "cant", "exhausted", "crashed", "bro", "anymore", "tired", "hostel", "mess", "unfair", "ugh"]
+        }
+      },
+      "default_sense": "fed_up_exhausted",
+      "examples": ["I'm so done with this broken code.", "Finally done with all semester exams!"],
+      "confidence_weight": 0.65
+    },
+    {
+      "id": "thats_fire",
+      "display": "That's fire",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:that['’]?s|thats|it['’]?s|its|was|were|is|straight|pure|actually|so|super)\\s+fire\\b", "\\bfire\\s+(?:presentation|project|demo|track|news|food|session)\\b"],
+      "possible_meanings": {
+        "strong_praise": {
+          "gloss": "excellent, impressive, or exciting quality",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Excitement", "Pride", "Admiration"],
+          "cues": ["awesome", "good", "wow", "🔥", "presentation", "demo", "song", "food", "project", "slay"]
+        }
+      },
+      "default_sense": "strong_praise",
+      "examples": ["That presentation was fire."],
+      "confidence_weight": 0.85
+    },
+    {
+      "id": "thats_sick",
+      "display": "That's sick",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:that['’]?s|thats|is|was|were|looks?|so|pretty|actually)\\s+sick\\b"],
+      "possible_meanings": {
+        "impressed_cool": {
+          "gloss": "cool, impressive, or awesome (positive slang)",
+          "ekman_tendency": ["happy", "surprise"],
+          "nuances": ["Excitement", "Admiration"],
+          "cues": ["bro", "awesome", "cool", "demo", "setup", "shot", "project", "game", "goal", "🔥", "wow"]
+        },
+        "illness_disgust": {
+          "gloss": "feeling physically ill or repulsed",
+          "ekman_tendency": ["disgust", "sad"],
+          "nuances": ["Disgust", "Discomfort"],
+          "cues": ["stomach", "fever", "throw up", "gross", "rotten", "smell", "nauseous", "hostel food", "🤢"]
+        }
+      },
+      "default_sense": "impressed_cool",
+      "examples": ["That's sick, congrats on the UI!", "Feel so sick after eating spoiled food."],
+      "confidence_weight": 0.72
+    },
+    {
+      "id": "so_lost",
+      "display": "I'm so lost",
+      "origin": "colloquial",
+      "patterns": ["\\b(?:i['’]?m|im|am)\\s+(?:so\\s+|completely\\s+|totally\\s+)?lost\\b"],
+      "possible_meanings": {
+        "confused_overwhelmed": {
+          "gloss": "confused, unable to follow coursework, or unsure what to do",
+          "ekman_tendency": ["fear", "neutral"],
+          "nuances": ["Confusion", "Anxiety"],
+          "cues": ["lecture", "class", "topic", "math", "code", "career", "semester", "question", "syllabus"]
+        }
+      },
+      "default_sense": "confused_overwhelmed",
+      "examples": ["I'm so lost in this distributed systems lecture."],
+      "confidence_weight": 0.80
+    },
+    {
+      "id": "locked_in",
+      "display": "I'm locked in",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:locked|lock)\\s+in\\b"],
+      "possible_meanings": {
+        "focused_motivated": {
+          "gloss": "highly focused, disciplined, and motivated",
+          "ekman_tendency": ["happy", "neutral"],
+          "nuances": ["Motivation", "Confidence", "Optimism"],
+          "cues": ["studying", "grind", "exam", "ready", "focus", "productive", "today"]
+        }
+      },
+      "default_sense": "focused_motivated",
+      "examples": ["Deleted social apps for finals week, I'm locked in."],
+      "confidence_weight": 0.82
+    },
+    {
+      "id": "its_giving",
+      "display": "It's giving...",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:it['’]?s|its)\\s+giving\\b"],
+      "possible_meanings": {
+        "positive_vibe": {
+          "gloss": "evoking confident, impressive, or joyful energy",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Pride", "Amusement"],
+          "cues": ["success", "main character", "winner", "cozy", "aesthetic", "chill", "energy", "slay"]
+        },
+        "negative_vibe": {
+          "gloss": "evoking chaotic, exhausting, or stressful energy",
+          "ekman_tendency": ["sad", "fear"],
+          "nuances": ["Stress", "Overwhelmed", "Disappointment"],
+          "cues": ["burnout", "failure", "stress", "flop", "chaos", "disaster", "sad", "panic", "fatigue"]
+        }
+      },
+      "default_sense": "negative_vibe",
+      "examples": ["It's giving main character energy today.", "Three quizzes before lunch, it's giving academic burnout."],
+      "confidence_weight": 0.65
+    },
+    {
+      "id": "no_way",
+      "display": "No way",
+      "origin": "colloquial",
+      "patterns": ["\\bno+\\s+way+\\b"],
+      "possible_meanings": {
+        "shock_amazed": {
+          "gloss": "disbelief or surprise (positive or negative depending on event)",
+          "ekman_tendency": ["surprise"],
+          "nuances": ["Surprise", "Amazement"],
+          "cues": ["wow", "got selected", "won", "passed", "actually", "shocked", "really", "🤯"]
+        },
+        "negative_shock": {
+          "gloss": "dismayed disbelief at bad news",
+          "ekman_tendency": ["surprise", "angry"],
+          "nuances": ["Surprise", "Disappointment"],
+          "cues": ["crashed", "failed", "cancelled", "missed", "again", "serious"]
+        }
+      },
+      "default_sense": "shock_amazed",
+      "examples": ["No way! I actually cleared the coding round!"],
+      "confidence_weight": 0.78
+    },
+    {
+      "id": "lowkey",
+      "display": "Lowkey",
+      "origin": "genz_slang",
+      "patterns": ["\\blow[- ]?key+\\b"],
+      "possible_meanings": {
+        "subtle_modifier": {
+          "gloss": "quietly, subtly, or somewhat feeling the adjacent emotion",
+          "ekman_tendency": ["neutral"],
+          "nuances": [],
+          "cues": []
+        }
+      },
+      "default_sense": "subtle_modifier",
+      "examples": ["Lowkey stressed about placements.", "Lowkey excited for the weekend trip."],
+      "confidence_weight": 0.50
+    },
+    {
+      "id": "highkey",
+      "display": "Highkey",
+      "origin": "genz_slang",
+      "patterns": ["\\bhigh[- ]?key+\\b"],
+      "possible_meanings": {
+        "strong_modifier": {
+          "gloss": "openly, strongly, or unmistakably feeling the adjacent emotion",
+          "ekman_tendency": ["neutral"],
+          "nuances": [],
+          "cues": []
+        }
+      },
+      "default_sense": "strong_modifier",
+      "examples": ["Highkey anxious before this viva."],
+      "confidence_weight": 0.55
+    },
+    {
+      "id": "mid",
+      "display": "Mid",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:was|were|is|feels?|pretty|kinda|super|so)\\s+mid\\b", "\\bmid\\s+(?:day|performance|lecture|grade|score|movie|food)\\b"],
+      "possible_meanings": {
+        "underwhelmed_disappointed": {
+          "gloss": "mediocre, underwhelming, or mildly disappointing",
+          "ekman_tendency": ["sad", "neutral"],
+          "nuances": ["Disappointment"],
+          "cues": ["expected better", "boring", "meh", "hostel food", "marks", "score", "disappointed"]
+        }
+      },
+      "default_sense": "underwhelmed_disappointed",
+      "examples": ["My presentation felt so mid compared to everyone else."],
+      "confidence_weight": 0.72
+    },
+    {
+      "id": "slay_ate",
+      "display": "Slay / Ate",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:totally\\s+)?slay(?:ed|ing)?\\b", "\\b(?:i|we|she|he|you|they)\\s+ate\\s+(?:that|it|every)\\b", "\\bleft\\s+no\\s+crumbs\\b"],
+      "possible_meanings": {
+        "confident_proud": {
+          "gloss": "performed remarkably well with confidence and success",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Pride", "Confidence", "Excitement"],
+          "cues": ["viva", "presentation", "interview", "exam", "demo", "performance", "🔥"]
+        }
+      },
+      "default_sense": "confident_proud",
+      "examples": ["I actually ate that technical interview!"],
+      "confidence_weight": 0.85
+    },
+    {
+      "id": "left_speechless",
+      "display": "Left me speechless",
+      "origin": "colloquial",
+      "patterns": ["\\bleft\\s+me\\s+speechless\\b", "\\bi['’]?m\\s+speechless\\b"],
+      "possible_meanings": {
+        "shock_overwhelmed": {
+          "gloss": "stunned or surprised beyond words",
+          "ekman_tendency": ["surprise"],
+          "nuances": ["Surprise"],
+          "cues": []
+        }
+      },
+      "default_sense": "shock_overwhelmed",
+      "examples": ["Getting the offer call today left me speechless."],
+      "confidence_weight": 0.78
+    },
+    {
+      "id": "bro_finished",
+      "display": "Bro, I'm finished / It's over for me",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:bro\\s+)?(?:i['’]?m|im)\\s+finished\\b", "\\bit['’]?s\\s+over\\s+for\\s+me\\b"],
+      "possible_meanings": {
+        "doom_panic": {
+          "gloss": "feeling defeated, panicked, or hopeless about an academic/personal setback",
+          "ekman_tendency": ["fear", "sad"],
+          "nuances": ["Stress", "Anxiety", "Disappointment"],
+          "cues": ["exam", "grade", "attendance", "missed", "failed", "paper", "deadline"]
+        }
+      },
+      "default_sense": "doom_panic",
+      "examples": ["Bro, I'm finished, the attendance list goes up tonight."],
+      "confidence_weight": 0.82
+    },
+    {
+      "id": "losing_it",
+      "display": "Literally losing it / Can't anymore",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:literally\\s+)?losing\\s+it\\b", "\\bi\\s+can['’]?t\\s+anymore\\b", "\\bnot\\s+looking\\s+good\\b", "\\bbarely\\s+surviving\\b"],
+      "possible_meanings": {
+        "overwhelmed_frustrated": {
+          "gloss": "stretched thin by stress, frustration, or exhaustion",
+          "ekman_tendency": ["fear", "sad", "angry"],
+          "nuances": ["Overwhelmed", "Stress", "Frustration", "Exhaustion"],
+          "cues": []
+        },
+        "laughing_hard": {
+          "gloss": "losing composure from laughter",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Amusement"],
+          "cues": ["😂", "🤣", "laughing", "joke", "hilarious", "meme"]
+        }
+      },
+      "default_sense": "overwhelmed_frustrated",
+      "examples": ["I'm barely surviving this midterm week.", "It's not looking good for my CGPA."],
+      "confidence_weight": 0.80
+    },
+    {
+      "id": "we_so_back",
+      "display": "We are so back",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:we\\s+are|we['’]?re)\\s+so+\\s+back\\b"],
+      "possible_meanings": {
+        "comeback_excitement": {
+          "gloss": "renewed optimism, excitement, and confidence after a turnaround",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Excitement", "Relief", "Hope", "Motivation"],
+          "cues": []
+        }
+      },
+      "default_sense": "comeback_excitement",
+      "examples": ["Fixed the memory leak right before review, we are so back!"],
+      "confidence_weight": 0.88
+    },
+    {
+      "id": "flop_era",
+      "display": "In my flop era",
+      "origin": "genz_slang",
+      "patterns": ["\\bflop\\s+era\\b"],
+      "possible_meanings": {
+        "self_discouragement": {
+          "gloss": "feeling discouraged after repeated setbacks or low productivity",
+          "ekman_tendency": ["sad"],
+          "nuances": ["Disappointment", "Exhaustion"],
+          "cues": []
+        }
+      },
+      "default_sense": "self_discouragement",
+      "examples": ["Bombed two quizzes this week, definitely in my flop era."],
+      "confidence_weight": 0.82
+    },
+    {
+      "id": "main_character",
+      "display": "Main character energy",
+      "origin": "genz_slang",
+      "patterns": ["\\bmain\\s+character\\s+energy\\b"],
+      "possible_meanings": {
+        "confident_upbeat": {
+          "gloss": "feeling confident, joyful, and energized",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Confidence", "Pride", "Excitement"],
+          "cues": []
+        }
+      },
+      "default_sense": "confident_upbeat",
+      "examples": ["Walking out of campus after clearing interviews with main character energy."],
+      "confidence_weight": 0.82
+    },
+    {
+      "id": "built_different",
+      "display": "Built different",
+      "origin": "genz_slang",
+      "patterns": ["\\bbuilt\\s+different\\b"],
+      "possible_meanings": {
+        "resilient_proud": {
+          "gloss": "proud of personal resilience or exceptional performance",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Pride", "Confidence", "Motivation"],
+          "cues": []
+        }
+      },
+      "default_sense": "resilient_proud",
+      "examples": ["Solved all four DP problems in under an hour, built different."],
+      "confidence_weight": 0.82
+    },
+    {
+      "id": "fumbled",
+      "display": "I fumbled",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:i|we)\\s+(?:completely\\s+|totally\\s+)?fumbled\\b"],
+      "possible_meanings": {
+        "regret_disappointment": {
+          "gloss": "messed up an opportunity and feeling regret or disappointment",
+          "ekman_tendency": ["sad"],
+          "nuances": ["Disappointment", "Guilt", "Embarrassment"],
+          "cues": []
+        }
+      },
+      "default_sense": "regret_disappointment",
+      "examples": ["I fumbled the HR interview question so badly."],
+      "confidence_weight": 0.84
+    },
+    {
+      "id": "w_l_moment",
+      "display": "W / L moment",
+      "origin": "genz_slang",
+      "patterns": ["\\b(?:big|huge|massive|major)?\\s*\\b([wl])\\s+(?:moment|day|week|sem|semester)\\b", "\\btook\\s+(?:a|an)\\s+(?:huge\\s+|massive\\s+|big\\s+)?([wl])\\b"],
+      "possible_meanings": {
+        "win_moment": {
+          "gloss": "positive win, success, or celebration",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Pride", "Relief", "Excitement"],
+          "cues": ["w moment", "big w", "massive w", "took a w", "took a big w"]
+        },
+        "loss_moment": {
+          "gloss": "setback, loss, or frustrating disappointment",
+          "ekman_tendency": ["sad", "angry"],
+          "nuances": ["Disappointment", "Frustration"],
+          "cues": ["l moment", "big l", "massive l", "took an l", "took a big l", "took a l"]
+        }
+      },
+      "default_sense": "loss_moment",
+      "examples": ["Cleared all backlogs today, massive W moment!", "Missed the train and the quiz, huge L moment."],
+      "confidence_weight": 0.82
+    },
+    {
+      "id": "hinglish_campus",
+      "display": "Hinglish / Indian Student Vernacular",
+      "origin": "hinglish",
+      "patterns": [
+        "\\b(?:maja|maza)\\s+aa\\s+gaya\\b",
+        "\\blag\\s+gaye\\b",
+        "\\btension\\s+ho\\s+rahi\\b",
+        "\\bkuch\\s+(?:bhi\\s+)?nahi\\s+padha\\b",
+        "\\bthak\\s+gaya\\b",
+        "\\byaar\\b",
+        "\\bbhai\\b",
+        "\\bbindaas\\b"
+      ],
+      "possible_meanings": {
+        "hinglish_positive": {
+          "gloss": "enjoyment, excitement, or carefree satisfaction",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Joy", "Excitement"],
+          "cues": ["maja aa gaya", "maza aa gaya", "bindaas", "mast"]
+        },
+        "hinglish_stress_tired": {
+          "gloss": "exam tension, unpreparedness, or exhaustion",
+          "ekman_tendency": ["fear", "sad"],
+          "nuances": ["Stress", "Anxiety", "Exhaustion"],
+          "cues": ["tension ho rahi", "kuch nahi padha", "kuch bhi nahi padha", "lag gaye", "thak gaya"]
+        }
+      },
+      "default_sense": "hinglish_stress_tired",
+      "examples": ["Kal exam hai yaar, kuch nahi padha, tension ho rahi.", "Fest me bohot maza aa gaya bhai!"],
+      "confidence_weight": 0.78
+    },
+    {
+      "id": "emoji_laugh",
+      "display": "Laughing Emoji (😂/🤣)",
+      "origin": "emoji_modifier",
+      "patterns": ["[😂🤣]+"],
+      "possible_meanings": {
+        "amusement": {
+          "gloss": "playful humor or laughter signal",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Amusement"],
+          "cues": []
+        }
+      },
+      "default_sense": "amusement",
+      "examples": ["I'm dead 😂 that joke was hilarious."],
+      "confidence_weight": 0.80
+    },
+    {
+      "id": "emoji_skull",
+      "display": "Skull Emoji (💀)",
+      "origin": "emoji_modifier",
+      "patterns": ["💀+"],
+      "possible_meanings": {
+        "dark_humor_amused": {
+          "gloss": "laughing at absurdity or stunned amusement",
+          "ekman_tendency": ["happy"],
+          "nuances": ["Amusement"],
+          "cues": ["funny", "joke", "hilarious", "lmao", "lol", "bro"]
+        },
+        "academic_dread": {
+          "gloss": "deadpan academic stress or shock",
+          "ekman_tendency": ["fear", "sad"],
+          "nuances": ["Stress", "Disappointment"],
+          "cues": ["exam", "marks", "cgpa", "assignment", "tomorrow", "failed", "syllabus"]
+        }
+      },
+      "default_sense": "dark_humor_amused",
+      "examples": ["Just looked at the syllabus 💀"],
+      "confidence_weight": 0.65
+    },
+    {
+      "id": "emoji_sob",
+      "display": "Sobbing Emoji (😭)",
+      "origin": "emoji_modifier",
+      "patterns": ["😭+"],
+      "possible_meanings": {
+        "laughter_or_overwhelmed_tears": {
+          "gloss": "intense laughter or overwhelmed emotion",
+          "ekman_tendency": ["sad", "happy"],
+          "nuances": ["Sadness", "Amusement"],
+          "cues": ["funny", "hilarious", "lmao", "cute", "sweet"]
+        }
+      },
+      "default_sense": "laughter_or_overwhelmed_tears",
+      "examples": ["Nothing sticks in my head tonight 😭"],
+      "confidence_weight": 0.65
+    }
+  ]
+}

@@ -767,6 +767,98 @@
       color: var(--text-muted);
     }
 
+    .insight-subcard {
+      display: none;
+      padding: 13px 15px;
+      margin-bottom: 13px;
+      border-radius: var(--radius-md);
+      background: rgba(14, 11, 34, 0.74);
+      border: 1px solid rgba(196, 181, 253, 0.16);
+    }
+
+    .insight-subcard-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--lavender);
+    }
+
+    .insight-subcard p {
+      margin: 0;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .ctx-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      color: #a5f3fc;
+    }
+
+    .slang-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      background: rgba(244, 114, 182, 0.1);
+      border: 1px solid rgba(244, 114, 182, 0.28);
+      color: #fbcfe8;
+    }
+
+    .phrase-quote {
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(196, 181, 253, 0.14);
+      color: var(--text-primary);
+    }
+
+    .thought-card {
+      display: none;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      border-radius: var(--radius-md);
+      background: rgba(139, 92, 246, 0.09);
+      border: 1px solid rgba(167, 139, 250, 0.28);
+    }
+
+    .thought-card.is-positive {
+      background: rgba(52, 211, 153, 0.1);
+      border-color: rgba(52, 211, 153, 0.36);
+    }
+
+    .thought-card-heading {
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .thought-card.is-positive .thought-card-heading {
+      color: #a7f3d0;
+    }
+
     /* Analysis History Section */
     .history-card {
       padding: 22px 24px;
@@ -965,13 +1057,14 @@
           <div id="inputError" role="alert"></div>
 
           <div class="preset-section">
-            <span class="preset-label">Contextual Minimal-Pair Samples</span>
+            <span class="preset-label">Student, Everyday &amp; Gen-Z Test Samples</span>
             <div class="preset-row">
-              <button type="button" class="preset-btn" data-sample="I am not happy with my examination results.">Negated Joy</button>
-              <button type="button" class="preset-btn" data-sample="I was extremely nervous about my presentation, but everything went well and I finally feel relieved.">Temporal Recovery</button>
-              <button type="button" class="preset-btn" data-sample="My friend was crying after her interview, so I stayed with her and helped her feel better.">Third-Party Empathy</button>
-              <button type="button" class="preset-btn" data-sample="Oh fantastic, my laptop crashed again right before saving.">Sarcasm Incongruity</button>
-              <button type="button" class="preset-btn" data-sample="I am sad that college is ending, but excited about my future.">Mixed Emotions</button>
+              <button type="button" class="preset-btn" data-sample="I studied for three weeks and still couldn't clear the exam.">Unmet Exam Effort</button>
+              <button type="button" class="preset-btn" data-sample="I'm dead 😂 that joke was hilarious.">Gen-Z Humor (&ldquo;dead&rdquo;)</button>
+              <button type="button" class="preset-btn" data-sample="I'm dead. I have three exams tomorrow and haven't studied.">Gen-Z Stress (&ldquo;dead&rdquo;)</button>
+              <button type="button" class="preset-btn" data-sample="I got selected for my first internship!">Internship Milestone</button>
+              <button type="button" class="preset-btn" data-sample="My friend got placed, and I'm happy for him, but I feel worried about my own future.">Mixed Attribution</button>
+              <button type="button" class="preset-btn" data-sample="I keep opening my laptop, but I cannot bring myself to start studying.">Procrastination Signal</button>
             </div>
           </div>
 
@@ -1022,7 +1115,25 @@
           </div>
         </div>
 
-        <div class="context-summary-box" id="resContextualSummary"></div>
+        <div class="insight-subcard" id="understandingBox">
+          <div class="insight-subcard-title">
+            <span>Understanding Your Message</span>
+            <span id="understandingSubtleTag" style="color:var(--text-muted);font-weight:500;">Context &amp; Meaning</span>
+          </div>
+          <p id="resContextualSummary"></p>
+          <div class="tag-row" id="contextBadgesRow"></div>
+          <div class="tag-row" id="slangBadgesRow" style="display:none;"></div>
+          <div class="tag-row" id="keyPhrasesRow" style="display:none;"></div>
+        </div>
+
+        <div class="thought-card" id="thoughtForYouBox">
+          <div class="insight-subcard-title" style="margin-bottom:4px;">
+            <span>A Thought for You</span>
+            <span id="thoughtTypeTag" style="font-size:0.68rem;color:var(--lavender);"></span>
+          </div>
+          <div class="thought-card-heading" id="thoughtTitle"></div>
+          <p id="thoughtMessage" style="margin:0;font-size:0.86rem;line-height:1.55;color:var(--text-secondary);"></p>
+        </div>
         <div class="secondary-chips" id="secondaryChipsBox"></div>
         <div class="progression-strip" id="progressionBox"></div>
 
@@ -1126,6 +1237,14 @@
       const uncertaintyBanner = document.getElementById('uncertaintyBanner');
       const uncertaintyText = document.getElementById('uncertaintyText');
       const resContextualSummary = document.getElementById('resContextualSummary');
+      const understandingBox = document.getElementById('understandingBox');
+      const contextBadgesRow = document.getElementById('contextBadgesRow');
+      const slangBadgesRow = document.getElementById('slangBadgesRow');
+      const keyPhrasesRow = document.getElementById('keyPhrasesRow');
+      const thoughtForYouBox = document.getElementById('thoughtForYouBox');
+      const thoughtTypeTag = document.getElementById('thoughtTypeTag');
+      const thoughtTitle = document.getElementById('thoughtTitle');
+      const thoughtMessage = document.getElementById('thoughtMessage');
       const secondaryChipsBox = document.getElementById('secondaryChipsBox');
       const progressionBox = document.getElementById('progressionBox');
       const advIndicatorsLine = document.getElementById('advIndicatorsLine');
@@ -1160,7 +1279,9 @@
         metaTemporal.textContent = '—';
         metaOtherPill.style.display = 'none';
         uncertaintyBanner.style.display = 'none';
-        resContextualSummary.style.display = 'none';
+        understandingBox.style.display = 'none';
+        thoughtForYouBox.style.display = 'none';
+        thoughtForYouBox.classList.remove('is-positive');
         secondaryChipsBox.style.display = 'none';
         progressionBox.style.display = 'none';
         crisisBanner.style.display = 'none';
@@ -1227,12 +1348,45 @@
           uncertaintyBanner.style.display = 'none';
         }
 
-        // Contextual Interpretation
-        if (r.contextual_summary) {
-          resContextualSummary.style.display = 'block';
-          resContextualSummary.textContent = r.contextual_summary;
+        // "Understanding Your Message" card (explanation + contexts + slang + contributing phrases)
+        const explText = r.understanding_summary || r.contextual_summary;
+        const ctxList = Array.isArray(r.detected_contexts) ? r.detected_contexts : [];
+        const slangList = Array.isArray(r.detected_slang) ? r.detected_slang : [];
+        const evPhrases = Array.isArray(r.supporting_evidence) ? r.supporting_evidence : [];
+        if (explText) {
+          understandingBox.style.display = 'block';
+          resContextualSummary.textContent = explText;
+          contextBadgesRow.innerHTML = ctxList.slice(0, 4).map((c) => `<span class="ctx-badge">${escapeHtml(c)}</span>`).join('');
+          contextBadgesRow.style.display = ctxList.length ? 'flex' : 'none';
+
+          if (slangList.length) {
+            slangBadgesRow.style.display = 'flex';
+            slangBadgesRow.innerHTML = slangList.slice(0, 3).map((s) => `<span class="slang-badge" title="${escapeHtml(s.meaning || '')}">Slang: &ldquo;${escapeHtml(s.phrase)}&rdquo; &rarr; ${escapeHtml(s.resolved_sense ? s.resolved_sense.replace(/_/g, ' ') : '')}</span>`).join('');
+          } else {
+            slangBadgesRow.style.display = 'none';
+          }
+
+          const topEv = evPhrases.filter((x) => x.excerpt).slice(0, 2);
+          if (topEv.length) {
+            keyPhrasesRow.style.display = 'flex';
+            keyPhrasesRow.innerHTML = topEv.map((x) => `<span class="phrase-quote">Phrase: &ldquo;${escapeHtml(x.excerpt.slice(0, 95))}${x.excerpt.length > 95 ? '...' : ''}&rdquo; (${escapeHtml(x.detected_emotion)})</span>`).join('');
+          } else {
+            keyPhrasesRow.style.display = 'none';
+          }
         } else {
-          resContextualSummary.style.display = 'none';
+          understandingBox.style.display = 'none';
+        }
+
+        // "A Thought for You" card (grounded suggestion / positive appreciation / neutral acknowledgement)
+        const tfy = r.thought_for_you;
+        if (tfy && tfy.message) {
+          thoughtForYouBox.style.display = 'block';
+          thoughtForYouBox.classList.toggle('is-positive', Boolean(tfy.is_positive_moment));
+          thoughtTypeTag.textContent = String(tfy.type || '').replace(/_/g, ' ');
+          thoughtTitle.textContent = tfy.title || '';
+          thoughtMessage.textContent = tfy.message || '';
+        } else {
+          thoughtForYouBox.style.display = 'none';
         }
 
         // Secondary Emotions + Fine-Grained Nuances + Cognitive Signals

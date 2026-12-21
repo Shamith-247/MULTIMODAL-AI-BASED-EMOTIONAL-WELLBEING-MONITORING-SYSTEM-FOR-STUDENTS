@@ -37,6 +37,7 @@ TEXT_CONFIG_PATH = os.path.join(TEXT_MODEL_DIR, "configs", "text_config.json")
 if TEXT_MODEL_DIR not in sys.path:
     sys.path.insert(0, TEXT_MODEL_DIR)
 
+from context_detector import SemanticContextDetector  # noqa: E402
 from contextual_discourse import segment_narrative  # noqa: E402
 from emotion_taxonomy import (  # noqa: E402
     DISPLAY_LABEL,
@@ -45,6 +46,8 @@ from emotion_taxonomy import (  # noqa: E402
     GOEMOTIONS_SECONDARY_UNMAPPED,
     project_goemotions_to_ekman,
 )
+from response_generator import generate_explanation_and_response  # noqa: E402
+from slang_normalizer import SlangAnalyzer  # noqa: E402
 
 # Model directory candidates
 CUSTOM_TEXT_MODEL_DIR = os.environ.get(
@@ -81,6 +84,8 @@ class TextEmotionAnalyzer:
         self._history: List[dict] = []
         self._max_history = int(max_history)
         self._config = self._load_config()
+        self._slang_analyzer = SlangAnalyzer()
+        self._context_detector = SemanticContextDetector()
 
         keywords = self._config.get("crisis_safety", {}).get("keywords", [])
         self._crisis_re = (
@@ -184,6 +189,7 @@ class TextEmotionAnalyzer:
                     )
                     self._ort_input_names = {inp.name for inp in self._ort_session.get_inputs()}
                     self._tokenizer = AutoTokenizer.from_pretrained(chosen["asset_dir"], local_files_only=True)
+                    sem_ok = self._context_detector._ensure_loaded()
 
                     model_ver = (
                         loaded_meta.get("model_version", "signalwell_text_context_v1")
@@ -213,8 +219,10 @@ class TextEmotionAnalyzer:
                         "onnx_quantized": "quantized" in os.path.basename(chosen["onnx_path"]).lower(),
                         "calibration_temperature": self._temperature,
                         "calibration_source": self._calibration_info.get("calibration_split", "uncalibrated"),
+                        "semantic_encoder": "Xenova/all-MiniLM-L6-v2 (ONNX)" if sem_ok else "unavailable",
+                        "slang_dictionary_version": "10.0.0",
                         "language_support": ["en"],
-                        "license": "MIT (SamLowe/roberta-base-go_emotions)",
+                        "license": "MIT (SamLowe/roberta-base-go_emotions) + Apache-2.0 (MiniLM-L6-v2)",
                     }
                     self._model_initialized = True
                     return
@@ -373,13 +381,18 @@ class TextEmotionAnalyzer:
         if not self._runtime_meta.get("transformer_loaded") or self._ort_session is None:
             return self._analyze_fallback(text, crisis_match)
 
-        # 1. Segment narrative into clauses with attribution, temporal & irony structure
-        seg = segment_narrative(text)
+        # Layer 3 + Layer 2/4: Informal language normalization, contextual slang, & semantic situation detection
+        slang_info = self._slang_analyzer.analyze(text)
+        work_text = slang_info.get("normalized_text") or text
+        context_info = self._context_detector.analyze(text, work_text)
+
+        # Layer 1 + 5: Narrative clause segmentation & Transformer inference
+        seg = segment_narrative(work_text)
         clauses = seg["clauses"]
         sarc_cands = seg["sarcasm_candidates"]
 
         # Context-preserving document chunking for long paragraphs + batched clause inference
-        full_pred, doc_chunk_info = self._infer_document_with_chunking(text)
+        full_pred, doc_chunk_info = self._infer_document_with_chunking(work_text)
         to_infer = [c.get("inference_text", c["text"]) for c in clauses] + [s["event_span"] for s in sarc_cands]
         batch_preds = self._infer_transformer_batch(to_infer) if to_infer else []
         clause_preds = batch_preds[: len(clauses)]
@@ -411,7 +424,7 @@ class TextEmotionAnalyzer:
             ev_pred = event_preds[idx_sc]
             c_pn = self._classify_pos_vs_neg_28(c_rec["probs_28"])
             ev_pn = self._classify_pos_vs_neg_28(ev_pred["probs_28"])
-            if c_pn["positive"] >= 0.40 and (ev_pn["negative"] >= 0.20 or cand["has_adverse_cue"]):
+            if (c_pn["positive"] >= 0.34 or re.search(r"\b(just what i needed|oh brilliant|oh fantastic|oh wonderful)\b", c_rec["text"], re.I)) and (ev_pn["negative"] >= 0.20 or cand["has_adverse_cue"]):
                 sarcasm_detected = True
                 if cand.get("cross_clause"):
                     cross_clause_sarcasm = True
@@ -546,9 +559,70 @@ class TextEmotionAnalyzer:
             weighted_ekman["neutral"] = max(weighted_ekman["neutral"], 0.45 * max_caring + 0.55 * active_mean_neutral)
             weighted_ekman["happy"] = max(weighted_ekman["happy"], 0.35 * max_caring + 0.50 * active_mean_happy)
 
-        # Round independent Ekman multi-label scores and normalized share
+        # Handle elliptical negation contrast resolution ("I thought I would be happy, but I'm not.")
+        if (
+            len(active_author) >= 2
+            and not sarcasm_detected
+            and re.match(r"^(?:i['’]?m|i am|it['’]?s|it is)\s+not\.?$", active_author[-1]["text"].strip(), re.I)
+            and active_author[-2]["top_emotion_key"] == "happy"
+        ):
+            weighted_ekman["sad"] = max(weighted_ekman["sad"], 0.62)
+            weighted_ekman["happy"] = min(weighted_ekman["happy"], 0.14)
+            weighted_ekman["neutral"] = min(weighted_ekman["neutral"], 0.22)
+
+        # Round independent Ekman multi-label scores before supporting semantic/slang contextual calibration
         multi_label_ekman = {k: round(min(1.0, max(0.0, weighted_ekman[k])), 4) for k in EKMAN_7}
-        # Track co-occurring mixed emotion peaks from separate active clauses (e.g. "sad college is ending, but excited about future")
+
+        # Supporting Layer 3 (Gen-Z Slang / Hinglish contextual resolution) — supports rather than blindly overriding RoBERTa
+        slang_applied = False
+        if slang_info.get("has_slang") and not sarcasm_detected:
+            s_hints = slang_info.get("ekman_hints", {})
+            s_items = slang_info.get("detected_slang", [])
+            has_amused_slang = any(x.get("resolved_sense") in ("amused_laughter", "laughing_crying", "laughing_hard", "playful_banter", "dark_humor_amused") for x in s_items)
+            # Only dampen literal distress if humor slang + cues clearly resolved an amused idiom like "I'm dead 😂"
+            if has_amused_slang and "happy" in s_hints:
+                multi_label_ekman["happy"] = max(multi_label_ekman["happy"], min(0.88, s_hints["happy"] + 0.08))
+                multi_label_ekman["sad"] = min(multi_label_ekman["sad"], 0.18)
+                multi_label_ekman["fear"] = min(multi_label_ekman["fear"], 0.15)
+                slang_applied = True
+            else:
+                non_neut_max = max(multi_label_ekman[k] for k in EKMAN_7 if k != "neutral")
+                for ek_target, sw in s_hints.items():
+                    if ek_target == "neutral" or ek_target not in multi_label_ekman:
+                        continue
+                    if multi_label_ekman["neutral"] >= non_neut_max * 0.85 or non_neut_max < 0.42 or multi_label_ekman[ek_target] < sw * 0.65:
+                        multi_label_ekman[ek_target] = round(max(multi_label_ekman[ek_target], min(0.86, sw * 0.88)), 4)
+                        slang_applied = True
+                if slang_applied and any(k != "neutral" and multi_label_ekman[k] >= 0.45 for k in s_hints):
+                    multi_label_ekman["neutral"] = min(multi_label_ekman["neutral"], 0.30)
+
+        # Supporting Layer 2 & 4 (MiniLM Semantic Situation Similarity for zero-keyword indirect statements)
+        semantic_applied = False
+        top_sem = context_info.get("top_semantic_situation")
+        if (
+            top_sem
+            and not sarcasm_detected
+            and not slang_applied
+            and primary_subject == "author"
+            and len(clauses) <= 3
+        ):
+            non_neut_peak = max(multi_label_ekman[k] for k in EKMAN_7 if k != "neutral")
+            top_roberta_raw = max(multi_label_ekman.values())
+            sem_hint = top_sem.get("ekman_hint", "neutral")
+            sem_sim = float(top_sem.get("similarity", 0.0))
+            is_weak_roberta = (multi_label_ekman["neutral"] >= non_neut_peak * 0.85 or non_neut_peak < 0.38)
+            if sem_hint == "neutral":
+                if top_roberta_raw < 0.50 or top_sem.get("id") in ("academic_neutral_schedule", "everyday_routine_neutral", "pending_result_uncertainty"):
+                    if non_neut_peak < 0.45:
+                        multi_label_ekman["neutral"] = max(multi_label_ekman["neutral"], min(0.78, 0.35 + 0.45 * sem_sim))
+            elif is_weak_roberta and sem_sim >= float(top_sem.get("min_sim", 0.40)) and sem_hint in multi_label_ekman:
+                # Only trigger semantic boost if not explicitly positive-reversal neutral/happy clause winning
+                sem_score = round(min(0.74, 0.30 + 0.50 * sem_sim), 4)
+                multi_label_ekman[sem_hint] = max(multi_label_ekman[sem_hint], sem_score)
+                multi_label_ekman["neutral"] = min(multi_label_ekman["neutral"], max(0.18, multi_label_ekman["neutral"] * 0.35))
+                semantic_applied = True
+
+        # Track co-occurring mixed emotion peaks from separate active clauses
         mixed_peak_ekman = {
             k: round(min(1.0, max(multi_label_ekman[k], multi_label_peak_ekman[k] if len(active_author) > 1 and not has_temporal_recovery else 0.0)), 4)
             for k in EKMAN_7
@@ -581,18 +655,37 @@ class TextEmotionAnalyzer:
         secondary_emotions.sort(key=lambda x: x["probability_pct"], reverse=True)
         secondary_emotions = secondary_emotions[:3]
 
-        # Fine-grained 28-class contextual emotions (Relief, Pride, Nervousness, Disappointment, Gratitude, Remorse, etc.)
+        # Fine-grained contextual nuances (GoEmotions 28-class + Slang/Semantic nuances like Relief, Pride, Stress, Contentment, Loneliness)
         fine_grained_emotions = []
+        seen_fg = set()
         fg_pool = active_author if not sarcasm_detected else clause_records
         for g_name in GOEMOTIONS_28:
             if g_name == "neutral":
                 continue
             peak_val = max((c["probs_28"].get(g_name, 0.0) for c in fg_pool), default=0.0)
             if peak_val >= 0.14:
+                seen_fg.add(g_name.lower())
                 fine_grained_emotions.append({
                     "label": g_name.capitalize(),
                     "key": g_name,
                     "probability_pct": round(peak_val * 100.0, 1),
+                })
+        for n_hint in slang_info.get("nuance_hints", []):
+            if n_hint.lower() not in seen_fg:
+                seen_fg.add(n_hint.lower())
+                fine_grained_emotions.append({
+                    "label": n_hint,
+                    "key": n_hint.lower().replace(" ", "_"),
+                    "probability_pct": round(calibrated_confidence_pct * 0.85, 1),
+                })
+        if top_sem and top_sem.get("nuance") and semantic_applied:
+            sem_n = top_sem["nuance"]
+            if sem_n.lower() not in seen_fg:
+                seen_fg.add(sem_n.lower())
+                fine_grained_emotions.append({
+                    "label": sem_n,
+                    "key": sem_n.lower().replace(" ", "_"),
+                    "probability_pct": round(float(top_sem["similarity"]) * 75.0, 1),
                 })
         fine_grained_emotions.sort(key=lambda x: x["probability_pct"], reverse=True)
         fine_grained_emotions = fine_grained_emotions[:6]
@@ -672,45 +765,40 @@ class TextEmotionAnalyzer:
             uncertainty_reasons.append("Narrow margin between leading emotion candidates.")
         if primary_subject in ("other_person", "quoted_speaker"):
             uncertainty_reasons.append(f"Narrative primarily describes {primary_subject.replace('_', ' ')} rather than author's own mood.")
+        if top_sem and top_sem.get("id") == "pending_result_uncertainty":
+            uncertainty_reasons.append("Outcome has not been revealed yet (pending / uncertain expectation).")
 
         is_uncertain = bool(uncertainty_reasons)
         uncertainty_level = (
             "high" if (calibrated_prob < 0.28 or word_count < 2) else ("moderate" if is_uncertain else "low")
         )
 
-        # 9. Contextual Summary Narrative (factual explanation of what was detected)
-        summary_parts = []
-        if sarcasm_detected and sarcasm_evidence:
-            summary_parts.append(
-                f"Detected evaluative incongruity between positive phrasing ('{sarcasm_evidence['praise_span']}') "
-                f"and adverse event ('{sarcasm_evidence['event_span']}'), indicating sarcastic frustration ({top_display})."
-            )
-        elif primary_subject == "author":
-            if has_temporal_recovery:
-                summary_parts.append(
-                    f"Narrative shifts from earlier {past_author[0]['top_emotion']} to a current primary estimate of {top_display}."
-                )
-            elif is_caring_support:
-                summary_parts.append(
-                    f"Distinguishes third-party distress ({other_party_emotions[0]['subject']}: {other_party_emotions[0]['emotion']}) "
-                    f"from the author's supportive stance ({top_display} with Caring signal)."
-                )
-            elif secondary_emotions:
-                sec_str = ", ".join(f"{s['emotion']} ({s['probability_pct']}%)" for s in secondary_emotions[:2])
-                summary_parts.append(
-                    f"Author expresses mixed affective context led by {top_display} alongside secondary {sec_str}."
-                )
-            else:
-                summary_parts.append(
-                    f"Contextual Transformer estimates {top_display} as the primary author expression ({calibrated_confidence_pct}% model probability)."
-                )
-        else:
-            summary_parts.append(
-                f"Input focuses on {primary_subject.replace('_', ' ')} ({top_display}); author's personal affective state is not directly stated."
-            )
-
-        if seg["all_negations"]:
-            summary_parts.append(f"Negation scopes evaluated: {', '.join(seg['all_negations'][:3])}.")
+        # Layer 7: Grounded Explanation ("Understanding Your Message") + Tailored Response ("A Thought for You")
+        attr_payload = {
+            "primary_subject": primary_subject,
+            "author_emotion": top_display if primary_subject == "author" else None,
+            "other_party_emotions": other_party_emotions,
+            "quoted_emotions": quoted_emotions,
+            "temporal_perspective": active_author[-1]["temporal_frame"] if active_author else "present",
+            "has_hypothetical": bool(hypothetical_author),
+        }
+        gen = generate_explanation_and_response(
+            text=text,
+            primary_emotion=top_display,
+            calibrated_prob_pct=calibrated_confidence_pct,
+            secondary_emotions=secondary_emotions,
+            fine_grained_emotions=fine_grained_emotions,
+            context_info=context_info,
+            slang_info=slang_info,
+            attribution=attr_payload,
+            progression=progression,
+            uncertainty={"is_uncertain": is_uncertain, "level": uncertainty_level, "reasons": uncertainty_reasons},
+            crisis_triggered=crisis_match,
+            supporting_evidence=supporting_evidence,
+            is_sarcastic=sarcasm_detected,
+        )
+        understanding_summary = gen["understanding_summary"]
+        thought_for_you = gen["thought_for_you"]
 
         # 10. Descriptive Language Tone Indicators (No synthetic stress index or clinical claims)
         valence = (
@@ -769,17 +857,16 @@ class TextEmotionAnalyzer:
             "secondary_emotions": secondary_emotions,
             "fine_grained_emotions": fine_grained_emotions,
             "cognitive_signals": cognitive_signals,
-            "contextual_summary": " ".join(summary_parts),
+            "contextual_summary": understanding_summary,
+            "understanding_summary": understanding_summary,
+            "thought_for_you": thought_for_you,
+            "detected_contexts": context_info.get("contexts_detected", []),
+            "situation_cues": context_info.get("situation_cues", []),
+            "semantic_matches": context_info.get("semantic_matches", []),
+            "detected_slang": slang_info.get("detected_slang", []),
             "supporting_evidence": supporting_evidence,
             "emotional_progression": progression,
-            "emotion_attribution": {
-                "primary_subject": primary_subject,
-                "author_emotion": top_display if primary_subject == "author" else None,
-                "other_party_emotions": other_party_emotions,
-                "quoted_emotions": quoted_emotions,
-                "temporal_perspective": active_author[-1]["temporal_frame"] if active_author else "present",
-                "has_hypothetical": bool(hypothetical_author),
-            },
+            "emotion_attribution": attr_payload,
             "uncertainty": {
                 "is_uncertain": is_uncertain,
                 "level": uncertainty_level,
@@ -870,6 +957,17 @@ class TextEmotionAnalyzer:
             "fine_grained_emotions": [],
             "cognitive_signals": [],
             "contextual_summary": "Fallback lexical engine active because neural Transformer weights are unavailable.",
+            "understanding_summary": "Fallback lexical engine active because neural Transformer weights are unavailable.",
+            "thought_for_you": {
+                "type": "neutral_acknowledgement",
+                "title": "Fallback Mode Notice",
+                "message": "The neural Transformer weights could not be loaded; only a limited lexical fallback ran for this message.",
+                "is_positive_moment": False,
+            },
+            "detected_contexts": [],
+            "situation_cues": [],
+            "semantic_matches": [],
+            "detected_slang": [],
             "supporting_evidence": [{"excerpt": text, "owner": "author", "temporal_frame": "present", "detected_emotion": top_disp, "probability_pct": legacy["confidence_pct"], "negations": []}],
             "emotional_progression": {"has_progression": False, "starting_context": None, "turning_point": None, "current_context": {"emotion": top_disp, "excerpt": text}},
             "emotion_attribution": {"primary_subject": "author", "author_emotion": top_disp, "other_party_emotions": [], "quoted_emotions": [], "temporal_perspective": "present", "has_hypothetical": False},

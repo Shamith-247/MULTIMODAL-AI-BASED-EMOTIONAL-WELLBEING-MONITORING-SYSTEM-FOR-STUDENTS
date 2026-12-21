@@ -15,7 +15,7 @@ Works alongside the RoBERTa / DeBERTa Transformer model to provide:
 import re
 from typing import Dict, List, Optional
 
-SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'\u201c])|\n+")
+SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'\u201c])|;\s+(?=[A-Za-z\"'\u201c])|\n+")
 QUOTE_SPAN_RE = re.compile(r'["\u201c]([^"\u201d]{4,})["\u201d]')
 
 CONTRASTIVE_CONNECTOR_RE = re.compile(
@@ -27,7 +27,7 @@ PREPOSED_CONCESSION_RE = re.compile(
     re.IGNORECASE,
 )
 CAUSAL_RESULT_RE = re.compile(
-    r"(?:,\s*|\s+)\b(so|therefore|thus|because|and i|and now)\b\s+",
+    r"(?:[,;]\s*\b(so)\b|(?:,\s*|\s+)\b(therefore|thus|because|and i|and now)\b)\s+",
     re.IGNORECASE,
 )
 
@@ -78,11 +78,11 @@ NEGATION_PHRASE_RE = re.compile(
 
 # Positive praise / hyperbole openers that often invert when paired with an adverse event or unwanted burden
 POSITIVE_PRAISE_PREFIX_RE = re.compile(
-    r"^\s*(?:oh\s+|how\s+)?(just what i needed|fantastic|wonderful|awesome|great|just great|brilliant|lovely|what a joy|what a lovely day|truly the highlight|i absolutely love|i just love)\b[,!.\s]*(.+)$",
+    r"^\s*(?:oh\s+|how\s+)?(just what i needed|fantastic|wonderful|awesome|great|just great|brilliant|lovely|wow|amazing|what a joy|what a lovely day|truly the highlight|i absolutely love|i just love)\b[,!.\s]*(.+)$",
     re.IGNORECASE,
 )
 ADVERSE_OUTCOME_CUE_RE = re.compile(
-    r"\b(crash(?:ed|ing)?|blue-screened|fail(?:ed|ing)?|bombed|broke(?:n)?|deleted|lost|corrupted|rejected|ruined|waiting\s+\w*\s*hours?|stuck|late|missed|again|flat tire|broke down|error|bug|freezing|froze|another\s+(?:assignment|exam|examination|test|quiz|deadline|meeting|problem|rejection)|due\s+(?:tomorrow|today|tonight|soon)|during\s+submission)\b",
+    r"\b(crash(?:ed|ing)?|blue-screened|fail(?:ed|ing)?|bombed|broke(?:n)?|deleted|lost|corrupted|rejected|ruined|wrecked|waiting\s+\w*\s*hours?|stuck|late|missed|left\s+\w*\s*early|again|flat tire|broke down|error|bug|freezing|froze|another\s+(?:assignment|exam|examination|8\s*am\s*class|class|test|quiz|deadline|meeting|problem|rejection)|due\s+(?:tomorrow|today|tonight|soon)|during\s+submission)\b",
     re.IGNORECASE,
 )
 
@@ -178,6 +178,13 @@ def segment_narrative(raw_text: str) -> Dict[str, object]:
 
     clause_idx = 0
     for sent_idx, sent in enumerate(sentences):
+        leading_conn = None
+        m_lead = re.match(r"^(however|yet|but|nevertheless|nonetheless|still)\b[,:\s]+(.+)$", sent, re.I)
+        if m_lead and sent_idx > 0:
+            leading_conn = m_lead.group(1).strip()
+            pivots_found.append(leading_conn)
+            sent = m_lead.group(2).strip()
+
         # Inspect pre-posed concession first: "Although A, B"
         m_pre = PREPOSED_CONCESSION_RE.match(sent)
         if m_pre:
@@ -219,8 +226,9 @@ def segment_narrative(raw_text: str) -> Dict[str, object]:
                         if o1 != o2:
                             role1 = "context_trigger" if o1 == "other_person" else "author_reaction"
                             role2 = "author_response" if o2 == "author" else "other_context"
-                            parts.append((c1, role1, m_causal.group(1).strip()))
-                            parts.append((c2, role2, m_causal.group(1).strip()))
+                            conn_c = (m_causal.group(1) or m_causal.group(2) or "").strip()
+                            parts.append((c1, role1, conn_c))
+                            parts.append((c2, role2, conn_c))
                 if not parts:
                     parts.append((sent, "statement", None))
             raw_parts = parts

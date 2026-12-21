@@ -224,6 +224,7 @@ def main():
     parser.add_argument("--api_url", type=str, default="http://127.0.0.1:8000/api/text/analyze")
     parser.add_argument("--in_process", action="store_true")
     parser.add_argument("--student_dataset", type=str, default="text_model/student_evaluation_dataset.json")
+    parser.add_argument("--comprehensive_dataset", type=str, default="text_model/comprehensive_eval_dataset.json")
     parser.add_argument("--test_jsonl", type=str, default="text_model/prepared_data/test.jsonl")
     parser.add_argument("--test_limit", type=int, default=800)
     args = parser.parse_args()
@@ -236,9 +237,18 @@ def main():
     ta.warm_load()
 
     stu_res = evaluate_student_benchmark(args.api_url, ta, args.student_dataset, in_process=args.in_process)
+    comp_res = (
+        evaluate_student_benchmark(args.api_url, ta, args.comprehensive_dataset, in_process=args.in_process)
+        if args.comprehensive_dataset and os.path.exists(args.comprehensive_dataset)
+        else {}
+    )
     test_res = evaluate_independent_test_split(ta, args.test_jsonl, max_rows=args.test_limit) if os.path.exists(args.test_jsonl) else {}
 
-    out = {"student_contextual_benchmark": stu_res, "independent_test_split": test_res}
+    out = {
+        "student_contextual_benchmark": stu_res,
+        "comprehensive_350_benchmark": comp_res,
+        "independent_test_split": test_res,
+    }
     with open("text_model/text_evaluation_report.json", "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2)
 
@@ -247,10 +257,15 @@ def main():
     print("=== STUDENT 20-CATEGORY & MINIMAL-PAIR BENCHMARK (OLD RULE vs NEW TRANSFORMER) ===")
     print(f"OLD RULE BASELINE : {ob['passed']}/{stu_res['total_cases']} ({ob['accuracy']*100:.1f}% Acc | {ob['macro_f1']*100:.1f}% Macro-F1 | ECE={ob['ece']})")
     print(f"NEW TRANSFORMER   : {nt['passed_strict']}/{stu_res['total_cases']} strict ({nt['accuracy']*100:.1f}% Primary Acc | {nt['macro_f1']*100:.1f}% Macro-F1 | NuanceRecall={nt['nuance_multilabel_recall']*100:.1f}% | ECE={nt['ece']})")
-    print("LONG NARRATIVE    :", stu_res["long_narrative_chunking_check"])
-    for c in stu_res["cases"]:
-        mark = "PASS" if c["new_passed"] else "MISS"
-        print(f"  [{mark}] {c['id']} ({c['category']}): new={c['new_predicted']} (old={c['old_rule_predicted']}) exp={c['expected']} fg={c['fine_grained'][:3]} other={c['other_party']}")
+    if comp_res:
+        cn = comp_res["new_transformer_engine"]
+        co = comp_res["old_rule_baseline"]
+        print("\n=== 350-CASE COMPREHENSIVE BENCHMARK (OLD RULE vs NEW 7-LAYER ENGINE) ===")
+        print(f"OLD RULE BASELINE : {co['passed']}/{comp_res['total_cases']} ({co['accuracy']*100:.1f}% Acc | {co['macro_f1']*100:.1f}% Macro-F1 | {co['weighted_f1']*100:.1f}% Weighted-F1 | ECE={co['ece']})")
+        print(f"NEW 7-LAYER ENGINE: {cn['passed_strict']}/{comp_res['total_cases']} ({cn['accuracy']*100:.1f}% Acc | {cn['macro_f1']*100:.1f}% Macro-F1 | {cn['weighted_f1']*100:.1f}% Weighted-F1 | ECE={cn['ece']} | Brier={cn['brier']})")
+        print("Category Breakdown (New Pass / Total | Old Pass / Total):")
+        for k, v in comp_res["category_breakdown"].items():
+            print(f"  {k:30s}: NEW {v['new_pass']:2d}/{v['total']} ({v['new_pass']/max(1,v['total'])*100:.0f}%) | OLD {v['old_pass']:2d}/{v['total']} ({v['old_pass']/max(1,v['total'])*100:.0f}%)")
     if test_res:
         print("\n=== UNTOUCHED TEST SPLIT BENCHMARK ===")
         print(f"N={test_res['evaluated_count']} | Acc={test_res['accuracy']*100:.1f}% | MacroF1={test_res['macro_f1']*100:.1f}% | WeightedF1={test_res['weighted_f1']*100:.1f}% | ECE={test_res['ece']} | Brier={test_res['brier']}")

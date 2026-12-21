@@ -28,6 +28,8 @@ models/face_model_v7_crossdomain_benchmark.onnx
 models/best_face_model_v8_large_dataset.pt
 models/text_roberta_goemotions/.cache/
 models/text_roberta_goemotions/onnx/*.onnx
+models/text_semantic_minilm/.cache/
+models/text_semantic_minilm/onnx/*.onnx
 models/text_context_v1/
 text_model/prepared_data/*.jsonl
 

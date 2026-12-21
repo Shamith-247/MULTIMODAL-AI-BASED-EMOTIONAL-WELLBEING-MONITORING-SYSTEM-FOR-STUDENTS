@@ -1,0 +1,2986 @@
+{
+  "metadata": {
+    "name": "SignalWell 350-Case Comprehensive Student, Everyday & Slang Contextual Benchmark",
+    "curation_status": "manually_authored_reviewed_eval_set",
+    "total_cases": 350,
+    "category_counts": {
+      "1_academic": 50,
+      "2_everyday": 50,
+      "3_personal_social": 50,
+      "4_genz_slang": 50,
+      "5_semantic_implicit": 50,
+      "6_mixed_emotions": 50,
+      "7_negation_sarcasm_attr_temp": 50
+    },
+    "train_overlap_count": 0
+  },
+  "cases": [
+    {
+      "id": "EV-001",
+      "category": "1_academic",
+      "text": "I studied hard all month, yet seeing my low calculus mark really stung.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-002",
+      "category": "1_academic",
+      "text": "I aced my data structures practical and solved every test case cleanly.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-003",
+      "category": "1_academic",
+      "text": "Tomorrow morning is my final algorithm exam and my chest feels tight.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-004",
+      "category": "1_academic",
+      "text": "Our capstone demo crashed five minutes before the external jury entered.",
+      "expected_primary": [
+        "Sad",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-005",
+      "category": "1_academic",
+      "text": "Seeing all unit tests pass before the midnight submission felt amazing.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-006",
+      "category": "1_academic",
+      "text": "My lab partner never pushed his module, leaving me scrambling right before review.",
+      "expected_primary": [
+        "Angry",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-007",
+      "category": "1_academic",
+      "text": "Got shortlisted for two software engineering summer internships today!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-008",
+      "category": "1_academic",
+      "text": "Four back-to-back placement rejections this week made me lose confidence.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-009",
+      "category": "1_academic",
+      "text": "My hands were shaking during the seminar presentation in the main auditorium.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-010",
+      "category": "1_academic",
+      "text": "The viva examiner praised my system design diagrams in front of the whole panel.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-011",
+      "category": "1_academic",
+      "text": "Finding out I missed attendance eligibility by two percent shocked and worried me.",
+      "expected_primary": [
+        "Fear",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-012",
+      "category": "1_academic",
+      "text": "Wait, they actually rescheduled the tough compiler paper by an entire week?!",
+      "expected_primary": [
+        "Surprise",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-013",
+      "category": "1_academic",
+      "text": "Debugging a race condition at three in the morning for six straight hours frustrated me.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-014",
+      "category": "1_academic",
+      "text": "Cleared all three internal assessments above ninety percent this term.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-015",
+      "category": "1_academic",
+      "text": "I forgot to attach the signed annexure and lost ten marks automatically.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-016",
+      "category": "1_academic",
+      "text": "Feeling genuinely anxious about next week's mock technical interview round.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-017",
+      "category": "1_academic",
+      "text": "Receiving the best student project medal during convocation left me overwhelmed with pride.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-018",
+      "category": "1_academic",
+      "text": "Our faculty advisor dismissed our entire three-week literature survey in two minutes.",
+      "expected_primary": [
+        "Sad",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-019",
+      "category": "1_academic",
+      "text": "Studying late nights with zero sleep for back-to-back midterms is draining me.",
+      "expected_primary": [
+        "Sad",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-020",
+      "category": "1_academic",
+      "text": "Finally solved the dynamic programming assignment independently without looking up hints.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-021",
+      "category": "1_academic",
+      "text": "Opening the operating systems question paper and seeing unfamiliar derivations terrified me.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-022",
+      "category": "1_academic",
+      "text": "Submitted the final semester thesis PDF cleanly ten hours ahead of deadline.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-023",
+      "category": "1_academic",
+      "text": "Everyone in my batch cleared the aptitude round except me, which hurts deeply.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-024",
+      "category": "1_academic",
+      "text": "I actually got selected as an undergraduate teaching assistant for next fall!",
+      "expected_primary": [
+        "Happy",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-025",
+      "category": "1_academic",
+      "text": "The compiler lab server wiped two days of unsaved kernel edits.",
+      "expected_primary": [
+        "Angry",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-026",
+      "category": "1_academic",
+      "text": "Worried my CGPA drop will keep me out of the dream company shortlist.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-027",
+      "category": "1_academic",
+      "text": "After stumbling twice early in the viva, I recovered calmly and explained every graph.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-028",
+      "category": "1_academic",
+      "text": "Seeing a messy copied template win higher marks than my original work repulsed me.",
+      "expected_primary": [
+        "Disgust",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-029",
+      "category": "1_academic",
+      "text": "Another pop quiz announced during Friday's eighth lecture made the class groan.",
+      "expected_primary": [
+        "Angry",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-030",
+      "category": "1_academic",
+      "text": "Learning how neural attention works during today's workshop genuinely excited me.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-031",
+      "category": "1_academic",
+      "text": "I blanked out on the first whiteboarding prompt during the mock placement interview.",
+      "expected_primary": [
+        "Sad",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-032",
+      "category": "1_academic",
+      "text": "My team celebrated finishing all integration milestones before semester break.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-033",
+      "category": "1_academic",
+      "text": "Falling behind on four recorded lectures right before lab internals scares me.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-034",
+      "category": "1_academic",
+      "text": "Got an email inviting me to the final HR round after clearing the technical test!",
+      "expected_primary": [
+        "Happy",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-035",
+      "category": "1_academic",
+      "text": "Getting accused of copying when I wrote every function myself infuriated me.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-036",
+      "category": "1_academic",
+      "text": "Looking at the mountain of pending assignments due Friday evening overwhelms me.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-037",
+      "category": "1_academic",
+      "text": "Cleared the backlog paper from second year and finally feel completely free.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-038",
+      "category": "1_academic",
+      "text": "The lab projector refused to connect during my evaluated demo slot.",
+      "expected_primary": [
+        "Angry",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-039",
+      "category": "1_academic",
+      "text": "Receiving thoughtful constructive encouragement from my project mentor brightened my week.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-040",
+      "category": "1_academic",
+      "text": "Sitting in the seminar hall watching peers stack job offers triggers deep placement anxiety.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-041",
+      "category": "1_academic",
+      "text": "Accidentally deleting my Git branch right before demonstration left me panicked.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-042",
+      "category": "1_academic",
+      "text": "Won first prize at the inter-college 24-hour coding hackathon with my roommates!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-043",
+      "category": "1_academic",
+      "text": "Feeling sick to my stomach seeing how poorly our group report was formatted before print.",
+      "expected_primary": [
+        "Disgust",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-044",
+      "category": "1_academic",
+      "text": "Unexpectedly scoring full marks in discrete mathematics completely amazed me.",
+      "expected_primary": [
+        "Surprise",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-045",
+      "category": "1_academic",
+      "text": "Repeatedly getting compilation linker errors at 2 AM makes me furious.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-046",
+      "category": "1_academic",
+      "text": "Completed my summer internship certificate and received a pre-placement offer!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-047",
+      "category": "1_academic",
+      "text": "Struggling to stay awake through back-to-back theory classes left me exhausted.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-048",
+      "category": "1_academic",
+      "text": "I prepared wrong chapters because nobody updated the syllabus PDF.",
+      "expected_primary": [
+        "Angry",
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-049",
+      "category": "1_academic",
+      "text": "Walking out of the final semester viva knowing every answer landed felt incredible.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-050",
+      "category": "1_academic",
+      "text": "Watching my scholarship renewal hang on one tough lab viva makes me nervous.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-051",
+      "category": "2_everyday",
+      "text": "I finally got my favourite masala dosa after such a long day.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-052",
+      "category": "2_everyday",
+      "text": "I missed my morning bus again and reached campus twenty minutes late.",
+      "expected_primary": [
+        "Angry",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-053",
+      "category": "2_everyday",
+      "text": "Spent the entire sunny afternoon laughing with close friends by the lake.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-054",
+      "category": "2_everyday",
+      "text": "Stuck in heavy monsoon traffic for two hours soaked and annoyed me.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-055",
+      "category": "2_everyday",
+      "text": "I bought nice headphones with my own internship savings today!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-056",
+      "category": "2_everyday",
+      "text": "I had a normal Tuesday with regular classes and dinner, nothing exciting.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-057",
+      "category": "2_everyday",
+      "text": "Waking up twenty minutes after my alarm ruined my calm morning pace.",
+      "expected_primary": [
+        "Angry",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-058",
+      "category": "2_everyday",
+      "text": "Listening to my favourite acoustic playlist during a quiet evening walk relaxed me.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-059",
+      "category": "2_everyday",
+      "text": "Cooking vegetable fried rice cleanly for the first time turned out surprisingly tasty!",
+      "expected_primary": [
+        "Happy",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-060",
+      "category": "2_everyday",
+      "text": "Standing in a slow grocery queue for forty minutes tested every bit of my patience.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-061",
+      "category": "2_everyday",
+      "text": "Finally sleeping for nine uninterrupted hours after busy weeks felt refreshing.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-062",
+      "category": "2_everyday",
+      "text": "Opened the shared fridge to find spoiled sour milk dripping everywhere—gross.",
+      "expected_primary": [
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-063",
+      "category": "2_everyday",
+      "text": "Had an ordinary evening catching up on laundry and organizing my desk.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-064",
+      "category": "2_everyday",
+      "text": "Unexpectedly bumping into my childhood friend at the coffee shop thrilled me!",
+      "expected_primary": [
+        "Surprise",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-065",
+      "category": "2_everyday",
+      "text": "Dropping my hot cup of tea right across my clean notes irritated me.",
+      "expected_primary": [
+        "Angry",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-066",
+      "category": "2_everyday",
+      "text": "Going for an early evening jog cleared my head and boosted my energy.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-067",
+      "category": "2_everyday",
+      "text": "Watching a boring repetitive movie all Sunday afternoon felt like wasted time.",
+      "expected_primary": [
+        "Sad",
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-068",
+      "category": "2_everyday",
+      "text": "Got a warm surprise birthday cake delivered to my dorm by my cousins!",
+      "expected_primary": [
+        "Happy",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-069",
+      "category": "2_everyday",
+      "text": "Finding a stray cockroach inside the hostel dining tray completely disgusted me.",
+      "expected_primary": [
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-070",
+      "category": "2_everyday",
+      "text": "Just returned home from the stationery shop with new notebooks and pens.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-071",
+      "category": "2_everyday",
+      "text": "Playing co-op video games with old school friends after months felt awesome.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-072",
+      "category": "2_everyday",
+      "text": "Losing my metro travel card somewhere on the busy platform frustrated me.",
+      "expected_primary": [
+        "Angry",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-073",
+      "category": "2_everyday",
+      "text": "Video-calling my grandmother after dinner always brings me genuine joy.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-074",
+      "category": "2_everyday",
+      "text": "The power went out across the hostel wing right while I was drying clothes.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-075",
+      "category": "2_everyday",
+      "text": "Ordered cold coffee and read two chapters of fiction peacefully by the window.",
+      "expected_primary": [
+        "Happy",
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-076",
+      "category": "2_everyday",
+      "text": "My umbrella broke inside-out during a sudden gust of wind on the road.",
+      "expected_primary": [
+        "Angry",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-077",
+      "category": "2_everyday",
+      "text": "Visited the bookstore with my weekend allowance and found three rare novels.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-078",
+      "category": "2_everyday",
+      "text": "Smelling rotten garbage piled next to the bus shelter made me gag.",
+      "expected_primary": [
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-079",
+      "category": "2_everyday",
+      "text": "Attended morning errands, had lunch at the canteen, and walked back upstairs.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-080",
+      "category": "2_everyday",
+      "text": "Baking chocolate brownies with my sister on Sunday turned the kitchen fun and cozy.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-081",
+      "category": "2_everyday",
+      "text": "Getting splashed by a speeding scooter on a muddy street annoyed me.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-082",
+      "category": "2_everyday",
+      "text": "Receiving an unexpected handwritten postcard from my old mentor warmed my heart.",
+      "expected_primary": [
+        "Happy",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-083",
+      "category": "2_everyday",
+      "text": "Stepped out late without checking the weather and got drenched without a jacket.",
+      "expected_primary": [
+        "Sad",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-084",
+      "category": "2_everyday",
+      "text": "Cleaning my cluttered backpack and desk drawer left everything neat.",
+      "expected_primary": [
+        "Neutral",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-085",
+      "category": "2_everyday",
+      "text": "Watching the sunset turn bright violet from the terrace felt peaceful.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-086",
+      "category": "2_everyday",
+      "text": "Opening the trash bin in humid heat smelled revolting.",
+      "expected_primary": [
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-087",
+      "category": "2_everyday",
+      "text": "Spent quiet time watering terrace plants and making green tea.",
+      "expected_primary": [
+        "Neutral",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-088",
+      "category": "2_everyday",
+      "text": "My parcel arrived three days earlier than estimated!",
+      "expected_primary": [
+        "Surprise",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-089",
+      "category": "2_everyday",
+      "text": "Phone charger stopped working overnight leaving my battery at four percent.",
+      "expected_primary": [
+        "Angry",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-090",
+      "category": "2_everyday",
+      "text": "Had simple dal and rice for lunch before heading to the afternoon session.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-091",
+      "category": "2_everyday",
+      "text": "Singing along to old retro songs on the train ride home felt wonderful.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-092",
+      "category": "2_everyday",
+      "text": "Forgot my wallet in the dorm room after already boarding the shuttle.",
+      "expected_primary": [
+        "Angry",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-093",
+      "category": "2_everyday",
+      "text": "Family surprised us by adopting a playful golden puppy today!",
+      "expected_primary": [
+        "Happy",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-094",
+      "category": "2_everyday",
+      "text": "Eating lukewarm oily snacks at the highway stop upset my stomach.",
+      "expected_primary": [
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-095",
+      "category": "2_everyday",
+      "text": "Took a quiet forty-minute nap before starting evening chores.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-096",
+      "category": "2_everyday",
+      "text": "Running my fastest five-kilometer loop yet gave me a great rush!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-097",
+      "category": "2_everyday",
+      "text": "Waiting endlessly in rain while four cabs cancelled in a row infuriated me.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-098",
+      "category": "2_everyday",
+      "text": "Sorted groceries into jars and watered my windowsill plant.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-099",
+      "category": "2_everyday",
+      "text": "Enjoyed hot pakoras on the balcony while watching evening rain.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-100",
+      "category": "2_everyday",
+      "text": "Realizing I left the house keys locked inside my apartment worried me.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-101",
+      "category": "3_personal_social",
+      "text": "Sitting in my quiet hostel room during festival holidays makes me miss home terribly.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-102",
+      "category": "3_personal_social",
+      "text": "My roommate always blasts loud reels past midnight and refuses to use earphones.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-103",
+      "category": "3_personal_social",
+      "text": "Seeing photos of my closest group going on a trip without telling me broke my heart.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-104",
+      "category": "3_personal_social",
+      "text": "My best friend listened patiently for an hour when I felt down today.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-105",
+      "category": "3_personal_social",
+      "text": "A misunderstanding with my childhood friend turned into painful cold silence.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-106",
+      "category": "3_personal_social",
+      "text": "Hostel seniors organized a warm welcome bonfire for first-year students tonight.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-107",
+      "category": "3_personal_social",
+      "text": "Feeling peer pressure to join expensive weekend outings stresses my budget.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-108",
+      "category": "3_personal_social",
+      "text": "My partner and I resolved our silly argument honestly and felt closer again.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-109",
+      "category": "3_personal_social",
+      "text": "No one sat next to me during the welcome dinner, leaving me feeling deeply lonely.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-110",
+      "category": "3_personal_social",
+      "text": "Having honest advice from my older sister calmed my worries about moving cities.",
+      "expected_primary": [
+        "Happy",
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-111",
+      "category": "3_personal_social",
+      "text": "Hearing classmates spread cruel gossip behind my friend's back disgusted me.",
+      "expected_primary": [
+        "Disgust",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-112",
+      "category": "3_personal_social",
+      "text": "Moving away from family to an unfamiliar city for college scares me a little.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-113",
+      "category": "3_personal_social",
+      "text": "Celebrated my roommate's birthday together with handmade cards and cake.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-114",
+      "category": "3_personal_social",
+      "text": "Feeling misunderstood by my parents whenever I explain my career goals hurts.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-115",
+      "category": "3_personal_social",
+      "text": "My friend betrayed a private secret I trusted her with—I am furious.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-116",
+      "category": "3_personal_social",
+      "text": "Adjusting to shared hostel living got way easier once my wingmates invited me to study.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-117",
+      "category": "3_personal_social",
+      "text": "Scrolling social media seeing everyone else's highlight reels makes me feel inadequate.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-118",
+      "category": "3_personal_social",
+      "text": "Thanking my supportive parents for believing in my unconventional path fills me with gratitude.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-119",
+      "category": "3_personal_social",
+      "text": "Overhearing friends whisper and suddenly stop when I walked up felt awful.",
+      "expected_primary": [
+        "Sad",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-120",
+      "category": "3_personal_social",
+      "text": "My little brother called just to ask how my first week away from home went!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-121",
+      "category": "3_personal_social",
+      "text": "Roommate constantly leaving dirty dishes piling up in the sink grosses me out.",
+      "expected_primary": [
+        "Disgust",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-122",
+      "category": "3_personal_social",
+      "text": "Arguing over hostel chore schedules created awkward tension all week.",
+      "expected_primary": [
+        "Angry",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-123",
+      "category": "3_personal_social",
+      "text": "Going home for winter break and hugging my dog after four months felt magical!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-124",
+      "category": "3_personal_social",
+      "text": "Worried I might drift apart from school friends now that everyone moved away.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-125",
+      "category": "3_personal_social",
+      "text": "Teammates ganging up unfairly on a quiet group member angered me.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-126",
+      "category": "3_personal_social",
+      "text": "Having homemade comfort food packed by mom made my tough week feel loved.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-127",
+      "category": "3_personal_social",
+      "text": "Spending Friday night completely alone in an empty dorm corridor felt lonely.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-128",
+      "category": "3_personal_social",
+      "text": "My friends surprised me at the railway station right when I arrived back!",
+      "expected_primary": [
+        "Surprise",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-129",
+      "category": "3_personal_social",
+      "text": "Constant comparison with my cousin's grades during family gatherings frustrates me.",
+      "expected_primary": [
+        "Angry",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-130",
+      "category": "3_personal_social",
+      "text": "Meeting genuine seniors in the robotics club finally made campus feel like home.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-131",
+      "category": "3_personal_social",
+      "text": "Feeling terrified of speaking up inside a loud dominating peer group.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-132",
+      "category": "3_personal_social",
+      "text": "Someone spread a rude rumor about my character cleanly without even knowing me.",
+      "expected_primary": [
+        "Angry",
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-133",
+      "category": "3_personal_social",
+      "text": "Heartfelt late-night terrace talks with college friends created memories I treasure.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-134",
+      "category": "3_personal_social",
+      "text": "Realizing a close friend only texts when needing lecture notes disappointed me.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-135",
+      "category": "3_personal_social",
+      "text": "Unexpectedly getting a warm appreciation note from a quiet classmate touched me.",
+      "expected_primary": [
+        "Happy",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-136",
+      "category": "3_personal_social",
+      "text": "Anxiety spikes whenever family asks pointed questions about salary packages.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-137",
+      "category": "3_personal_social",
+      "text": "Watching my roommate steal groceries while pretending nothing happened disgusted me.",
+      "expected_primary": [
+        "Disgust",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-138",
+      "category": "3_personal_social",
+      "text": "Sharing homemade sweets across the entire hostel floor brought everyone together.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-139",
+      "category": "3_personal_social",
+      "text": "Feeling left out of inside jokes during lunch made me quiet the whole afternoon.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-140",
+      "category": "3_personal_social",
+      "text": "Reconnecting calmly with an old friend after two silent years felt healing.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-141",
+      "category": "3_personal_social",
+      "text": "Dealing with controlling group members who ignore every idea frustrates me.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-142",
+      "category": "3_personal_social",
+      "text": "Missing my mother's voice tonight made tears well up unexpectedly.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-143",
+      "category": "3_personal_social",
+      "text": "Cheering wildly together when our college cricket team won the final!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-144",
+      "category": "3_personal_social",
+      "text": "Stressed about making new friends before orientation week wraps up.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-145",
+      "category": "3_personal_social",
+      "text": "Seeing fake flattery at club elections just for votes felt repulsive.",
+      "expected_primary": [
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-146",
+      "category": "3_personal_social",
+      "text": "Spending an ordinary quiet evening playing carrom in the hostel lounge.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-147",
+      "category": "3_personal_social",
+      "text": "Hurts deeply when someone close dismisses your stress as laziness.",
+      "expected_primary": [
+        "Sad",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-148",
+      "category": "3_personal_social",
+      "text": "Finding a reliable study buddy made long library evenings fly by!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-149",
+      "category": "3_personal_social",
+      "text": "Feeling trapped between two arguing friends who demand I pick sides worries me.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-150",
+      "category": "3_personal_social",
+      "text": "My dad quietly slipped extra pocket money into my bag with a loving note.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-151",
+      "category": "4_genz_slang",
+      "text": "I'm dead 😂 that joke was hilarious.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-152",
+      "category": "4_genz_slang",
+      "text": "I'm dead. I have three exams tomorrow and haven't studied.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-153",
+      "category": "4_genz_slang",
+      "text": "That presentation was fire!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-154",
+      "category": "4_genz_slang",
+      "text": "That presentation was so bad, I'm cooked.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-155",
+      "category": "4_genz_slang",
+      "text": "Fixed the nasty segfault right before review, we are so back!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-156",
+      "category": "4_genz_slang",
+      "text": "Bombed two quizzes back to back, definitely in my flop era rn.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-157",
+      "category": "4_genz_slang",
+      "text": "Wait, we actually won the hackathon?! Noooo way!!",
+      "expected_primary": [
+        "Surprise",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-158",
+      "category": "4_genz_slang",
+      "text": "Deleted social media for finals week, I'm locked in.",
+      "expected_primary": [
+        "Happy",
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-159",
+      "category": "4_genz_slang",
+      "text": "Cleared all my pending backlogs today, massive W moment!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-160",
+      "category": "4_genz_slang",
+      "text": "Missed both the morning shuttle and the pop quiz, huge L moment.",
+      "expected_primary": [
+        "Sad",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-161",
+      "category": "4_genz_slang",
+      "text": "Bro, I'm finished, the attendance shortage list goes live tonight.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-162",
+      "category": "4_genz_slang",
+      "text": "I actually slayed that technical interview with zero hesitation!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-163",
+      "category": "4_genz_slang",
+      "text": "Looked at the discrete math question paper and felt sooooo lost.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-164",
+      "category": "4_genz_slang",
+      "text": "I completely fumbled the easiest HR behavioral question today.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-165",
+      "category": "4_genz_slang",
+      "text": "Cleared the tough compiler viva cleanly—walking out with main character energy!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-166",
+      "category": "4_genz_slang",
+      "text": "Honestly idk what to do anymore, barely surviving this deadline week.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-167",
+      "category": "4_genz_slang",
+      "text": "ngl that cafeteria wrap was mid at best.",
+      "expected_primary": [
+        "Sad",
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-168",
+      "category": "4_genz_slang",
+      "text": "That UI animation demo is sick, bro! 🔥",
+      "expected_primary": [
+        "Happy",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-169",
+      "category": "4_genz_slang",
+      "text": "Bro my laptop crashed during upload, literally losing it rn.",
+      "expected_primary": [
+        "Angry",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-170",
+      "category": "4_genz_slang",
+      "text": "Got the full-time internship offer, left me speechless!",
+      "expected_primary": [
+        "Surprise",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-171",
+      "category": "4_genz_slang",
+      "text": "Solved all four DP problems in under an hour, built different.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-172",
+      "category": "4_genz_slang",
+      "text": "It's not looking good for my CGPA after today's paper.",
+      "expected_primary": [
+        "Sad",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-173",
+      "category": "4_genz_slang",
+      "text": "Lowkey anxious before tomorrow's practical exmas.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-174",
+      "category": "4_genz_slang",
+      "text": "Highkey excited for winter break back home!! 🎉",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-175",
+      "category": "4_genz_slang",
+      "text": "It's giving major academic burnout after four sleepless nights.",
+      "expected_primary": [
+        "Sad",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-176",
+      "category": "4_genz_slang",
+      "text": "My friend is lowkey upset about her test scores today.",
+      "expected_primary": [
+        "Neutral",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-177",
+      "category": "4_genz_slang",
+      "text": "Kal exam hai yaar, kuch bhi nahi padha, tension ho rahi.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-178",
+      "category": "4_genz_slang",
+      "text": "College fest me bohot maza aa gaya bhai! 🔥",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-179",
+      "category": "4_genz_slang",
+      "text": "Lag gaye yaar, viva examiner asked everything outside the notes.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-180",
+      "category": "4_genz_slang",
+      "text": "Thak gaya hun assigning slides all night while teammates sleep.",
+      "expected_primary": [
+        "Sad",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-181",
+      "category": "4_genz_slang",
+      "text": "No way they dropped three extra assignments tonight 💀",
+      "expected_primary": [
+        "Surprise",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-182",
+      "category": "4_genz_slang",
+      "text": "I'm crying 😂 look at the meme our prof accidentally shared.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-183",
+      "category": "4_genz_slang",
+      "text": "I'm crying after opening my semester grade sheet 😭",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-184",
+      "category": "4_genz_slang",
+      "text": "She totally ate that keynote speech and left no crumbs!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-185",
+      "category": "4_genz_slang",
+      "text": "Ngl this messy broken printer is making me so done.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-186",
+      "category": "4_genz_slang",
+      "text": "Lowkey worried I fumbled the coding screen rn.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-187",
+      "category": "4_genz_slang",
+      "text": "Finally submitted every lab record on time, big W day!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-188",
+      "category": "4_genz_slang",
+      "text": "My hostel roommate kept snoring and now i cant anymore.",
+      "expected_primary": [
+        "Angry",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-189",
+      "category": "4_genz_slang",
+      "text": "tbh I thought the seminar was straight fire today.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-190",
+      "category": "4_genz_slang",
+      "text": "It's over for me if the prof checks late commits tomorrow.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-191",
+      "category": "4_genz_slang",
+      "text": "Took a huge L when the power cut hit before hitting save.",
+      "expected_primary": [
+        "Sad",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-192",
+      "category": "4_genz_slang",
+      "text": "Woke up feeling bindaas after finishing all midterms!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-193",
+      "category": "4_genz_slang",
+      "text": "Zero sleep, three coffees, and an 8 AM quiz—literally barely surviving.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-194",
+      "category": "4_genz_slang",
+      "text": "Getting my scholarship approved unexpectedly made my whole week 🔥",
+      "expected_primary": [
+        "Happy",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-195",
+      "category": "4_genz_slang",
+      "text": "That rotten canteen curry was genuinely gross ngl 🤢",
+      "expected_primary": [
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-196",
+      "category": "4_genz_slang",
+      "text": "Just sitting in clg library reviewing notes tbh.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-197",
+      "category": "4_genz_slang",
+      "text": "Highkey proud of finishing my 30-day coding streak cleanly!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-198",
+      "category": "4_genz_slang",
+      "text": "fr though, missing the train twice in one day took a massive L.",
+      "expected_primary": [
+        "Angry",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-199",
+      "category": "4_genz_slang",
+      "text": "I am cooked if my viva starts with graph proofs 😭",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-200",
+      "category": "4_genz_slang",
+      "text": "We stayed focused, debugged every error, and actually slayed the demo!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-201",
+      "category": "5_semantic_implicit",
+      "text": "I studied for three weeks and still couldn't clear the exam.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-202",
+      "category": "5_semantic_implicit",
+      "text": "Everyone went out today, but nobody even asked me.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-203",
+      "category": "5_semantic_implicit",
+      "text": "I finally understood the topic after struggling for so long.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-204",
+      "category": "5_semantic_implicit",
+      "text": "I keep opening my laptop, but I cannot bring myself to start studying.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-205",
+      "category": "5_semantic_implicit",
+      "text": "I thought I would fail, but somehow I passed.",
+      "expected_primary": [
+        "Happy",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-206",
+      "category": "5_semantic_implicit",
+      "text": "My parents have spent so much on my education, and I don't want to disappoint them.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-207",
+      "category": "5_semantic_implicit",
+      "text": "Today was actually peaceful. Nothing special happened, but I enjoyed it.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-208",
+      "category": "5_semantic_implicit",
+      "text": "I don't know why, but everything feels exhausting lately.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-209",
+      "category": "5_semantic_implicit",
+      "text": "I have an exam tomorrow.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-210",
+      "category": "5_semantic_implicit",
+      "text": "I haven't opened my result yet.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-211",
+      "category": "5_semantic_implicit",
+      "text": "I stayed in my room the whole day and didn't feel like talking to anyone.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-212",
+      "category": "5_semantic_implicit",
+      "text": "I bought something meaningful with my own savings.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-213",
+      "category": "5_semantic_implicit",
+      "text": "I attended three lectures, had lunch in the mess, and came back to my hostel.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-214",
+      "category": "5_semantic_implicit",
+      "text": "My eyes keep scanning the placement portal every ten minutes.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-215",
+      "category": "5_semantic_implicit",
+      "text": "Three classmates congratulated me on solving the hardest lab problem alone.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-216",
+      "category": "5_semantic_implicit",
+      "text": "Seeing an empty inbox every morning for two months wears down my spirit.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-217",
+      "category": "5_semantic_implicit",
+      "text": "I finally completed my first 30-day coding streak without missing a day.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-218",
+      "category": "5_semantic_implicit",
+      "text": "My hands won't hold still before walking up to the podium.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-219",
+      "category": "5_semantic_implicit",
+      "text": "I helped my friend revise all five chapters before tonight's quiz.",
+      "expected_primary": [
+        "Happy",
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-220",
+      "category": "5_semantic_implicit",
+      "text": "Two assignments, one lab viva, and zero hours left before sunrise.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-221",
+      "category": "5_semantic_implicit",
+      "text": "My roommate left wet smelly gym clothes right on my pillow.",
+      "expected_primary": [
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-222",
+      "category": "5_semantic_implicit",
+      "text": "After staring at the compiler for four hours, one missing semicolon cost my whole evening.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-223",
+      "category": "5_semantic_implicit",
+      "text": "She handed back my essay with two lines praising my central argument.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-224",
+      "category": "5_semantic_implicit",
+      "text": "Walking through crowded campus halls yet having nobody to call.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-225",
+      "category": "5_semantic_implicit",
+      "text": "Today's workshop on robotics covered basic PID tuning and kinematics.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-226",
+      "category": "5_semantic_implicit",
+      "text": "My parents spent all morning packing homemade snacks for my bus back to college.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-227",
+      "category": "5_semantic_implicit",
+      "text": "They gave full bonus credit to people who showed up ten minutes early—surprise bonus!",
+      "expected_primary": [
+        "Surprise",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-228",
+      "category": "5_semantic_implicit",
+      "text": "Staring blankly at an untouched notebook while hours slip past.",
+      "expected_primary": [
+        "Sad",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-229",
+      "category": "5_semantic_implicit",
+      "text": "My alarm never went off and the attendance gate already locked.",
+      "expected_primary": [
+        "Fear",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-230",
+      "category": "5_semantic_implicit",
+      "text": "After months of slow practice, reading research papers finally clicks cleanly.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-231",
+      "category": "5_semantic_implicit",
+      "text": "The library closes at 9 PM and we have class at 8:30 AM tomorrow.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-232",
+      "category": "5_semantic_implicit",
+      "text": "Nobody replied to my group chat message asking who wants dinner.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-233",
+      "category": "5_semantic_implicit",
+      "text": "My scholarship deposit landed cleanly in my bank account right on time.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-234",
+      "category": "5_semantic_implicit",
+      "text": "Hearing chalk screech across a dusty board sends shivers down my spine.",
+      "expected_primary": [
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-235",
+      "category": "5_semantic_implicit",
+      "text": "Someone deleted my shared lab folder without backing up a single line.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-236",
+      "category": "5_semantic_implicit",
+      "text": "Today my cousin called out of the blue to say she got accepted to my university!",
+      "expected_primary": [
+        "Happy",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-237",
+      "category": "5_semantic_implicit",
+      "text": "Every corner of my hostel desk sits buried under crumpled drafts.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-238",
+      "category": "5_semantic_implicit",
+      "text": "Nothing unusual took place during today's afternoon practical.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-239",
+      "category": "5_semantic_implicit",
+      "text": "For the first time this year, I closed my books early and slept without checking my phone.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-240",
+      "category": "5_semantic_implicit",
+      "text": "Watching two teammates argue while the countdown clock hits zero hurts.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-241",
+      "category": "5_semantic_implicit",
+      "text": "After three broken builds, seeing zero red failures across forty tests lifts the weight off my shoulders.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-242",
+      "category": "5_semantic_implicit",
+      "text": "Sitting silently at a corner table while every nearby table bursts into laughter.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-243",
+      "category": "5_semantic_implicit",
+      "text": "My mentor paused mid-review and told me my prototype belongs at the showcase.",
+      "expected_primary": [
+        "Happy",
+        "Surprise"
+      ]
+    },
+    {
+      "id": "EV-244",
+      "category": "5_semantic_implicit",
+      "text": "Having to rewrite ten pages right after the editor crashed without autosave.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-245",
+      "category": "5_semantic_implicit",
+      "text": "I checked the notice board and noted next Tuesday's practical room number.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-246",
+      "category": "5_semantic_implicit",
+      "text": "Counting pennies at month-end after hostel mess charges spikes my worry.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-247",
+      "category": "5_semantic_implicit",
+      "text": "Spending Sunday afternoon baking pancakes with friends in the shared kitchen.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-248",
+      "category": "5_semantic_implicit",
+      "text": "Looking at green mold growing inside an abandoned hostel tiffin made me sick.",
+      "expected_primary": [
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-249",
+      "category": "5_semantic_implicit",
+      "text": "Putting my headphones on and finishing every single math problem in two focused hours.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-250",
+      "category": "5_semantic_implicit",
+      "text": "Waiting in front of the faculty cabin before grades are finalized.",
+      "expected_primary": [
+        "Fear",
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-251",
+      "category": "6_mixed_emotions",
+      "text": "I am happy that I passed, but disappointed because I expected better marks.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-252",
+      "category": "6_mixed_emotions",
+      "text": "I am excited to graduate, but sad to leave my friends.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-253",
+      "category": "6_mixed_emotions",
+      "text": "I feel relieved that my exams are over, but worried about my results.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-254",
+      "category": "6_mixed_emotions",
+      "text": "I am proud of my achievement, although I still feel nervous.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-255",
+      "category": "6_mixed_emotions",
+      "text": "My friend got placed, and I'm happy for him, but I feel worried about my own future.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-256",
+      "category": "6_mixed_emotions",
+      "text": "Glad we fixed the core bug in time, yet exhausted and sore from zero sleep.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-257",
+      "category": "6_mixed_emotions",
+      "text": "I am grateful for the internship opportunity, though terrified of moving alone.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-258",
+      "category": "6_mixed_emotions",
+      "text": "Relieved to finish my viva cleanly, yet annoyed at one unfair mark deduction.",
+      "expected_primary": [
+        "Happy",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-259",
+      "category": "6_mixed_emotions",
+      "text": "Thrilled my brother got into medical school, while privately anxious about my own test.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-260",
+      "category": "6_mixed_emotions",
+      "text": "Happy for my roommate's birthday party, although I still feel homesick tonight.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-261",
+      "category": "6_mixed_emotions",
+      "text": "Winning second place felt rewarding, even though losing first place by one point hurts.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-262",
+      "category": "6_mixed_emotions",
+      "text": "I love learning machine learning, but the overlapping deadlines stress me out.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-263",
+      "category": "6_mixed_emotions",
+      "text": "I am glad my friend apologized honestly, yet still hurt by what happened.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-264",
+      "category": "6_mixed_emotions",
+      "text": "Moving into my own room feels freeing, though quiet evenings feel lonely.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-265",
+      "category": "6_mixed_emotions",
+      "text": "Encouraged by positive feedback on my code, yet nervous about tomorrow's live Q&A.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-266",
+      "category": "6_mixed_emotions",
+      "text": "Happy to finally reach Friday night, yet stressed about Monday's seminar.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-267",
+      "category": "6_mixed_emotions",
+      "text": "Excited about starting my new research role, though sad to step away from my club.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-268",
+      "category": "6_mixed_emotions",
+      "text": "Proud I stood up for myself during the argument, yet shaken and tense afterwards.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-269",
+      "category": "6_mixed_emotions",
+      "text": "Relieved the medical scan came back clean, though drained from worrying all week.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-270",
+      "category": "6_mixed_emotions",
+      "text": "I am happy my teammates celebrated cleanly, while disappointed my part was skipped.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-271",
+      "category": "6_mixed_emotions",
+      "text": "Stoked to get shortlisted at my top company, yet scared of the final system design round.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-272",
+      "category": "6_mixed_emotions",
+      "text": "Smiling at how far we came this semester, even as tears fall packing our hostel boxes.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-273",
+      "category": "6_mixed_emotions",
+      "text": "Thankful to have caring roommates, though frustrated with the broken water heater.",
+      "expected_primary": [
+        "Happy",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-274",
+      "category": "6_mixed_emotions",
+      "text": "Pleased with my writing clarity, yet anxious about harsh grading.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-275",
+      "category": "6_mixed_emotions",
+      "text": "Happy I helped my classmate pass, despite feeling tired from sacrificing my own evening.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-276",
+      "category": "6_mixed_emotions",
+      "text": "Content enjoying home dinner again, yet dreading flying back to exams on Sunday.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-277",
+      "category": "6_mixed_emotions",
+      "text": "Delighted by our team's UI polish, while angry that the backend host kept timing out.",
+      "expected_primary": [
+        "Happy",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-278",
+      "category": "6_mixed_emotions",
+      "text": "Hopeful after speaking with the counselor, though heavy with lingering sadness.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-279",
+      "category": "6_mixed_emotions",
+      "text": "Honored to give the farewell speech, yet trembling thinking about speaking in public.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-280",
+      "category": "6_mixed_emotions",
+      "text": "I appreciate getting extra study days, though annoyed they scheduled finals on Sunday.",
+      "expected_primary": [
+        "Happy",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-281",
+      "category": "6_mixed_emotions",
+      "text": "Glad my sibling recovered cleanly, while stressed by three missed lectures.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-282",
+      "category": "6_mixed_emotions",
+      "text": "Fond of our hostel memories together, yet bittersweet seeing the hallway empty.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-283",
+      "category": "6_mixed_emotions",
+      "text": "Excited to present our robotics project, though nervous the servo might stall.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-284",
+      "category": "6_mixed_emotions",
+      "text": "Satisfied with solving the geometry proof, yet frustrated by losing half the points for formatting.",
+      "expected_primary": [
+        "Happy",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-285",
+      "category": "6_mixed_emotions",
+      "text": "Happy to catch up with friends at dinner, though secretly worried about tomorrow's quiz.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-286",
+      "category": "6_mixed_emotions",
+      "text": "Proud of paying my hostel fee via scholarship, yet overwhelmed by upcoming lab fees.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-287",
+      "category": "6_mixed_emotions",
+      "text": "Amazed we completed the build in twelve hours, though disgusted by all the junk food we ate.",
+      "expected_primary": [
+        "Surprise",
+        "Disgust",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-288",
+      "category": "6_mixed_emotions",
+      "text": "Deeply grateful for second chances, yet embarrassed by my earlier mistake.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-289",
+      "category": "6_mixed_emotions",
+      "text": "I am relieved the storm passed, though angry the power grid failed before saving work.",
+      "expected_primary": [
+        "Happy",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-290",
+      "category": "6_mixed_emotions",
+      "text": "Enjoyed performing on stage tonight, while disappointed my parents couldn't attend.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-291",
+      "category": "6_mixed_emotions",
+      "text": "Thankful for clear study notes, yet still nervous I won't finish revising everything.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-292",
+      "category": "6_mixed_emotions",
+      "text": "Excited for my first flight to the internship city, yet anxious about living alone.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-293",
+      "category": "6_mixed_emotions",
+      "text": "Happy to see clean passing grades, though upset my lowest score sat in my favourite subject.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-294",
+      "category": "6_mixed_emotions",
+      "text": "Inspired by the guest lecture, while uneasy about competing in such a crowded field.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-295",
+      "category": "6_mixed_emotions",
+      "text": "Warmly comforted by mom's call, yet still crying over yesterday's rejection.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-296",
+      "category": "6_mixed_emotions",
+      "text": "Pleased our pull request merged cleanly, although the flaky test suite annoys me.",
+      "expected_primary": [
+        "Happy",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-297",
+      "category": "6_mixed_emotions",
+      "text": "Glad winter holidays begin tomorrow, yet uneasy knowing results post next week.",
+      "expected_primary": [
+        "Happy",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-298",
+      "category": "6_mixed_emotions",
+      "text": "Proud to organize the college fest cleanly, yet furious with two sponsors backing out late.",
+      "expected_primary": [
+        "Happy",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-299",
+      "category": "6_mixed_emotions",
+      "text": "Amused by our silly debugging mistake, though exhausted spending four hours chasing it.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-300",
+      "category": "6_mixed_emotions",
+      "text": "Optimistic about next semester's fresh start, even while grieving today's setback.",
+      "expected_primary": [
+        "Happy",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-301",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I am happy with my results.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-302",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I am not happy with my results.",
+      "expected_primary": [
+        "Sad",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-303",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I am not unhappy.",
+      "expected_primary": [
+        "Neutral",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-304",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I failed my examination.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-305",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I did not fail my examination.",
+      "expected_primary": [
+        "Neutral",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-306",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "My friend is angry.",
+      "expected_primary": [
+        "Angry",
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-307",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I am angry with my friend.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-308",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I am excited about tomorrow's exam.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-309",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I am scared about tomorrow's exam.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-310",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I finally finished my assignment.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-311",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I still haven't finished my assignment.",
+      "expected_primary": [
+        "Fear",
+        "Sad",
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-312",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "My friend was angry because he failed.",
+      "expected_primary": [
+        "Angry",
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-313",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I was angry because my friend failed.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-314",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "My friend failed her examination, and I felt sorry for her.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-315",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "My brother was extremely angry, while I remained calm.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-316",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I was angry, but my friend remained calm.",
+      "expected_primary": [
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-317",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I was nervous before my viva, but now I feel confident.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-318",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I was confident before my viva, but now I feel nervous.",
+      "expected_primary": [
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-319",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Last week I was scared, but today I feel confident.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-320",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Initially I was excited, but now I'm disappointed.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-321",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I was scared during my first presentation, but now I enjoy speaking.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-322",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Yesterday I was upset, but today I feel better.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-323",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Great, another assignment. Exactly what I needed.",
+      "expected_primary": [
+        "Angry",
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-324",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Wonderful, another assignment due tomorrow.",
+      "expected_primary": [
+        "Angry",
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-325",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Wow, another 8 AM class. Amazing.",
+      "expected_primary": [
+        "Angry",
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-326",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Oh fantastic, my laptop crashed again right before saving.",
+      "expected_primary": [
+        "Angry",
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-327",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Great, my laptop crashed during submission.",
+      "expected_primary": [
+        "Angry",
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-328",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I absolutely love waiting three hours for an application to load.",
+      "expected_primary": [
+        "Angry",
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-329",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Just what I needed, another examination.",
+      "expected_primary": [
+        "Angry",
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-330",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I never thought I would pass!",
+      "expected_primary": [
+        "Surprise",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-331",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I don't think I can manage this workload.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-332",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I thought I would be happy, but I'm not.",
+      "expected_primary": [
+        "Sad",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-333",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "My classmates were celebrating, while I felt lonely.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-334",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "My friend is feeling depressed, so I stayed and listened calmly.",
+      "expected_primary": [
+        "Neutral",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-335",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "My parents are disappointed with my results, and I feel terrible too.",
+      "expected_primary": [
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-336",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I am happy that my friend got selected!",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-337",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "She texted saying 'I am terrified about tomorrow', though I feel calm about my slot.",
+      "expected_primary": [
+        "Neutral",
+        "Fear"
+      ]
+    },
+    {
+      "id": "EV-338",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Before submission I worried terribly, yet after seeing confirmation I feel calm.",
+      "expected_primary": [
+        "Happy",
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-339",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I am not nervous anymore about presenting in class.",
+      "expected_primary": [
+        "Happy",
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-340",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I never hated a lab more than losing four hours to one broken cable.",
+      "expected_primary": [
+        "Angry",
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-341",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Oh brilliant, the college bus left three minutes early while I ran toward the gate.",
+      "expected_primary": [
+        "Angry",
+        "Disgust"
+      ]
+    },
+    {
+      "id": "EV-342",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "If attendance slips below the minimum next week, I might get detained.",
+      "expected_primary": [
+        "Fear",
+        "Neutral",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-343",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Suppose my laptop dies mid-exam—I would be completely stuck.",
+      "expected_primary": [
+        "Fear",
+        "Sad"
+      ]
+    },
+    {
+      "id": "EV-344",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I used to dread coding interviews, yet practicing daily made them enjoyable.",
+      "expected_primary": [
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-345",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "My friend cried all evening over her breakup while I made hot tea for her.",
+      "expected_primary": [
+        "Neutral",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-346",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I am not sad about leaving that toxic group project at all.",
+      "expected_primary": [
+        "Neutral",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-347",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "Today I am calm; earlier this morning I panicked briefly.",
+      "expected_primary": [
+        "Neutral",
+        "Happy"
+      ]
+    },
+    {
+      "id": "EV-348",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "He yelled across the corridor in anger, whereas I walked away quietly.",
+      "expected_primary": [
+        "Neutral"
+      ]
+    },
+    {
+      "id": "EV-349",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "I felt thrilled early morning, until three surprise pop quizzes wrecked the afternoon.",
+      "expected_primary": [
+        "Sad",
+        "Angry"
+      ]
+    },
+    {
+      "id": "EV-350",
+      "category": "7_negation_sarcasm_attr_temp",
+      "text": "That was just great. I failed another test.",
+      "expected_primary": [
+        "Sad",
+        "Angry"
+      ]
+    }
+  ]
+}
